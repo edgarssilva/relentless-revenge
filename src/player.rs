@@ -1,19 +1,14 @@
-use bevy::asset::Assets;
-use bevy::ecs::hierarchy::ChildOf;
-use bevy::ecs::system::{Commands, Res, ResMut};
+use bevy::asset::AssetServer;
+use bevy::ecs::system::{Commands, Res};
 use bevy::math::Quat;
-use bevy::mesh::{Mesh, Mesh3d};
-use bevy::pbr::MeshMaterial3d;
 use bevy::prelude::MouseButton;
 use bevy::prelude::{Component, KeyCode, Transform, Visibility};
 use bevy::reflect::Reflect;
-use bevy::shape::Capsule3d;
 use leafwing_input_manager::prelude::InputMap;
 
 use crate::controller::Controlled;
 use crate::layers::world_z;
 use crate::manifest::player::PlayerManifest;
-use crate::rendering::{toon_material, PixelSnappedVisual, ToonMaterial, ToonRamp};
 use crate::sorting::{self, YSort};
 use crate::Progression;
 use crate::{
@@ -23,16 +18,19 @@ use crate::{
     stats::{Cooldown, Damage, Health, MovementSpeed, StatsBundle, XP},
 };
 
-use crate::stats::{Level, Revenge};
+use crate::stats::{CriticalHit, Level, Money, Revenge};
 use leafwing_input_manager::Actionlike;
+
+pub(crate) mod hud;
+mod visual;
+pub(crate) use visual::{update_player_attack_pose, update_player_visual};
 
 #[derive(Component)]
 pub struct Player;
 
 pub fn spawn_player(
     mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ToonMaterial>>,
+    assets: Res<AssetServer>,
     manifest: Res<PlayerManifest>,
 ) {
     let data = &manifest.player_data;
@@ -53,8 +51,15 @@ pub fn spawn_player(
                 xp: XP::new(data.xp),
                 cooldown: Cooldown::new(data.cooldown),
             },
-            Progression::new(data.base_xp, data.xp_multiplier),
-            Level::default(),
+            (
+                Progression::new(data.base_xp, data.xp_multiplier),
+                Level::default(),
+                Money::default(),
+                CriticalHit {
+                    chance: data.crit_chance,
+                    multiplier: data.crit_multiplier,
+                },
+            ),
             Revenge {
                 amount: 0.,
                 decay: 4.5,
@@ -68,13 +73,7 @@ pub fn spawn_player(
             //Shadow,
         ))
         .id();
-    commands.spawn((
-        ChildOf(player),
-        PixelSnappedVisual,
-        Mesh3d(meshes.add(Capsule3d::new(5.0, 5.))),
-        MeshMaterial3d(materials.add(toon_material(ToonRamp::Moss))),
-        Transform::default(),
-    ));
+    visual::spawn_visual(&mut commands, &assets, player);
 }
 
 #[derive(Actionlike, PartialEq, Eq, Clone, Copy, Hash, Debug, Reflect)]

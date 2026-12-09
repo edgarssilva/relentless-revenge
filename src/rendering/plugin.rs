@@ -11,16 +11,18 @@ use bevy::{
         Core3dSystems,
     },
     ecs::{
+        change_detection::{DetectChanges, Ref},
         component::Component,
         hierarchy::ChildOf,
-        query::{Changed, With, Without},
+        message::MessageReader,
+        query::{With, Without},
         resource::Resource,
         schedule::IntoScheduleConfigs,
         system::{Commands, Query, Res, ResMut},
     },
     image::{Image, ImageSampler},
     input::{keyboard::KeyCode, ButtonInput},
-    math::{Vec2, Vec3},
+    math::{UVec2, Vec2, Vec3, Vec4},
     mesh::{Mesh, Mesh2d},
     pbr::MaterialPlugin,
     render::{
@@ -33,12 +35,16 @@ use bevy::{
     shape::Rectangle,
     sprite_render::{Material2dPlugin, MeshMaterial2d},
     transform::{components::Transform, TransformSystems},
+    ui::IsDefaultUiCamera,
     utils::default,
     window::{PrimaryWindow, Window},
 };
 
 use crate::{
+    floor::SpawnFloorEntitiesMessage,
+    pickup::setup_pickups,
     helper::IsometricCameraFollow,
+    layers::world_z,
     rendering::pipeline::{
         init_post_process_pipeline, pixel_post_process_system, PixelPostProcessSettings,
     },
@@ -52,8 +58,13 @@ use super::{
     toon::{ToonMaterial, KEY_LIGHT_POSITION},
 };
 
-const TARGET_WIDTH: u32 = 480;
-const TARGET_HEIGHT: u32 = 270;
+// The first preset is used at startup. F3 cycles in this order.
+const PIXEL_RESOLUTIONS: [UVec2; 3] = [
+    UVec2::new(854, 480),
+    UVec2::new(480, 270),
+    UVec2::new(576, 324),
+];
+const VIEW_WIDTH: f32 = 192.0;
 const CAMERA_NEAR: f32 = -1000.0;
 const CAMERA_FAR: f32 = 1000.0;
 
@@ -63,12 +74,16 @@ struct PixelWorldCamera {
 }
 
 #[derive(Resource)]
-pub struct PixelCamera {
-    pub target_width: u32,
-    pub target_height: u32,
+struct PixelCamera {
+    resolution_index: usize,
+    world_layer: RenderLayers,
+    camera_layer: RenderLayers,
+}
 
-    pub world_layer: RenderLayers,
-    pub camera_layer: RenderLayers,
+impl PixelCamera {
+    fn resolution(&self) -> UVec2 {
+        PIXEL_RESOLUTIONS[self.resolution_index]
+    }
 }
 
 #[derive(Component)]
@@ -79,29 +94,35 @@ pub struct PixelRenderPlugin;
 impl Plugin for PixelRenderPlugin {
     fn build(&self, app: &mut App) {
         load_shader_library!(app, "shaders/palette.wesl");
+        load_shader_library!(app, "shaders/exit_light.wesl");
         embedded_asset!(app, "shaders/post_processing.wesl");
         embedded_asset!(app, "shaders/canvas.wesl");
+        load_shader_library!(app, "shaders/toon_ramp.wesl");
         embedded_asset!(app, "shaders/toon.wesl");
+        embedded_asset!(app, "shaders/pickup_orb.wesl");
+        embedded_asset!(app, "shaders/toon_prepass.wesl");
         app.insert_resource(PixelCamera {
-            target_width: TARGET_WIDTH,
-            target_height: TARGET_HEIGHT,
+            resolution_index: 0,
             world_layer: RenderLayers::layer(0),
             camera_layer: RenderLayers::layer(1),
         })
-        .add_systems(Startup, setup_pixel_camera)
+        .add_systems(Startup, (setup_pixel_camera, setup_pickups))
         .add_systems(First, restore_camera_translation)
         .add_systems(
             PostUpdate,
             (
                 snap_camera_and_update_canvas.before(AssetEventSystems),
                 snap_visual_children,
+                aim_exit_light,
             )
                 .before(TransformSystems::Propagate),
         )
-        .add_systems(Update, (on_window_resize, toggle_pixel_style))
+        .add_systems(Update, (toggle_pixel_density, fit_pixel_canvas).chain())
+        .add_systems(Update, toggle_pixel_style)
         .add_plugins((
             Material2dPlugin::<PixelCanvas>::default(),
             MaterialPlugin::<ToonMaterial>::default(),
+            MaterialPlugin::<super::OrbMaterial>::default(),
             ExtractComponentPlugin::<PixelPostProcessSettings>::default(),
             UniformComponentPlugin::<PixelPostProcessSettings>::default(),
         ));
@@ -125,14 +146,7 @@ fn setup_pixel_camera(
     mut meshes: ResMut<Assets<Mesh>>,
     mut canvases: ResMut<Assets<PixelCanvas>>,
 ) {
-    let mut image = Image::new_target_texture(
-        pixel_camera.target_width + 2 * GUARD_TEXELS,
-        pixel_camera.target_height + 2 * GUARD_TEXELS,
-        TextureFormat::Rgba8UnormSrgb,
-        None,
-    );
-    image.sampler = ImageSampler::nearest();
-    let image_handle = images.add(image);
+    let image_handle = images.add(pixel_target(pixel_camera.resolution()));
 
     commands.spawn((
         IsometricCameraFollow {
@@ -152,7 +166,7 @@ fn setup_pixel_camera(
         DebandDither::Disabled,
         Camera3d::default(),
         Projection::Orthographic(OrthographicProjection {
-            scale: 0.4,
+            scale: world_units_per_texel(pixel_camera.resolution()),
             scaling_mode: ScalingMode::WindowSize,
             near: CAMERA_NEAR,
             far: CAMERA_FAR,
@@ -167,6 +181,7 @@ fn setup_pixel_camera(
             shadow_strength: 0.10,
             enabled: 1,
             edge_light: KEY_LIGHT_POSITION.normalize(),
+            exit_light: Vec4::ZERO,
             palette: prepare_palette(),
         },
     ));
@@ -182,15 +197,69 @@ fn setup_pixel_camera(
         pixel_camera.camera_layer.clone(),
     ));
 
-    commands.spawn((Camera2d::default(), pixel_camera.camera_layer.clone()));
+    commands.spawn((
+        Camera2d::default(),
+        IsDefaultUiCamera,
+        pixel_camera.camera_layer.clone(),
+    ));
 }
 
-fn on_window_resize(
+fn pixel_target(resolution: UVec2) -> Image {
+    let mut image = Image::new_target_texture(
+        resolution.x + 2 * GUARD_TEXELS,
+        resolution.y + 2 * GUARD_TEXELS,
+        TextureFormat::Rgba8UnormSrgb,
+        None,
+    );
+    image.sampler = ImageSampler::nearest();
+    image
+}
+
+fn world_units_per_texel(resolution: UVec2) -> f32 {
+    // Scale from the visible crop so changing density keeps the same world framing.
+    VIEW_WIDTH / resolution.x as f32
+}
+
+fn toggle_pixel_density(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut pixel_camera: ResMut<PixelCamera>,
+    mut camera: Query<(&mut RenderTarget, &mut Projection), With<PixelWorldCamera>>,
+    canvas: Query<&MeshMaterial2d<PixelCanvas>, With<PixelCanvasQuad>>,
+    mut canvases: ResMut<Assets<PixelCanvas>>,
+    mut images: ResMut<Assets<Image>>,
+) {
+    if !keys.just_pressed(KeyCode::F3) {
+        return;
+    }
+    let (Ok((mut target, mut projection)), Ok(canvas)) = (camera.single_mut(), canvas.single())
+    else {
+        return;
+    };
+    let Projection::Orthographic(projection) = projection.as_mut() else {
+        return;
+    };
+    let Some(mut canvas) = canvases.get_mut(&canvas.0) else {
+        return;
+    };
+
+    let next_index = (pixel_camera.resolution_index + 1) % PIXEL_RESOLUTIONS.len();
+    let resolution = PIXEL_RESOLUTIONS[next_index];
+    let image = images.add(pixel_target(resolution));
+    *target = RenderTarget::Image(image.clone().into());
+    canvas.image = image;
+    projection.scale = world_units_per_texel(resolution);
+    pixel_camera.resolution_index = next_index;
+}
+
+fn fit_pixel_canvas(
     mut canvas: Query<&mut Transform, With<PixelCanvasQuad>>,
-    windows: Query<&Window, (With<PrimaryWindow>, Changed<Window>)>,
+    windows: Query<Ref<Window>, With<PrimaryWindow>>,
     pixel_camera: Res<PixelCamera>,
 ) {
     if let (Ok(window), Ok(mut canvas)) = (windows.single(), canvas.single_mut()) {
+        if !window.is_changed() && !pixel_camera.is_changed() {
+            return;
+        }
         let viewport = Vec2::new(
             window.physical_width() as f32,
             window.physical_height() as f32,
@@ -199,10 +268,7 @@ fn on_window_resize(
             return;
         }
 
-        let target = Vec2::new(
-            pixel_camera.target_width as f32,
-            pixel_camera.target_height as f32,
-        );
+        let target = pixel_camera.resolution().as_vec2();
         let fit = (viewport / target).min_element();
         let scale = if fit >= 1.0 { fit.floor() } else { fit };
         let size = target * scale;
@@ -282,5 +348,14 @@ fn snap_visual_children(
         if visual.translation != snapped_local {
             visual.translation = snapped_local;
         }
+    }
+}
+
+fn aim_exit_light(
+    mut floors: MessageReader<SpawnFloorEntitiesMessage>,
+    mut camera: Query<&mut PixelPostProcessSettings, With<PixelWorldCamera>>,
+) {
+    if let (Some(floor), Ok(mut style)) = (floors.read().last(), camera.single_mut()) {
+        style.exit_light = floor.portal_pos.extend(world_z::MAP).extend(1.0);
     }
 }

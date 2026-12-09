@@ -15,7 +15,7 @@ use crate::{
     },
     player::{Player, PlayerActions},
     state::State,
-    stats::{Cooldown, MovementSpeed},
+    stats::{Cooldown, MovementSpeed, Revenge},
 };
 
 //TODO: Better name this
@@ -39,13 +39,14 @@ pub fn move_player(
             &mut Controlled,
             &Transform,
             &MovementSpeed,
+            Option<&Revenge>,
             &ActionState<PlayerActions>, // Entity,
         ),
         With<Player>,
     >,
     time: Res<Time>,
 ) {
-    if let Ok((mut state, mut direction, mut controlled, transform, mv_speed, action_state)) =
+    if let Ok((mut state, mut direction, mut controlled, transform, mv_speed, revenge, action_state)) =
         query.single_mut()
     {
         if !(state.equals(State::Idle) || state.equals(State::Walking)) {
@@ -64,7 +65,8 @@ pub fn move_player(
         }
 
         //iso_mul sets the direction to the screen directions
-        let dir = iso_mul(dir.normalize_or_zero() * mv_speed.speed as f32 * time.delta_secs());
+        let speed = mv_speed.speed as f32 * revenge.map_or(1.0, Revenge::multiplier);
+        let dir = iso_mul(dir.normalize_or_zero() * speed * time.delta_secs());
 
         if dir.x == 0. && dir.y == 0. {
             state.set(State::Idle);
@@ -185,7 +187,7 @@ pub fn attack_ability(
             commands
                 .get_entity(entity)?
                 //.insert(attack_phase(0.05, 0.2, 0.075))
-                .insert(ChargePhase(Timer::from_seconds(0.05, TimerMode::Once), 0.2))
+                .insert(ChargePhase(Timer::from_seconds(0.10, TimerMode::Once), 0.2))
                 .insert(EaseTo::new(new_pos, EaseFunction::EaseOutQuad, 0.5));
         }
     }

@@ -9,17 +9,18 @@ use bevy::{
 use bevy_rapier2d::{prelude::*, rapier::prelude::CollisionEventFlags};
 use std::time::Duration;
 
-use crate::attack::{EntitiesHit, Lifetime};
+use crate::attack::{CriticalStrike, EntitiesHit, Lifetime};
+use crate::enemy::{Enemy, HitFlash};
 use crate::game_states::loading::GameAssets;
 use crate::layers::world_z;
 use crate::stats::Revenge;
 use crate::{
     attack::{Breakable, Damageable, Knockback},
-    helper::Shake,
+    helper::{IsometricCameraFollow, Shake},
     movement::easing::{EaseFunction, EaseTo},
     player::Player,
-    stats::{Damage, Drop, Health},
-    GameState, XP,
+    stats::{Damage, Health},
+    GameState,
 };
 
 pub struct CollisionPlugin;
@@ -27,10 +28,10 @@ pub struct CollisionPlugin;
 impl Plugin for CollisionPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(RapierPhysicsPlugin::<NoUserData>::pixels_per_meter(100.0))
-            .add_plugins(RapierDebugRenderPlugin::default())
+            .add_plugins(RapierDebugRenderPlugin::default().disabled())
             .add_systems(
                 Update,
-                (damageable_collision, xp_system).distributive_run_if(in_state(GameState::InGame)),
+                damageable_collision.run_if(in_state(GameState::InGame)),
             );
     }
 }
@@ -43,41 +44,6 @@ impl BodyLayers {
     pub const ENEMY: Group = Group::GROUP_2;
     pub const PLAYER_ATTACK: Group = Group::GROUP_3;
     pub const ENEMY_ATTACK: Group = Group::GROUP_4;
-    pub const XP_LAYER: Group = Group::GROUP_5;
-}
-
-pub fn xp_system(
-    mut commands: Commands,
-    mut events: MessageReader<CollisionEvent>,
-    drop_query: Query<&XP, (With<Drop>, Without<Player>)>,
-    mut player_query: Query<&mut XP, (With<Player>, Without<Drop>)>,
-) {
-    events.read().for_each(|e| {
-        let (e1, e2, started, flags) = match e {
-            CollisionEvent::Started(e1, e2, flags) => (e1, e2, true, flags),
-            CollisionEvent::Stopped(e1, e2, flags) => (e1, e2, false, flags),
-        };
-
-        //If entity removed from world, don't handle collision
-        if !started && *flags == CollisionEventFlags::REMOVED {
-            return;
-        }
-
-        if let Some((drop_entity, player_entity)) = match (
-            drop_query.contains(*e1) && player_query.contains(*e2),
-            (player_query.contains(*e1) && drop_query.contains(*e2)),
-        ) {
-            (true, false) => Some((*e1, *e2)),
-            (false, true) => Some((*e2, *e1)),
-            _ => None,
-        } {
-            let drop_xp = drop_query.get(drop_entity).unwrap();
-            let mut player_xp = player_query.get_mut(player_entity).unwrap();
-
-            player_xp.add(drop_xp);
-            commands.entity(drop_entity).despawn();
-        }
-    });
 }
 
 pub fn damageable_collision(
@@ -88,10 +54,11 @@ pub fn damageable_collision(
         Option<&Knockback>,
         Option<&mut Breakable>,
         Option<&ChildOf>,
+        Has<CriticalStrike>,
     )>,
-    mut damageable_query: Query<(&mut Health, &Transform), With<Damageable>>,
+    mut damageable_query: Query<(&mut Health, &Transform, Has<Enemy>), With<Damageable>>,
     mut player_query: Query<&mut Revenge, With<Player>>,
-    camera_query: Query<Entity, With<Camera>>,
+    camera_query: Query<Entity, (With<Camera>, With<IsometricCameraFollow>)>,
     mut commands: Commands,
     game_assets: Res<GameAssets>,
 ) -> Result {
@@ -103,7 +70,7 @@ pub fn damageable_collision(
 
         //If entity removed from world, don't handle collision
         if !started || *flags == CollisionEventFlags::REMOVED {
-            return Ok(());
+            continue;
         }
 
         //TODO: Check what to do when both entities have damage and damageable
@@ -115,20 +82,22 @@ pub fn damageable_collision(
             (false, true) => Some((*e2, *e1)),
             _ => None,
         } {
-            let (damage, entities_hit, knockback, breakable, child_of) =
+            let (damage, entities_hit, knockback, breakable, child_of, critical) =
                 damage_query.get_mut(damage_entity).unwrap();
 
             if let Some(mut entities_hit) = entities_hit {
                 if entities_hit.0.contains(&damaged_entity) {
-                    return Ok(());
+                    continue;
                 } else {
                     entities_hit.0.push(damaged_entity);
                 }
             }
 
-            let (mut health, transform) = damageable_query.get_mut(damaged_entity).unwrap();
+            let (mut health, transform, enemy) = damageable_query.get_mut(damaged_entity).unwrap();
 
+            let health_before = health.current;
             health.damage(damage);
+            let damage_dealt = health_before - health.current;
 
             //TODO: Handle on separate system
             if let Some(mut breakable) = breakable {
@@ -151,16 +120,19 @@ pub fn damageable_collision(
 
             if let Some(child_of) = child_of {
                 if let Ok(mut revenge) = player_query.get_mut(child_of.0) {
-                    revenge.amount += damage.amount as f32 / 10.;
+                    revenge.gain(damage_dealt as f32 / 10.0);
                 }
             }
 
-            //Switch this into a shake event
-            if let Ok(camera) = camera_query.single() {
-                commands.entity(camera).insert(Shake {
-                    duration: 0.25,
-                    strength: (damage.amount as f32 / 25.).powi(2),
+            if damage_dealt > 0 && enemy {
+                let (duration, strength) = if critical { (0.20, 1.15) } else { (0.10, 0.55) };
+                commands.entity(damaged_entity).try_insert(HitFlash {
+                    timer: Timer::from_seconds(duration, TimerMode::Once),
+                    critical,
                 });
+                if let Ok(camera) = camera_query.single() {
+                    commands.entity(camera).insert(Shake { duration, strength });
+                }
             }
 
             /*

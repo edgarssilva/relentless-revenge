@@ -17,7 +17,7 @@ use bevy::{
             RenderPipelineDescriptor, ShaderStages, ShaderType, TextureFormat, TextureSampleType,
         },
         renderer::{RenderContext, ViewQuery},
-        view::ViewTarget,
+        view::{ViewTarget, ViewUniform, ViewUniformOffset, ViewUniforms},
         RenderApp,
     },
     utils::default,
@@ -40,6 +40,7 @@ pub(crate) struct PixelPostProcessSettings {
     pub shadow_strength: f32,
     pub enabled: u32,
     pub edge_light: Vec3,
+    pub exit_light: Vec4,
     pub(super) palette: [PaletteSwatch; PALETTE_SIZE],
 }
 
@@ -64,6 +65,7 @@ pub(crate) fn init_post_process_pipeline(
                 texture_2d(TextureSampleType::Depth),
                 texture_2d(TextureSampleType::Float { filterable: false }),
                 uniform_buffer::<PixelPostProcessSettings>(true),
+                uniform_buffer::<ViewUniform>(true),
             ),
         ),
     );
@@ -99,17 +101,19 @@ pub(crate) fn pixel_post_process_system(
         &ViewTarget,
         &ViewPrepassTextures,
         &DynamicUniformIndex<PixelPostProcessSettings>,
+        &ViewUniformOffset,
     )>,
     post_process_pipeline: Option<Res<PostProcessPipeline>>,
     pipeline_cache: Res<PipelineCache>,
     settings_uniforms: Res<ComponentUniforms<PixelPostProcessSettings>>,
+    view_uniforms: Res<ViewUniforms>,
     mut ctx: RenderContext,
 ) {
     let Some(post_process_pipeline) = post_process_pipeline else {
         return;
     };
 
-    let (view_target, prepass, settings_index) = view.into_inner();
+    let (view_target, prepass, settings_index, view_offset) = view.into_inner();
 
     let Some(pipeline) = pipeline_cache.get_render_pipeline(post_process_pipeline.pipeline_id)
     else {
@@ -117,6 +121,10 @@ pub(crate) fn pixel_post_process_system(
     };
 
     let Some(settings_binding) = settings_uniforms.uniforms().binding() else {
+        return;
+    };
+
+    let Some(view_binding) = view_uniforms.uniforms.binding() else {
         return;
     };
 
@@ -129,7 +137,13 @@ pub(crate) fn pixel_post_process_system(
     let bind_group = ctx.render_device().create_bind_group(
         BIND_GROUP_LABEL,
         &pipeline_cache.get_bind_group_layout(&post_process_pipeline.layout),
-        &BindGroupEntries::sequential((post_process.source, depth, normals, settings_binding)),
+        &BindGroupEntries::sequential((
+            post_process.source,
+            depth,
+            normals,
+            settings_binding,
+            view_binding,
+        )),
     );
 
     let mut render_pass = ctx
@@ -149,6 +163,10 @@ pub(crate) fn pixel_post_process_system(
         });
 
     render_pass.set_pipeline(pipeline);
-    render_pass.set_bind_group(0, &bind_group, &[settings_index.index()]);
+    render_pass.set_bind_group(
+        0,
+        &bind_group,
+        &[settings_index.index(), view_offset.offset],
+    );
     render_pass.draw(0..3, 0..1);
 }

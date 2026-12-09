@@ -3,33 +3,36 @@ use bevy::prelude::*;
 
 use crate::floor::{FloorClearedMessage, GenerateFloorMessage, SpawnFloorEntitiesMessage};
 use crate::layers::world_z;
-use crate::rendering::{toon_material, ToonMaterial, ToonRamp};
+use crate::rendering::{stone_material, toon_material, ToonMaterial, ToonRamp};
 
 use crate::map::map::Map;
 use crate::map::map::Tile;
 use crate::map::map::TileVariant;
 
+use super::pillars::{PillarPlacement, PillarProp};
+
 pub const MAP_HEIGHT: f32 = 4.0;
 pub const TILE_SIZE: f32 = 10.0;
 
-fn tile_pos_to_world_2d(tile_pos: IVec2) -> Vec2 {
-    Vec2::new(
-        tile_pos.x as f32 * TILE_SIZE,
-        tile_pos.y as f32 * TILE_SIZE,
-    )
+pub(super) fn tile_pos_to_world_2d(tile_pos: IVec2) -> Vec2 {
+    Vec2::new(tile_pos.x as f32 * TILE_SIZE, tile_pos.y as f32 * TILE_SIZE)
 }
 
-#[derive(Resource)]
+#[derive(Default, Resource)]
 pub struct MapResource {
     pub blueprint: Map,
     pub tiles: HashMap<IVec2, Tile>,
+    pillars: Vec<PillarPlacement>,
 }
 
 impl MapResource {
     pub fn new(blueprint: Map) -> Self {
+        let tiles = blueprint.generate_tiles();
+        let pillars = PillarPlacement::starting_room(&blueprint, &tiles);
         MapResource {
-            tiles: blueprint.generate_tiles(),
+            tiles,
             blueprint,
+            pillars,
         }
     }
 
@@ -57,6 +60,10 @@ impl MapResource {
     pub fn get_aprox_tile(&self, world_pos_2d: &Vec2) -> Option<&Tile> {
         self.get_tile(self.world_to_tile(world_pos_2d))
     }
+
+    pub fn clip_player_move(&self, from: Vec2, to: Vec2) -> Vec2 {
+        PillarPlacement::clip_player_move(&self.pillars, from, to)
+    }
 }
 
 #[derive(Component)]
@@ -69,15 +76,20 @@ pub struct LevelPortalTile;
 pub struct PlayerSpawnTile;
 
 pub fn build_3d_map_system(
-    event: MessageReader<GenerateFloorMessage>,
+    mut event: MessageReader<GenerateFloorMessage>,
     map_resource: Res<MapResource>,
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
+    assets: Res<AssetServer>,
+    old_geometry: Query<Entity, Or<(With<TileMarker>, With<PillarProp>)>>,
     mut event_writer: MessageWriter<SpawnFloorEntitiesMessage>,
 ) {
-    if event.is_empty() {
+    let Some(floor) = event.read().last() else {
         return;
+    };
+    for entity in &old_geometry {
+        commands.entity(entity).despawn();
     }
 
     let player_pos = map_resource
@@ -95,16 +107,24 @@ pub fn build_3d_map_system(
         .unwrap_or(Vec2::ZERO);
 
     let standard_mesh = meshes.add(Cuboid::new(TILE_SIZE, TILE_SIZE, MAP_HEIGHT));
-    let standard_material = materials.add(toon_material(ToonRamp::Slate));
-    let accented_material = materials.add(toon_material(ToonRamp::Rust));
+    let stone_seed = (floor.seed ^ (floor.seed >> 32)) as u32;
+    let standard_material = materials.add(stone_material(ToonRamp::Slate, stone_seed));
+    let accented_material = materials.add(stone_material(ToonRamp::Rust, stone_seed));
+    let pillar_material = materials.add(toon_material(ToonRamp::Rust));
+    let exit_material = materials.add(toon_material(ToonRamp::Moss));
 
     for tile in map_resource.tiles.values() {
         let world_pos_2d = map_resource.tile_to_world_2d(tile);
         let world_pos_3d = world_pos_2d.extend(world_z::MAP - MAP_HEIGHT / 2.0);
 
-        let active_material = match tile.variant {
-            TileVariant::Standard => standard_material.clone(),
-            TileVariant::Accented => accented_material.clone(),
+        let is_exit = tile.last_room && tile.is_center;
+        let active_material = if is_exit {
+            exit_material.clone()
+        } else {
+            match tile.variant {
+                TileVariant::Standard => standard_material.clone(),
+                TileVariant::Accented => accented_material.clone(),
+            }
         };
 
         let mut ec = commands.spawn((
@@ -114,17 +134,27 @@ pub fn build_3d_map_system(
             Transform::from_translation(world_pos_3d),
         ));
 
-        if tile.spawnable {
+        if tile.spawnable
+            && !map_resource
+                .pillars
+                .iter()
+                .any(|pillar| pillar.occupies(tile.pos))
+        {
             spawnable_pos.push(world_pos_2d);
         }
 
         if tile.is_center {
             if tile.firt_room {
                 ec.insert(PlayerSpawnTile);
-            } else if tile.last_room {
+            }
+            if is_exit {
                 ec.insert(LevelPortalTile);
             }
         }
+    }
+
+    for pillar in &map_resource.pillars {
+        pillar.spawn(&mut commands, &assets, pillar_material.clone());
     }
 
     event_writer.write(SpawnFloorEntitiesMessage {

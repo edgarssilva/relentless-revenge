@@ -1,221 +1,290 @@
-/*use std::time::Duration;
-
-use bevy::ecs::query::Without;
-use bevy::ecs::system::In;
-use bevy::math::{Vec2, Vec3Swizzles};
-use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
-use leafwing_manifest::identifier::Id;
-use seldom_state::prelude::*;
-use turborand::rng::Rng;
-use turborand::TurboRand;
 
-use crate::attack::SpawnEnemyAttack;
-use crate::enemy::Enemy;
-use crate::manifest::enemy::EnemyManifest;
-use crate::manifest::AttackData;
-use crate::movement::movement::{Follow, Velocity};
-use crate::player::Player;
-use crate::stats::{Cooldown, Damage};
-use crate::GameState;
+use crate::{
+    map::generation::MapResource,
+    movement::easing::EaseTo,
+    player::Player,
+    stats::{Cooldown, Damage, Health, MovementSpeed},
+};
 
-pub(crate) fn register(app: &mut App) {
-    app.add_plugins(StateMachinePlugin::default()) //TODO: Move somewhere else
-        .add_systems(
-            Update,
-            (idle, wander, follow_player, attack_player).run_if(in_state(GameState::InGame)),
-        );
+use super::{facing, pursue, CONTACT_DISTANCE, NOTICE_DISTANCE};
+
+const WINDUP: f32 = 0.55;
+const LUNGE: f32 = 0.24;
+const LUNGE_SPEED: f32 = 44.0;
+const RECOVERY: f32 = 0.55;
+const HIT_RADIUS: f32 = 4.0;
+
+#[derive(Component, Default)]
+pub(crate) enum MawState {
+    #[default]
+    Pursuit,
+    Windup {
+        remaining: f32,
+        direction: Vec2,
+    },
+    Lunge {
+        remaining: f32,
+        direction: Vec2,
+        hit: bool,
+    },
+    Recovery {
+        remaining: f32,
+    },
 }
-
-pub(crate) fn get_state_machine() -> StateMachine {
-    //   let near_player = NearPlayer { range: 120.0 };
-
-    let near_player = move |In(entity): In<Entity>,
-                            transform: Query<&Transform, Without<Player>>,
-                            player: Query<&Transform, With<Player>>| {
-        if player.is_empty() {
-            return Err(0.0);
-        }
-
-        let distance = player
-            .single()
-            .expect("Player not found in near_player state")
-            .translation
-            .truncate()
-            .distance(transform.get(entity).unwrap().translation.truncate());
-
-        if distance <= 120.0 {
-            Ok(distance)
-        } else {
-            Err(distance)
-        }
-    };
-
-    StateMachine::default()
-        .trans::<Idle, _>(done(Some(Done::Success)), Wander)
-        .trans::<Wander, _>(near_player, FollowPlayer)
-        .trans::<Wander, _>(done(Some(Done::Success)), Idle)
-        .trans::<FollowPlayer, _>(done(Some(Done::Success)), Attack)
-        .trans::<FollowPlayer, _>(near_player.not(), Wander)
-        .trans::<Attack, _>(done(Some(Done::Success)), Idle)
-}
-
-//States
-#[derive(Component, Clone, Reflect)]
-#[component(storage = "SparseSet")]
-pub struct Idle;
-
-#[derive(Component, Clone, Reflect)]
-#[component(storage = "SparseSet")]
-struct Wander;
-
-#[derive(Component, Clone, Reflect)]
-#[component(storage = "SparseSet")]
-struct FollowPlayer;
-
-#[derive(Component, Clone, Reflect)]
-#[component(storage = "SparseSet")]
-struct Attack;
 
 #[derive(Component)]
-struct IdleDuration(Timer);
+pub(super) struct MawPose(pub Entity);
 
-fn idle(
-    mut commands: Commands,
-    mut enemies: Query<(Entity, Option<&mut IdleDuration>), With<Idle>>,
+pub(super) fn update_maw(
+    mut players: Query<(&Transform, &mut Health), (With<Player>, Without<MawState>)>,
+    mut crawlers: Query<
+        (
+            &mut MawState,
+            &mut Transform,
+            &Health,
+            &MovementSpeed,
+            &Damage,
+            &mut Cooldown,
+            Has<EaseTo>,
+        ),
+        Without<Player>,
+    >,
     time: Res<Time>,
+    map: Res<MapResource>,
 ) {
-    let rand = Rng::new();
-    for (entity, timer) in enemies.iter_mut() {
-        if let Some(mut timer) = timer {
-            timer.0.tick(time.delta());
+    let Ok((player, mut player_health)) = players.single_mut() else {
+        return;
+    };
+    let target = player.translation.xy();
+    let dt = time.delta_secs();
 
-            if timer.0.is_finished() {
-                commands
-                    .entity(entity)
-                    .remove::<IdleDuration>()
-                    .insert(Done::Success);
-            }
-        } else {
-            commands.entity(entity).insert(IdleDuration(Timer::new(
-                Duration::from_millis(rand.u64(0..=1500)),
-                TimerMode::Once,
-            )));
-        }
-    }
-}
-
-fn wander(
-    enemies: Query<(Entity, Option<&Velocity>), With<Wander>>,
-    mut commands: Commands,
-    mut timers: Local<HashMap<Entity, f32>>,
-    time: Res<Time>,
-) -> Result {
-    let rand = Rng::new();
-    for (entity, velocity) in enemies.iter() {
-        if velocity.is_some() {
-            if timers.contains_key(&entity) {
-                let timer = timers.get_mut(&entity).unwrap();
-                *timer += time.delta_secs();
-
-                if *timer >= rand.i32(1..=3) as f32 {
-                    timers.remove(&entity);
-                    if let Ok(mut ec) = commands.get_entity(entity) {
-                        ec.insert(Done::Success).remove::<Velocity>();
-                    }
-                }
-            }
+    for (mut state, mut transform, health, speed, damage, mut cooldown, knocked_back) in
+        &mut crawlers
+    {
+        if health.current == 0 || player_health.current == 0 {
             continue;
         }
-
-        let x = rand.i32(-1..1) as f32;
-        let y = rand.i32(-5..5) as f32 / 10.;
-        let speed = 15.;
-        let direction = Vec2::new(x, y); //.normalize_or_zero();
-
-        commands
-            .get_entity(entity)?
-            .insert(Velocity(direction * speed, true));
-
-        timers.insert(entity, 0.);
-    }
-
-    Ok(())
-}
-
-fn follow_player(
-    enemies: Query<Entity, (With<Enemy>, With<FollowPlayer>)>,
-    player: Query<Entity, With<Player>>,
-    follows: Query<&Follow, With<Enemy>>,
-    mut commands: Commands,
-) -> Result {
-    for enemy in enemies.iter() {
-        if let Ok(player) = player.single() {
-            if let Ok(follow) = follows.get(enemy) {
-                if follow.on_target {
-                    commands
-                        .get_entity(enemy)?
-                        .insert(Done::Success)
-                        .remove::<Follow>();
+        let from = transform.translation.xy();
+        match &mut *state {
+            MawState::Pursuit => {
+                if knocked_back {
+                    continue;
                 }
-            } else {
-                commands
-                    .get_entity(enemy)?
-                    .insert(Follow::new(player, 0.10, true, 80.));
+                let offset = target - from;
+                let distance = offset.length();
+                if distance <= CONTACT_DISTANCE {
+                    if cooldown.is_ready() && map.clip_player_move(from, target) == target {
+                        let direction = offset
+                            .try_normalize()
+                            .unwrap_or((transform.rotation * -Vec3::Y).xy());
+                        transform.rotation = facing(direction);
+                        cooldown.reset();
+                        *state = MawState::Windup {
+                            remaining: WINDUP,
+                            direction,
+                        };
+                    }
+                } else if distance <= NOTICE_DISTANCE {
+                    pursue(&mut transform, &map, offset, speed.speed as f32 * dt);
+                }
+            }
+            MawState::Windup {
+                remaining,
+                direction,
+            } => {
+                *remaining -= dt;
+                if knocked_back {
+                    *state = MawState::Recovery {
+                        remaining: RECOVERY,
+                    };
+                } else if *remaining <= 0.0 {
+                    *state = MawState::Lunge {
+                        remaining: LUNGE,
+                        direction: *direction,
+                        hit: false,
+                    };
+                }
+            }
+            MawState::Lunge {
+                remaining,
+                direction,
+                hit,
+            } => {
+                if knocked_back {
+                    *state = MawState::Recovery {
+                        remaining: RECOVERY,
+                    };
+                    continue;
+                }
+
+                let travel = LUNGE_SPEED * dt.min(*remaining);
+                let (to, blocked) = clip_lunge(&map, from, *direction, travel);
+                transform.translation = to.extend(transform.translation.z);
+                if !*hit {
+                    let closest = closest_point_on_lunge(from, to, target);
+                    if closest.distance_squared(target) <= HIT_RADIUS * HIT_RADIUS
+                        && map.clip_player_move(closest, target) == target
+                        && map
+                            .get_aprox_tile(&target)
+                            .is_some_and(|tile| tile.walkable)
+                    {
+                        player_health.damage(damage);
+                        *hit = true;
+                    }
+                }
+
+                *remaining -= dt;
+                if blocked || *remaining <= 0.0 {
+                    *state = MawState::Recovery {
+                        remaining: RECOVERY,
+                    };
+                }
+            }
+            MawState::Recovery { remaining } => {
+                *remaining -= dt;
+                if *remaining <= 0.0 {
+                    *state = MawState::Pursuit;
+                }
             }
         }
     }
-    Ok(())
 }
 
-fn attack_player(
-    player_query: Query<&Transform, With<Player>>,
-    mut enemies: Query<(Entity, &Enemy, &Transform, &Damage, &mut Cooldown), With<Attack>>,
-    mut commands: Commands,
-    mut durations: Local<HashMap<Entity, f32>>,
-    enemy_manifest: Res<EnemyManifest>,
-    time: Res<Time>,
-) -> Result {
-    for (entity, enemy, transform, damage, mut cooldown) in enemies.iter_mut() {
-        if !durations.contains_key(&entity) && cooldown.is_ready() {
-            if let Ok(player) = player_query.single() {
-                let direction = (player.translation - transform.translation)
-                    .xy()
-                    .normalize();
+impl MawState {
+    pub(crate) fn debug_sweep(&self, map: &MapResource, from: Vec2) -> Option<(Vec2, f32, bool)> {
+        let (time, direction, active) = match *self {
+            Self::Windup { direction, .. } => (LUNGE, direction, false),
+            Self::Lunge {
+                remaining,
+                direction,
+                hit: false,
+            } => (remaining, direction, true),
+            _ => return None,
+        };
+        let (end, _) = clip_lunge(map, from, direction, time * LUNGE_SPEED);
+        Some((end, HIT_RADIUS, active))
+    }
+}
 
-                let enemy_data = enemy_manifest
-                    .enemies
-                    .get(&Id::from_name(enemy.0.as_str()))
-                    .unwrap();
-
-                let duration = match enemy_data.attack {
-                    AttackData::Melee { duration, .. } => duration,
-                    AttackData::Ranged { duration, .. } => duration,
-                };
-
-                durations.insert(entity, duration);
-
-                commands.trigger(SpawnEnemyAttack {
-                    data: enemy_data.attack.clone(),
-                    damage: *damage,
-                    direction,
-                    position: transform.translation,
-                    enemy_size: enemy_data.hitbox,
-                });
-                cooldown.reset();
-            }
-            // commands.entity(enemy).insert(Done::Failure);
+fn clip_lunge(map: &MapResource, from: Vec2, direction: Vec2, travel: f32) -> (Vec2, bool) {
+    // Sample walkable tiles along the lunge and clip each step against pillars.
+    let steps = ((travel / 2.0).ceil() as u32).max(1);
+    let step = direction * (travel / steps as f32);
+    let mut at = from;
+    for _ in 0..steps {
+        let intended = at + step;
+        let next = map.clip_player_move(at, intended);
+        if !map.get_aprox_tile(&next).is_some_and(|tile| tile.walkable) {
+            return (at, true);
         }
+        if next != intended {
+            return (next, true);
+        }
+        at = next;
+    }
+    (at, false)
+}
 
-        if let Some(duration) = durations.get_mut(&entity) {
-            *duration -= time.delta_secs();
+fn closest_point_on_lunge(from: Vec2, to: Vec2, target: Vec2) -> Vec2 {
+    let travel = to - from;
+    let length_squared = travel.length_squared();
+    if length_squared == 0.0 {
+        return from;
+    }
+    from + travel * ((target - from).dot(travel) / length_squared).clamp(0.0, 1.0)
+}
 
-            if *duration <= 0. {
-                durations.remove(&entity);
-                commands.get_entity(entity)?.insert(Done::Success);
+pub(super) fn update_maw_pose(
+    states: Query<&MawState>,
+    mut models: Query<(&MawPose, &mut Transform)>,
+) {
+    for (pose, mut transform) in &mut models {
+        let Ok(state) = states.get(pose.0) else {
+            continue;
+        };
+        let (height, forward) = match *state {
+            MawState::Pursuit => (1.0, 0.0),
+            MawState::Windup { remaining, .. } => {
+                let progress = 1.0 - remaining / WINDUP;
+                (1.0 - 0.38 * progress, -2.0 * progress)
             }
+            MawState::Lunge { .. } => (0.8, 0.8),
+            MawState::Recovery { remaining } => (1.0 - 0.2 * remaining / RECOVERY, 0.0),
+        };
+        transform.scale = Vec3::new(1.0, height, 1.0);
+        transform.translation.z = forward;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+    use crate::map::map::{Map, Room};
+
+    #[test]
+    fn maw_commits_to_its_lunge_and_hits_at_most_once() {
+        for sidestep in [0.0, 7.0] {
+            let mut app = App::new();
+            let mut time = Time::<()>::default();
+            time.advance_by(Duration::from_millis(50));
+            app.insert_resource(time)
+                .insert_resource(MapResource::new(Map {
+                    rooms: vec![Room::new(IVec2::ZERO, 4)],
+                    bridges: vec![],
+                }))
+                .add_systems(Update, update_maw);
+
+            let player = app
+                .world_mut()
+                .spawn((Player, Health::new(100), Transform::from_xyz(7.0, 0.0, 0.0)))
+                .id();
+            let mut cooldown = Cooldown::new(1450);
+            cooldown.update(Duration::from_secs(2));
+            let crawler = app
+                .world_mut()
+                .spawn((
+                    MawState::Pursuit,
+                    Transform::default(),
+                    Health::new(100),
+                    MovementSpeed::new(20),
+                    Damage::new(10),
+                    cooldown,
+                ))
+                .id();
+
+            app.update();
+            assert!(matches!(
+                app.world().get::<MawState>(crawler),
+                Some(MawState::Windup { direction, .. }) if *direction == Vec2::X
+            ));
+            app.world_mut()
+                .get_mut::<Transform>(player)
+                .unwrap()
+                .translation
+                .y = sidestep;
+            for _ in 0..5 {
+                app.update();
+            }
+            assert_eq!(app.world().get::<Health>(player).unwrap().current, 100);
+            for _ in 0..12 {
+                app.update();
+            }
+
+            assert!(matches!(
+                app.world().get::<MawState>(crawler),
+                Some(MawState::Recovery { .. })
+            ));
+            let position = app.world().get::<Transform>(crawler).unwrap().translation;
+            assert!(position.x > 7.0);
+            assert_eq!(position.y, 0.0);
+            let expected_health = if sidestep == 0.0 { 90 } else { 100 };
+            assert_eq!(
+                app.world().get::<Health>(player).unwrap().current,
+                expected_health
+            );
         }
     }
-    Ok(())
 }
-*/

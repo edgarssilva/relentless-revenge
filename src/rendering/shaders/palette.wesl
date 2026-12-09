@@ -1,6 +1,6 @@
 import bevy_render::color_operations::linear_rgb_to_oklab;
 
-const PALETTE_SIZE: u32 = 24u;
+const PALETTE_SIZE: u32 = 39u;
 const INK_SWATCH: u32 = 1u;
 
 struct PaletteSwatch {

@@ -2,7 +2,7 @@ use bevy::{
     platform::collections::{HashMap, HashSet},
     prelude::{IVec2, Vec2},
 };
-use turborand::{rng::Rng, TurboRand};
+use turborand::{rng::Rng, SeededCore, TurboRand};
 
 use crate::{
     manifest::floor::DomainData, map::generation::TILE_SIZE, movement::direction::Direction,
@@ -49,7 +49,7 @@ pub struct Tile {
     pub last_room: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Map {
     pub rooms: Vec<Room>,
     pub bridges: Vec<Bridge>,
@@ -91,10 +91,14 @@ impl Map {
 
         for bridge in &self.bridges {
             for pos in &bridge.pos {
-                tiles.insert(
-                    pos * TILE_SIZE as i32,
+                tiles.entry(*pos * TILE_SIZE as i32).and_modify(|tile| {
+                    if !tile.is_center {
+                        tile.variant = TileVariant::Accented;
+                    }
+                    tile.spawnable = false;
+                }).or_insert_with(||
                     Tile {
-                        pos: pos.clone(),
+                        pos: *pos,
                         walkable: true,
                         is_center: false,
                         empty_neighbors: Vec::new(),
@@ -102,7 +106,7 @@ impl Map {
                         spawnable: false, //TODO: Should be fine to make the bridges spawnable
                         firt_room: false,
                         last_room: false,
-                    },
+                    }
                 );
             }
         }
@@ -113,7 +117,7 @@ impl Map {
             tile.empty_neighbors = Direction::values()
                 .iter()
                 .filter(|direction| {
-                    let neighbor_pos = *pos + direction.vec().as_ivec2();
+                    let neighbor_pos = *pos + direction.vec().as_ivec2() * TILE_SIZE as i32;
                     !existing_positions.contains(&neighbor_pos)
                 })
                 .cloned() // Copy the Direction enum into the vector
@@ -128,66 +132,108 @@ impl Map {
     }
 }
 
-pub fn generate_map(domain_data: &DomainData) -> Map {
-    let mut rand = Rng::new();
-    let mut rooms = Vec::<Room>::new();
-    let mut bridges = Vec::<Bridge>::new();
+pub fn generate_map(domain: &DomainData, seed: u64) -> Map {
+    let rand = Rng::with_seed(seed);
+    let room_count = rand.u32(domain.rooms.0..=domain.rooms.1).max(1);
+    let radius = || rand.u32(domain.room_size.0..=domain.room_size.1).max(1) as i32;
+    let mut rooms = vec![Room::new(IVec2::new(8, 8), radius())];
+    let mut bridges = Vec::new();
 
-    let num_rooms = rand.u32(domain_data.rooms.0..=domain_data.rooms.1);
-    let room_min_radius = domain_data.room_size.0;
-    let room_max_radius = domain_data.room_size.1;
+    let directions = [IVec2::X, IVec2::Y, IVec2::NEG_X, IVec2::NEG_Y];
+    let forward = directions[rand.usize(..directions.len())];
+    let lateral = IVec2::new(-forward.y, forward.x);
+    for _ in 1..room_count {
+        let previous = rooms.last().unwrap();
+        let next_radius = radius();
+        let gap = rand.i32(2..=4);
+        let separation = previous.radius + next_radius + gap;
+        let sideways = rand.i32(-next_radius..=next_radius);
+        let next = previous.pos + forward * separation + lateral * sideways;
 
-    let mut old_room = Room::new(
-        IVec2::new(80, 80),
-        rand.u32(room_min_radius..=room_max_radius) as i32,
-    );
-
-    let angle_range = 180;
-    let main_direction = rand.i32(0..360);
-
-    while rooms.len() < num_rooms as usize {
-        let radius = rand.u32(room_min_radius..=room_max_radius) as i32;
-        let direction = main_direction + rand.i32(-angle_range..angle_range);
-        let direction = (direction as f32).to_radians();
-        let bridge_length = rand.i32(1..=3);
-        let distance = old_room.radius + bridge_length + (radius / 2);
-
-        let new_room = Room::new(
-            (Vec2::new(direction.cos(), direction.sin()) * distance as f32)
-                .round()
-                .as_ivec2()
-                + old_room.pos,
-            radius,
-        );
-
-        if !rooms.is_empty() {
-            bridges.push(generate_bridge(old_room.pos, new_room.pos, &mut rand));
-        }
-
-        rooms.push(new_room.clone());
-        old_room = new_room;
+        bridges.push(generate_bridge(previous.pos, next, forward, lateral, sideways, &rand));
+        rooms.push(Room::new(next, next_radius));
     }
 
     Map { rooms, bridges }
 }
 
-fn generate_bridge(from: IVec2, to: IVec2, rand: &mut Rng) -> Bridge {
-    let mut current = from.clone().as_vec2();
-    let to = to.as_vec2();
-
-    let mut positions = Vec::<IVec2>::new();
-    let directions = [-90., 0., 90.];
-
+fn generate_bridge(
+    from: IVec2,
+    to: IVec2,
+    forward: IVec2,
+    lateral: IVec2,
+    sideways: i32,
+    rand: &Rng,
+) -> Bridge {
+    let mut path = Vec::new();
+    let mut current = from;
+    let lateral_step = lateral * sideways.signum();
     while current != to {
-        let mut dir = (to.y - current.y).atan2(to.x - current.x).to_degrees();
-        dir += *rand.sample(&directions).expect("No direction");
-        dir = (dir / 90.).round() * 90.; //Increments of 90
-        dir = dir.to_radians();
+        let remaining = to - current;
+        let can_step_forward = remaining.dot(forward) > 0;
+        let can_step_sideways = remaining.dot(lateral_step) > 0;
+        current += if can_step_sideways && (!can_step_forward || rand.bool()) {
+            lateral_step
+        } else {
+            forward
+        };
+        path.push(current);
+    }
+    Bridge::new(path)
+}
 
-        current += Vec2::new(dir.cos(), dir.sin()).round();
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-        positions.push(current.as_ivec2());
+    fn entrance() -> DomainData {
+        DomainData {
+            name: "Entrance".into(),
+            floors: (1, 5),
+            rooms: (2, 3),
+            room_size: (3, 4),
+            boss: String::new(),
+            enemies_count: (0, 0),
+            enemies: Vec::new(),
+        }
     }
 
-    Bridge::new(positions)
+    #[test]
+    fn seeded_layouts_preserve_a_walkable_route_and_portal() {
+        let domain = entrance();
+        let tile_size = TILE_SIZE as i32;
+        for seed in 0..32 {
+            let map = generate_map(&domain, seed);
+            let tiles = map.generate_tiles();
+            let start = map.rooms.first().unwrap().pos * tile_size;
+            let exit = map.rooms.last().unwrap().pos * tile_size;
+            assert!(tiles[&start].is_center && tiles[&start].firt_room);
+            assert!(tiles[&exit].is_center && tiles[&exit].last_room);
+
+            let mut visited = HashSet::from([start]);
+            let mut frontier = vec![start];
+            while let Some(tile) = frontier.pop() {
+                for step in [IVec2::X, IVec2::Y, IVec2::NEG_X, IVec2::NEG_Y] {
+                    let neighbor = tile + step * tile_size;
+                    if tiles.get(&neighbor).is_some_and(|tile| tile.walkable)
+                        && visited.insert(neighbor)
+                    {
+                        frontier.push(neighbor);
+                    }
+                }
+            }
+            assert_eq!(visited.len(), tiles.len(), "disconnected floor for seed {seed}");
+        }
+    }
+
+    #[test]
+    fn seed_reproduces_rooms_and_bridges() {
+        let domain = entrance();
+        let first = generate_map(&domain, 42);
+        let same = generate_map(&domain, 42);
+        let different = generate_map(&domain, 43);
+        assert_eq!(first.rooms, same.rooms);
+        assert!(first.bridges.iter().zip(&same.bridges).all(|(left, right)| left.pos == right.pos));
+        assert_ne!(first.rooms, different.rooms);
+    }
 }

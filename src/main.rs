@@ -18,6 +18,7 @@ mod layers;
 mod manifest;
 mod map;
 mod movement;
+mod pickup;
 mod player;
 mod rendering;
 mod sorting;

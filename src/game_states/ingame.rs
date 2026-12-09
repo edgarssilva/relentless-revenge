@@ -1,6 +1,7 @@
 use bevy::camera::ScalingMode;
 use bevy::camera_controller::free_camera::{FreeCamera, FreeCameraPlugin};
 use bevy::prelude::*;
+use bevy::transform::TransformSystems;
 use bevy_persistent::prelude::*;
 use leafwing_input_manager::prelude::InputManagerPlugin;
 
@@ -11,12 +12,13 @@ use crate::controller::combo_system;
 use crate::effects::spawn_shadows;
 use crate::floor::TriggerNextFloorMessage;
 use crate::game_states::ingame::InGameSet::{Normal, Post};
-use crate::manifest::floor::DomainData;
 use crate::manifest::player::PlayerManifest;
-use crate::map::debug::{setup_debug_grid, update_debug_grid};
-use crate::map::generation::{build_3d_map_system, MapResource};
-use crate::map::map::{generate_map, Map};
-use crate::player::spawn_player;
+use crate::map::debug::{setup_debug_grid, update_combat_debug, update_debug_grid};
+use crate::pickup::collect_pickups;
+use crate::player::{
+    hud::{spawn_player_hud, update_player_hud},
+    spawn_player, update_player_attack_pose, update_player_visual,
+};
 use crate::rendering::{plugin::PixelRenderPlugin, KEY_LIGHT_POSITION};
 //use crate::sorting::ysort;
 use crate::stats::{level_up, revenge_mode};
@@ -31,7 +33,7 @@ use crate::{
     movement::movement::MovementPlugin,
     player::PlayerActions,
     statistics::{auto_save, statistics, Statistics},
-    stats::{drop_xp_system, trigger_enemy_death},
+    stats::trigger_enemy_death,
     GameState,
 };
 
@@ -39,7 +41,7 @@ pub struct InGamePlugin;
 
 //TODO: Refactor this to something meaningful
 #[derive(Debug, Hash, PartialEq, Eq, Clone, SystemSet)]
-enum InGameSet {
+pub(crate) enum InGameSet {
     Normal,
     Post,
 }
@@ -59,18 +61,9 @@ impl Plugin for InGamePlugin {
                 Update,
                 (auto_save, statistics).run_if(in_state(GameState::InGame)),
             )
-            .insert_resource(MapResource::new(generate_map(&DomainData {
-                name: "Test domain".to_string(),
-                floors: (1, 4),
-                rooms: (3, 5),
-                room_size: (3, 5),
-                boss: "test".to_string(),
-                enemies_count: (2, 10),
-                enemies: vec![],
-            })))
             .add_systems(
                 OnEnter(GameState::InGame),
-                (setup_game /*setup_map*/, spawn_player).chain(),
+                (setup_game /*setup_map*/, spawn_player, spawn_player_hud).chain(),
             )
             //TODO: Check system ordering and optimize it
             .add_observer(attack_spawner_observer)
@@ -85,12 +78,11 @@ impl Plugin for InGamePlugin {
                     combo_system,
                     tick_cooldown,
                     shake_system,
-                    build_3d_map_system,
                     lifetimes,
                     projectile_break,
-                    drop_xp_system,
+                    collect_pickups.before(level_up),
                     level_up,
-                    revenge_mode,
+                    revenge_mode.before(move_player).before(charge_phase_system),
                     charge_phase_system,
                     attack_phase_system,
                     recover_phase_system,
@@ -104,11 +96,20 @@ impl Plugin for InGamePlugin {
                     update_debug_grid,
                     spawn_shadows,
                     finish_dash,
+                    update_player_visual,
+                    update_player_attack_pose,
                     trigger_enemy_death,
+                    update_player_hud.after(trigger_enemy_death),
                     //ysort,
                 )
                     .in_set(Post)
                     .after(Normal)
+                    .run_if(in_state(GameState::InGame)),
+            )
+            .add_systems(
+                PostUpdate,
+                update_combat_debug
+                    .after(TransformSystems::Propagate)
                     .run_if(in_state(GameState::InGame)),
             );
     }
