@@ -1,34 +1,94 @@
-use bevy::math::Vec3Swizzles;
-use bevy::prelude::{Color, Gizmos, Query, Res, Result, Vec3, With};
-use bevy::transform::components::Transform;
+use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, mesh::PrimitiveTopology, prelude::*};
 
 use crate::controller::Controlled;
 use crate::layers::world_z;
 use crate::map::generation::{MapResource, TILE_SIZE};
 use crate::player::Player;
 
-pub fn draw_tile_grid_gizmos(
-    map_resource: Res<MapResource>,
-    player_query: Query<(&Transform, &Controlled), With<Player>>,
-    mut gizmos: Gizmos,
-) -> Result {
-    let (transform, controlled) = player_query.single()?;
+const LINE_WIDTH: f32 = 0.45;
 
-    let current_tile = map_resource.get_aprox_tile(&transform.translation.xy());
+#[derive(Component)]
+pub(crate) struct TileDebugGrid {
+    selection: (Option<IVec2>, Option<IVec2>),
+}
+
+pub(crate) fn setup_debug_grid(
+    mut commands: Commands,
+    map: Res<MapResource>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    commands.spawn((
+        TileDebugGrid {
+            selection: (None, None),
+        },
+        Mesh3d(meshes.add(build_grid(&map, None, None))),
+        MeshMaterial3d(materials.add(StandardMaterial {
+            unlit: true,
+            ..default()
+        })),
+        Transform::from_xyz(0.0, 0.0, world_z::DEBUG_GRID),
+        Visibility::Hidden,
+        NotShadowCaster,
+    ));
+}
+
+pub(crate) fn update_debug_grid(
+    keys: Res<ButtonInput<KeyCode>>,
+    map: Res<MapResource>,
+    player: Query<(&Transform, &Controlled), With<Player>>,
+    mut grid: Query<(&mut TileDebugGrid, &mut Visibility, &Mesh3d)>,
+    mut meshes: ResMut<Assets<Mesh>>,
+) {
+    let (Ok((transform, controlled)), Ok((mut grid, mut visibility, mesh))) =
+        (player.single(), grid.single_mut())
+    else {
+        return;
+    };
+
+    let toggled = keys.just_pressed(KeyCode::F2);
+    if toggled {
+        visibility.toggle_inherited_hidden();
+    }
+    if *visibility == Visibility::Hidden {
+        return;
+    }
+
+    let current_tile = map
+        .get_aprox_tile(&transform.translation.xy())
+        .map(|tile| tile.pos);
     let next_tile = controlled
         .move_to
-        .and_then(|pos| map_resource.get_aprox_tile(&pos));
+        .and_then(|pos| map.get_aprox_tile(&pos))
+        .map(|tile| tile.pos);
+    let selection = (current_tile, next_tile);
+    if !toggled && !map.is_changed() && grid.selection == selection {
+        return;
+    }
 
-    for tile in map_resource.tiles.values() {
-        let world_pos = map_resource.tile_to_world_2d(tile);
-        let center = Vec3::new(world_pos.x, world_pos.y, world_z::DEBUG_GRID);
+    grid.selection = selection;
+    if let Some(mut mesh) = meshes.get_mut(&mesh.0) {
+        *mesh = build_grid(&map, current_tile, next_tile);
+    }
+}
 
-        let is_current_tile = current_tile.map_or_else(|| false, |p| p.pos == tile.pos);
-        let is_next_tile = next_tile.map_or_else(|| false, |p| p.pos == tile.pos);
+fn build_grid(map: &MapResource, current_tile: Option<IVec2>, next_tile: Option<IVec2>) -> Mesh {
+    let mut grid = GridMesh::default();
+    // Inset each tile's frame so adjacent tiles don't draw competing coplanar strips.
+    let half = TILE_SIZE / 2.0 - LINE_WIDTH * 0.75;
 
-        let color = if is_current_tile {
+    for tile in map.tiles.values() {
+        let center = map.tile_to_world_2d(tile);
+        let corners = [
+            center + Vec2::new(-half, half),
+            center + Vec2::new(half, half),
+            center + Vec2::new(half, -half),
+            center + Vec2::new(-half, -half),
+        ];
+
+        let color = if current_tile == Some(tile.pos) {
             Color::srgb(1.0, 0.95, 0.1)
-        } else if is_next_tile {
+        } else if next_tile == Some(tile.pos) {
             Color::srgb(0.1, 0.95, 1.0)
         } else if tile.walkable {
             Color::srgb(0.0, 0.9, 0.9)
@@ -36,34 +96,49 @@ pub fn draw_tile_grid_gizmos(
             Color::srgb(1.0, 0.2, 0.2)
         };
 
-        draw_tile_outline(&mut gizmos, center, TILE_SIZE / 2.0, color);
-
-        if is_current_tile {
-            draw_tile_cross(&mut gizmos, center, TILE_SIZE / 2.0, Color::WHITE);
+        for index in 0..corners.len() {
+            grid.line(corners[index], corners[(index + 1) % corners.len()], color);
+        }
+        if current_tile == Some(tile.pos) {
+            grid.line(corners[0], corners[2], Color::WHITE);
+            grid.line(corners[1], corners[3], Color::WHITE);
         }
     }
 
-    Ok(())
+    grid.into_mesh()
 }
 
-fn draw_tile_outline(gizmos: &mut Gizmos, center: Vec3, half_size: f32, color: Color) {
-    let top_left = Vec3::new(center.x - half_size, center.y + half_size, center.z);
-    let top_right = Vec3::new(center.x + half_size, center.y + half_size, center.z);
-    let bottom_right = Vec3::new(center.x + half_size, center.y - half_size, center.z);
-    let bottom_left = Vec3::new(center.x - half_size, center.y - half_size, center.z);
-
-    gizmos.line(top_left, top_right, color);
-    gizmos.line(top_right, bottom_right, color);
-    gizmos.line(bottom_right, bottom_left, color);
-    gizmos.line(bottom_left, top_left, color);
+#[derive(Default)]
+struct GridMesh {
+    positions: Vec<[f32; 3]>,
+    colors: Vec<[f32; 4]>,
 }
 
-fn draw_tile_cross(gizmos: &mut Gizmos, center: Vec3, half_size: f32, color: Color) {
-    let top_left = Vec3::new(center.x - half_size, center.y + half_size, center.z);
-    let top_right = Vec3::new(center.x + half_size, center.y + half_size, center.z);
-    let bottom_right = Vec3::new(center.x + half_size, center.y - half_size, center.z);
-    let bottom_left = Vec3::new(center.x - half_size, center.y - half_size, center.z);
+impl GridMesh {
+    fn line(&mut self, start: Vec2, end: Vec2, color: Color) {
+        // Ground-plane triangles give every covered fragment a matching scene/prepass depth.
+        let side = (end - start).normalize().perp() * (LINE_WIDTH / 2.0);
+        let vertices = [
+            start - side,
+            end - side,
+            end + side,
+            start - side,
+            end + side,
+            start + side,
+        ];
+        self.positions
+            .extend(vertices.map(|point| point.extend(0.0).to_array()));
+        self.colors.extend([color.to_linear().to_f32_array(); 6]);
+    }
 
-    gizmos.line(top_left, bottom_right, color);
-    gizmos.line(top_right, bottom_left, color);
+    fn into_mesh(self) -> Mesh {
+        let normals = vec![[0.0, 0.0, 1.0]; self.positions.len()];
+        Mesh::new(
+            PrimitiveTopology::TriangleList,
+            RenderAssetUsages::default(),
+        )
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.positions)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.colors)
+    }
 }

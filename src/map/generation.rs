@@ -3,12 +3,13 @@ use bevy::prelude::*;
 
 use crate::floor::{FloorClearedMessage, GenerateFloorMessage, SpawnFloorEntitiesMessage};
 use crate::layers::world_z;
+use crate::rendering::{toon_material, ToonMaterial, ToonRamp};
 
 use crate::map::map::Map;
 use crate::map::map::Tile;
 use crate::map::map::TileVariant;
 
-pub const MAP_HEIGHT: f32 = 0.01;
+pub const MAP_HEIGHT: f32 = 4.0;
 pub const TILE_SIZE: f32 = 10.0;
 
 fn tile_pos_to_world_2d(tile_pos: IVec2) -> Vec2 {
@@ -72,7 +73,7 @@ pub fn build_3d_map_system(
     map_resource: Res<MapResource>,
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut materials: ResMut<Assets<ToonMaterial>>,
     mut event_writer: MessageWriter<SpawnFloorEntitiesMessage>,
 ) {
     if event.is_empty() {
@@ -94,18 +95,12 @@ pub fn build_3d_map_system(
         .unwrap_or(Vec2::ZERO);
 
     let standard_mesh = meshes.add(Cuboid::new(TILE_SIZE, TILE_SIZE, MAP_HEIGHT));
-    let standard_material = materials.add(StandardMaterial {
-        base_color: Color::srgb(0.4, 0.4, 0.4),
-        ..Default::default()
-    });
-    let accented_material = materials.add(StandardMaterial {
-        base_color: Color::srgb(0.6, 0.3, 0.3),
-        ..Default::default()
-    });
+    let standard_material = materials.add(toon_material(ToonRamp::Slate));
+    let accented_material = materials.add(toon_material(ToonRamp::Rust));
 
     for tile in map_resource.tiles.values() {
         let world_pos_2d = map_resource.tile_to_world_2d(tile);
-        let world_pos_3d = world_pos_2d.extend(world_z::MAP);
+        let world_pos_3d = world_pos_2d.extend(world_z::MAP - MAP_HEIGHT / 2.0);
 
         let active_material = match tile.variant {
             TileVariant::Standard => standard_material.clone(),

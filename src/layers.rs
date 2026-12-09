@@ -4,7 +4,7 @@ pub mod world_z {
     pub const ENEMY: f32 = 38.0;
     pub const XP_DROP: f32 = 3.0;
     pub const FLOATING_TEXT: f32 = 500.0;
-    pub const DEBUG_GRID: f32 = -0.001;
+    pub const DEBUG_GRID: f32 = MAP + 0.002;
 }
 
 pub mod local_z {

@@ -13,11 +13,11 @@ use crate::floor::TriggerNextFloorMessage;
 use crate::game_states::ingame::InGameSet::{Normal, Post};
 use crate::manifest::floor::DomainData;
 use crate::manifest::player::PlayerManifest;
-use crate::map::debug::draw_tile_grid_gizmos;
+use crate::map::debug::{setup_debug_grid, update_debug_grid};
 use crate::map::generation::{build_3d_map_system, MapResource};
 use crate::map::map::{generate_map, Map};
 use crate::player::spawn_player;
-use crate::rendering::plugin::PixelRenderPlugin;
+use crate::rendering::{plugin::PixelRenderPlugin, KEY_LIGHT_POSITION};
 //use crate::sorting::ysort;
 use crate::stats::{level_up, revenge_mode};
 use crate::{
@@ -53,6 +53,7 @@ impl Plugin for InGamePlugin {
             .add_plugins(FloorPlugin)
             .add_plugins(MovementPlugin)
             .add_plugins(PixelRenderPlugin)
+            .add_systems(Startup, setup_debug_grid)
             //.add_plugins(FreeCameraPlugin)
             .add_systems(
                 Update,
@@ -85,7 +86,6 @@ impl Plugin for InGamePlugin {
                     tick_cooldown,
                     shake_system,
                     build_3d_map_system,
-                    draw_tile_grid_gizmos,
                     lifetimes,
                     projectile_break,
                     drop_xp_system,
@@ -101,6 +101,7 @@ impl Plugin for InGamePlugin {
             .add_systems(
                 Update,
                 (
+                    update_debug_grid,
                     spawn_shadows,
                     finish_dash,
                     trigger_enemy_death,
@@ -119,7 +120,8 @@ fn setup_game(mut commands: Commands, mut floor_writer: MessageWriter<TriggerNex
     commands.insert_resource(
         Persistent::<Statistics>::builder()
             .name("statistics")
-            .format(StorageFormat::Bincode)
+            // Keep statistics written by bincode 1.x readable.
+            .format(StorageFormat::BincodeLegacy)
             .path(dir.join("statistic.bin"))
             .default(Statistics::default())
             .build()
@@ -150,8 +152,7 @@ fn setup_game(mut commands: Commands, mut floor_writer: MessageWriter<TriggerNex
             shadow_maps_enabled: true,
             ..Default::default()
         },
-        // Angle it slightly down so it hits your 3D faces cleanly
-        Transform::from_xyz(5.0, 10.0, 5.0).looking_at(Vec3::ZERO, Vec3::Y),
+        Transform::from_translation(KEY_LIGHT_POSITION).looking_at(Vec3::ZERO, Vec3::Z),
     ));
 
     floor_writer.write(TriggerNextFloorMessage);

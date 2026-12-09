@@ -21,7 +21,6 @@ use bevy::{
 };
 use bevy_rapier2d::prelude::{ActiveEvents, Collider, CollisionGroups, RigidBody};
 use bevy_spritesheet_animation::prelude::SpritesheetAnimation;
-use seldom_state::prelude::StateMachine;
 
 #[derive(Component)]
 pub struct Boss(pub String);

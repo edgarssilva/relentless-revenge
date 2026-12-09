@@ -15,8 +15,6 @@ use bevy::{
 };
 use bevy_rapier2d::prelude::CollisionGroups;
 use bevy_rapier2d::prelude::{ActiveCollisionTypes, ActiveEvents, Collider, Sensor};
-use seldom_state::prelude::{Done, StateMachine};
-use seldom_state::trigger::done;
 
 use crate::layers::local_z;
 use crate::manifest::AttackData;
