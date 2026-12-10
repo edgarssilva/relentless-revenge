@@ -81,6 +81,9 @@ impl MapResource {
 pub struct TileMarker;
 
 #[derive(Component)]
+pub(crate) struct GroundPatch;
+
+#[derive(Component)]
 pub struct LevelPortalTile;
 
 #[derive(Component)]
@@ -117,6 +120,8 @@ pub fn build_3d_map_system(
     }
 
     let standard_mesh = meshes.add(Cuboid::new(TILE_SIZE, TILE_SIZE, MAP_HEIGHT));
+    let patch_size = TILE_SIZE / 2.0;
+    let patch_mesh = meshes.add(Cuboid::new(patch_size, patch_size, MAP_HEIGHT));
     let stone_seed = (floor.seed ^ (floor.seed >> 32)) as u32;
     let standard_material = materials.add(stone_material(ToonRamp::Slate, stone_seed));
     let accented_material = materials.add(stone_material(ToonRamp::Rust, stone_seed));
@@ -125,31 +130,47 @@ pub fn build_3d_map_system(
 
     for tile in map_resource.tiles.values() {
         let world_pos_2d = map_resource.tile_to_world_2d(tile);
+        let has_pillar = map_resource
+            .pillars
+            .iter()
+            .any(|pillar| pillar.occupies(tile.pos));
         let world_pos_3d = world_pos_2d.extend(world_z::MAP - MAP_HEIGHT / 2.0);
 
         let is_exit = tile.last_room && tile.is_center && portal.destination.is_some();
-        let active_material = if is_exit {
-            exit_material.clone()
-        } else {
-            match tile.variant {
-                TileVariant::Standard => standard_material.clone(),
-                TileVariant::Accented => accented_material.clone(),
-            }
-        };
-
         let mut ec = commands.spawn((
             TileMarker,
-            Mesh3d(standard_mesh.clone()),
-            MeshMaterial3d(active_material),
             Transform::from_translation(world_pos_3d),
+            Visibility::default(),
         ));
+        if is_exit {
+            ec.insert((
+                Mesh3d(standard_mesh.clone()),
+                MeshMaterial3d(exit_material.clone()),
+            ));
+        } else {
+            let material = match tile.variant {
+                TileVariant::Standard => &standard_material,
+                TileVariant::Accented => &accented_material,
+            };
+            let offset = patch_size / 2.0;
+            ec.with_children(|tile| {
+                for (x, y) in [
+                    (-offset, -offset),
+                    (-offset, offset),
+                    (offset, -offset),
+                    (offset, offset),
+                ] {
+                    tile.spawn((
+                        GroundPatch,
+                        Mesh3d(patch_mesh.clone()),
+                        MeshMaterial3d(material.clone()),
+                        Transform::from_xyz(x, y, 0.0),
+                    ));
+                }
+            });
+        }
 
-        if tile.spawnable
-            && !map_resource
-                .pillars
-                .iter()
-                .any(|pillar| pillar.occupies(tile.pos))
-        {
+        if tile.spawnable && !has_pillar {
             if let Some(index) = map_resource.blueprint.rooms.iter().position(|room| {
                 let offset = (tile.pos - room.pos).abs();
                 offset.max_element() <= room.radius

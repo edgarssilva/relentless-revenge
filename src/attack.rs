@@ -533,6 +533,7 @@ mod tests {
         let behind = app
             .world_mut()
             .spawn((
+                crate::enemy::Enemy,
                 Damageable,
                 Health::new(20),
                 Transform::from_xyz(-20.0, 0.0, 0.0),
@@ -566,6 +567,7 @@ mod tests {
 
         assert_eq!(app.world().get::<Health>(behind).unwrap().current, 8);
         assert!(app.world().get::<EaseTo>(behind).unwrap().position.x < -20.0);
+        assert!(app.world().get::<crate::enemy::Knockup>(behind).is_some());
         assert!(app.world().get::<EaseTo>(player).is_none());
         assert_eq!(app.world().get::<State>(player), Some(&State::Idle));
     }

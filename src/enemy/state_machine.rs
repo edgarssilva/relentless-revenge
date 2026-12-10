@@ -51,6 +51,7 @@ pub(super) fn update_maw(
             &Damage,
             &mut Cooldown,
             Has<EaseTo>,
+            Has<super::Knockup>,
         ),
         Without<Player>,
     >,
@@ -64,12 +65,13 @@ pub(super) fn update_maw(
     let target = player.translation.xy();
     let dt = time.delta_secs();
 
-    for (mut state, mut transform, health, speed, damage, mut cooldown, knocked_back) in
+    for (mut state, mut transform, health, speed, damage, mut cooldown, knocked_back, airborne) in
         &mut crawlers
     {
         if health.current == 0 || player_health.current == 0 {
             continue;
         }
+        let knocked_back = knocked_back || airborne;
         let from = transform.translation.xy();
         match &mut *state {
             MawState::Pursuit => {

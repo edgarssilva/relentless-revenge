@@ -34,17 +34,20 @@ use bevy::{
     shader::load_shader_library,
     shape::Rectangle,
     sprite_render::{Material2dPlugin, MeshMaterial2d},
-    transform::{components::Transform, TransformSystems},
+    time::Time,
+    transform::{components::{GlobalTransform, Transform}, TransformSystems},
     ui::IsDefaultUiCamera,
     utils::default,
     window::{PrimaryWindow, Window},
 };
 
 use crate::{
-    floor::SpawnFloorEntitiesMessage,
+    enemy::Knockup,
+    floor::{FloorResource, SpawnFloorEntitiesMessage},
     pickup::setup_pickups,
     helper::IsometricCameraFollow,
     layers::world_z,
+    player::RogueAsset,
     rendering::pipeline::{
         init_post_process_pipeline, pixel_post_process_system, PixelPostProcessSettings,
     },
@@ -95,6 +98,7 @@ impl Plugin for PixelRenderPlugin {
     fn build(&self, app: &mut App) {
         load_shader_library!(app, "shaders/palette.wesl");
         load_shader_library!(app, "shaders/exit_light.wesl");
+        load_shader_library!(app, "shaders/entrance_ruins.wesl");
         embedded_asset!(app, "shaders/post_processing.wesl");
         embedded_asset!(app, "shaders/canvas.wesl");
         load_shader_library!(app, "shaders/toon_ramp.wesl");
@@ -113,9 +117,13 @@ impl Plugin for PixelRenderPlugin {
             (
                 snap_camera_and_update_canvas.before(AssetEventSystems),
                 snap_visual_children,
-                aim_exit_light,
+                update_floor_rendering,
             )
                 .before(TransformSystems::Propagate),
+        )
+        .add_systems(
+            PostUpdate,
+            update_player_shadow.after(TransformSystems::Propagate),
         )
         .add_systems(Update, (toggle_pixel_density, fit_pixel_canvas).chain())
         .add_systems(Update, toggle_pixel_style)
@@ -182,6 +190,8 @@ fn setup_pixel_camera(
             enabled: 1,
             edge_light: KEY_LIGHT_POSITION.normalize(),
             exit_light: Vec4::ZERO,
+            ruins: Vec4::ZERO,
+            player_shadow: Vec4::ZERO,
             palette: prepare_palette(),
         },
     ));
@@ -331,7 +341,7 @@ fn snap_camera_and_update_canvas(
 
 fn snap_visual_children(
     camera: Query<(&Transform, &Projection), (With<PixelWorldCamera>, Without<PixelSnappedVisual>)>,
-    parents: Query<&Transform, Without<PixelSnappedVisual>>,
+    parents: Query<(&Transform, Option<&Knockup>), Without<PixelSnappedVisual>>,
     mut visuals: Query<(&ChildOf, &mut Transform), With<PixelSnappedVisual>>,
 ) {
     let Ok((camera, Projection::Orthographic(projection))) = camera.single() else {
@@ -339,10 +349,12 @@ fn snap_visual_children(
     };
 
     for (child_of, mut visual) in &mut visuals {
-        let Ok(parent) = parents.get(child_of.parent()) else {
+        let Ok((parent, knockup)) = parents.get(child_of.parent()) else {
             continue;
         };
-        let offset = grounded_visual_offset(parent.translation, camera.rotation, projection.scale);
+        let lift = Vec3::Z * knockup.map_or(0.0, Knockup::height);
+        let offset = lift
+            + grounded_visual_offset(parent.translation + lift, camera.rotation, projection.scale);
         // Only the child mesh moves on the texel grid. The parent still drives gameplay and follow.
         let snapped_local = parent.compute_affine().inverse().transform_vector3(offset);
         if visual.translation != snapped_local {
@@ -351,11 +363,37 @@ fn snap_visual_children(
     }
 }
 
-fn aim_exit_light(
+fn update_floor_rendering(
     mut floors: MessageReader<SpawnFloorEntitiesMessage>,
+    floor: Res<FloorResource>,
+    time: Res<Time>,
     mut camera: Query<&mut PixelPostProcessSettings, With<PixelWorldCamera>>,
 ) {
-    if let (Some(floor), Ok(mut style)) = (floors.read().last(), camera.single_mut()) {
-        style.exit_light = floor.portal_pos.extend(world_z::MAP).extend(1.0);
+    let Ok(mut style) = camera.single_mut() else {
+        return;
+    };
+    if let Some(spawn) = floors.read().last() {
+        style.exit_light = spawn.portal_pos.extend(world_z::MAP).extend(1.0);
+        style.ruins = floor
+            .domain
+            .as_ref()
+            .filter(|domain| domain.name == "Entrance")
+            .map_or(Vec4::ZERO, |_| spawn.player_pos.extend(world_z::MAP).extend(1.0));
+    }
+    if style.ruins.w > 0.0 {
+        style.ruins.w = time.elapsed_secs() + 1.0;
+    }
+}
+
+fn update_player_shadow(
+    player: Query<&GlobalTransform, With<RogueAsset>>,
+    mut camera: Query<&mut PixelPostProcessSettings, With<PixelWorldCamera>>,
+) {
+    if let Ok(mut style) = camera.single_mut() {
+        style.player_shadow = player.single().map_or(Vec4::ZERO, |model| {
+            let position = model.translation();
+            let lift = (position.z - world_z::MAP).max(0.0);
+            position.truncate().extend(world_z::MAP).extend(1.0 + lift)
+        });
     }
 }

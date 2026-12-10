@@ -1,6 +1,7 @@
 import bevy_core_pipeline::fullscreen_vertex_shader::FullscreenVertexOutput;
-import bevy_render::view::View;
+import bevy_render::view::{position_ndc_to_world, View};
 import super::exit_light::exit_light_strength;
+import super::entrance_ruins::{entrance_ruins, foreground_dust};
 import super::palette::{nearest_swatch, INK_SWATCH, Palette};
 
 struct PixelStyle {
@@ -12,6 +13,8 @@ struct PixelStyle {
     enabled: u32,
     edge_light: vec3<f32>,
     exit_light: vec4<f32>,
+    ruins: vec4<f32>,
+    player_shadow: vec4<f32>,
     palette: Palette,
 }
 
@@ -119,28 +122,74 @@ fn stylize_scene(pixel: vec2<i32>, color: vec3<f32>, depth: f32) -> vec3<f32> {
     return nearest_swatch(color, highlight - shadow, style.palette);
 }
 
-@fragment
-fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
-    let pixel = vec2<i32>(in.position.xy);
-    let color = textureLoad(scene_color, pixel, 0);
-    if style.enabled == 0u {
+fn shade_player_shadow(pixel: vec2<i32>, uv: vec2<f32>, depth: f32, color: vec3<f32>) -> vec3<f32> {
+    if style.player_shadow.w == 0.0 || depth == 0.0 || surface_normal(pixel).z < 0.95 {
         return color;
     }
 
-    let depth = textureLoad(scene_depth, pixel, 0);
-    let ink = actor_outline(pixel, depth, outline_profile(pixel));
-    if ink != 0u {
-        return vec4(style.palette[ink].linear_rgb, color.a);
+    let ndc = vec3(uv * vec2(2.0, -2.0) + vec2(-1.0, 1.0), depth);
+    let surface = position_ndc_to_world(ndc, view.world_from_clip);
+    if abs(surface.z - style.player_shadow.z) > 0.08 {
+        return color;
     }
 
-    let scene = stylize_scene(pixel, color.rgb, depth);
-    let shaft = exit_light_strength(in.uv, depth, style.exit_light, view);
+    let lift = style.player_shadow.w - 1.0;
+    let away_from_light = -normalize(style.edge_light.xy);
+    let lateral = vec2(-away_from_light.y, away_from_light.x);
+    let from_feet = surface.xy - style.player_shadow.xy;
+    let along = dot(from_feet, away_from_light);
+    let across = dot(from_feet, lateral);
+    let cast_ellipse = vec2((along - 2.2 - min(lift * 0.22, 3.0)) / 3.4, across / 1.75);
+    let contact = lift < 0.5 && dot(from_feet, from_feet) < 1.55 * 1.55;
+
+    if contact {
+        let shaded = nearest_swatch(color, -0.08, style.palette);
+        return nearest_swatch(shaded, -0.08, style.palette);
+    }
+    if dot(cast_ellipse, cast_ellipse) < 1.0 {
+        return nearest_swatch(color, -0.08, style.palette);
+    }
+    return color;
+}
+
+fn stylize_with_exit_light(
+    pixel: vec2<i32>, uv: vec2<f32>, color: vec3<f32>, depth: f32,
+) -> vec3<f32> {
+    let ink = actor_outline(pixel, depth, outline_profile(pixel));
+    if ink != 0u {
+        return style.palette[ink].linear_rgb;
+    }
+
+    let scene = shade_player_shadow(pixel, uv, depth, stylize_scene(pixel, color, depth));
+    let shaft = exit_light_strength(uv, depth, style.exit_light, view);
     if shaft == 0.0 {
-        return vec4(scene, color.a);
+        return scene;
     }
 
     // Warm off-white from the existing palette. Re-quantize the lit result.
     let tint = style.palette[EXIT_LIGHT_SWATCH].linear_rgb;
     let lit = mix(scene, tint, shaft);
-    return vec4(nearest_swatch(lit, 0.0, style.palette), color.a);
+    return nearest_swatch(lit, 0.0, style.palette);
+}
+
+@fragment
+fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
+    let pixel = vec2<i32>(in.position.xy);
+    let sample = textureLoad(scene_color, pixel, 0);
+    let depth = textureLoad(scene_depth, pixel, 0);
+    let size = vec2<f32>(textureDimensions(scene_color));
+    let has_ruins = style.ruins.w > 0.0;
+    var color = sample.rgb;
+    if has_ruins && depth == 0.0 {
+        color = entrance_ruins(pixel, size, style.ruins, view, style.palette);
+    }
+    if style.enabled != 0u {
+        color = stylize_with_exit_light(pixel, in.uv, color, depth);
+    }
+    if has_ruins {
+        // Composite over the completed world image so motes also cross the arena.
+        let opacity = foreground_dust(pixel, size, style.ruins, view);
+        color += max(style.palette[9].linear_rgb - color, vec3(0.0)) * opacity;
+    }
+    return vec4(color, sample.a);
 }

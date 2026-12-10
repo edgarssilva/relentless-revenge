@@ -14,6 +14,7 @@ use crate::floor::{resolve_boss_defeat, CombatPlaytest, TriggerNextFloorMessage}
 use crate::game_states::ingame::InGameSet::{Normal, Post};
 use crate::manifest::player::PlayerManifest;
 use crate::map::debug::{setup_debug_grid, update_combat_debug, update_debug_grid};
+use crate::map::shockwave::update_ground_shockwave;
 use crate::pickup::collect_pickups;
 use crate::player::{
     dash::update_dash_strike,
@@ -116,6 +117,7 @@ impl Plugin for InGamePlugin {
                     update_player_visual,
                     update_player_attack_pose,
                     spawn_flip_rings,
+                    update_ground_shockwave,
                     trigger_enemy_death.after(update_dash_strike),
                     update_player_hud.after(trigger_enemy_death),
                     //ysort,

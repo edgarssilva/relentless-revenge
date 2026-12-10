@@ -3,6 +3,7 @@ use std::time::Duration;
 use bevy::{
     animation::graph::AnimationNodeIndex,
     gltf::{Gltf, GltfAssetLabel, GltfMaterialName},
+    light::NotShadowCaster,
     mesh::primitives::AnnulusMeshBuilder,
     prelude::*,
     world_serialization::WorldInstanceReady,
@@ -67,6 +68,7 @@ fn setup_rogue(
     instances: Query<(&RogueAsset, &ChildOf)>,
     children: Query<&Children>,
     material_names: Query<&GltfMaterialName>,
+    meshes: Query<(), With<Mesh3d>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
     gltfs: Res<Assets<Gltf>>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
@@ -93,6 +95,9 @@ fn setup_rogue(
     });
 
     for entity in children.iter_descendants(ready.entity) {
+        if meshes.contains(entity) {
+            commands.entity(entity).insert(NotShadowCaster);
+        }
         let Ok(name) = material_names.get(entity) else {
             continue;
         };

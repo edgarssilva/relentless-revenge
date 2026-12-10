@@ -41,6 +41,9 @@ pub(crate) struct PixelPostProcessSettings {
     pub enabled: u32,
     pub edge_light: Vec3,
     pub exit_light: Vec4,
+    pub ruins: Vec4,
+    // Ground position in xyz, with lift plus one in w. Zero w disables the shadow.
+    pub player_shadow: Vec4,
     pub(super) palette: [PaletteSwatch; PALETTE_SIZE],
 }
 

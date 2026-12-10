@@ -41,6 +41,7 @@ pub(super) fn wander(
             Option<&MawState>,
             Option<&EyeAttack>,
             Has<EaseTo>,
+            Has<super::Knockup>,
         ),
         Without<Player>,
     >,
@@ -56,7 +57,8 @@ pub(super) fn wander(
     }
 
     let delta = time.delta_secs();
-    for (mut transform, mut wander, health, speed, maw, eye, knocked_back) in &mut roamers {
+    for (mut transform, mut wander, health, speed, maw, eye, knocked_back, airborne) in &mut roamers
+    {
         let from = transform.translation.xy();
         let notice = if eye.is_some() {
             EYE_NOTICE_DISTANCE
@@ -65,6 +67,7 @@ pub(super) fn wander(
         };
         if health.current == 0
             || knocked_back
+            || airborne
             || maw.is_some_and(|state| !matches!(state, MawState::Pursuit))
             || eye.is_some_and(EyeAttack::is_aiming)
             || from.distance_squared(player.translation.xy()) <= notice.powi(2)

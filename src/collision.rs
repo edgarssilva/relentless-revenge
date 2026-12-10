@@ -9,8 +9,8 @@ use bevy::{
 use bevy_rapier2d::{prelude::*, rapier::prelude::CollisionEventFlags};
 use std::time::Duration;
 
-use crate::attack::{CriticalStrike, EntitiesHit, Lifetime};
-use crate::enemy::{Enemy, HitFlash, MawState};
+use crate::attack::{CircularStrike, CriticalStrike, EntitiesHit, Lifetime};
+use crate::enemy::{Enemy, HitFlash, Knockup, MawState};
 use crate::game_states::loading::GameAssets;
 use crate::layers::world_z;
 use crate::stats::Revenge;
@@ -57,6 +57,7 @@ pub fn damageable_collision(
         Option<&ChildOf>,
         Option<&GlobalTransform>,
         Has<CriticalStrike>,
+        Has<CircularStrike>,
     )>,
     mut damageable_query: Query<
         (
@@ -95,8 +96,16 @@ pub fn damageable_collision(
             (false, true) => Some((*e2, *e1)),
             _ => None,
         } {
-            let (damage, entities_hit, knockback, breakable, child_of, hit_transform, critical) =
-                damage_query.get_mut(damage_entity).unwrap();
+            let (
+                damage,
+                entities_hit,
+                knockback,
+                breakable,
+                child_of,
+                hit_transform,
+                critical,
+                circular,
+            ) = damage_query.get_mut(damage_entity).unwrap();
 
             if let Some(mut entities_hit) = entities_hit {
                 if entities_hit.0.contains(&damaged_entity) {
@@ -136,6 +145,9 @@ pub fn damageable_collision(
                 });
                 let new_pos = position + knockback.force * direction;
                 if health.current > 0 {
+                    if enemy && circular {
+                        commands.entity(damaged_entity).try_insert(Knockup::new());
+                    }
                     commands.get_entity(damaged_entity)?.insert(EaseTo::new(
                         new_pos,
                         EaseFunction::EaseOutExpo,

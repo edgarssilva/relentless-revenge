@@ -90,6 +90,7 @@ pub(super) fn aim_and_shoot(
             &mut Cooldown,
             &mut EyeAttack,
             Has<EaseTo>,
+            Has<super::Knockup>,
         ),
         Without<Player>,
     >,
@@ -105,9 +106,10 @@ pub(super) fn aim_and_shoot(
     }
     let target = player.translation.xy();
 
-    for (mut transform, health, speed, damage, mut cooldown, mut attack, knocked_back) in &mut eyes
+    for (mut transform, health, speed, damage, mut cooldown, mut attack, knocked_back, airborne) in
+        &mut eyes
     {
-        if health.current == 0 || knocked_back {
+        if health.current == 0 || knocked_back || airborne {
             if attack.aim.take().is_some() {
                 cooldown.reset();
             }

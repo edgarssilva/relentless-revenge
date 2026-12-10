@@ -75,6 +75,7 @@ impl Plugin for EnemyBehaviourPlugin {
             (
                 (
                     tick_contact_recovery,
+                    tick_knockup,
                     chase_player,
                     update_maw,
                     update_slime.after(resolve_boss_defeat),
@@ -260,7 +261,7 @@ fn chase_player(
     players: Query<(&Transform, &Health), (With<Player>, Without<Chaser>)>,
     mut chasers: Query<
         (&mut Transform, &Health, &MovementSpeed),
-        (With<Chaser>, Without<Player>, Without<EaseTo>),
+        (With<Chaser>, Without<Player>, Without<EaseTo>, Without<Knockup>),
     >,
     time: Res<Time>,
     map: Res<MapResource>,
@@ -301,7 +302,7 @@ fn apply_body_contact(
             Option<&MawState>,
             Option<&SlimeAttack>,
         ),
-        Without<Player>,
+        (Without<Player>, Without<Knockup>),
     >,
     map: Res<MapResource>,
     mut hits: MessageWriter<PlayerHit>,
@@ -371,6 +372,28 @@ fn step_on_floor(transform: &mut Transform, map: &MapResource, step: Vec2) {
 }
 
 #[derive(Component)]
+pub(crate) struct Knockup(Timer);
+
+impl Knockup {
+    pub(crate) fn new() -> Self {
+        Self(Timer::from_seconds(0.32, TimerMode::Once))
+    }
+
+    pub(crate) fn height(&self) -> f32 {
+        let flight = self.0.fraction();
+        8.0 * 4.0 * flight * (1.0 - flight)
+    }
+}
+
+fn tick_knockup(time: Res<Time>, mut launches: Query<(Entity, &mut Knockup)>, mut commands: Commands) {
+    for (entity, mut launch) in &mut launches {
+        if launch.0.tick(time.delta()).is_finished() {
+            commands.entity(entity).remove::<Knockup>();
+        }
+    }
+}
+
+#[derive(Component)]
 pub(crate) struct HitFlash {
     pub timer: Timer,
     pub critical: bool,
@@ -420,6 +443,24 @@ mod tests {
 
     use super::*;
     use crate::map::map::{Map, Room};
+
+    #[test]
+    fn knockup_reaches_its_apex_and_expires_without_moving_the_body() {
+        let mut app = App::new();
+        app.init_resource::<Time>().add_systems(Update, tick_knockup);
+        let ground = Transform::from_xyz(0.0, 0.0, world_z::MAP);
+        let enemy = app.world_mut().spawn((ground, Knockup::new())).id();
+
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(Duration::from_millis(160));
+        app.update();
+        assert_eq!(app.world().get::<Knockup>(enemy).unwrap().height(), 8.0);
+
+        app.update();
+        assert!(app.world().get::<Knockup>(enemy).is_none());
+        assert_eq!(app.world().get::<Transform>(enemy), Some(&ground));
+    }
 
     #[test]
     fn chaser_closes_distance_and_overlapping_enemies_share_contact_recovery() {
