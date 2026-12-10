@@ -146,6 +146,16 @@ pub(crate) fn update_combat_debug(
             for index in 0..corners.len() {
                 lines.line(corners[index], corners[(index + 1) % corners.len()], color);
             }
+        } else if let Some(ball) = collider.as_ball() {
+            let center = transform.translation().xy();
+            lines.capsule(center, center, ball.radius(), color);
+        } else if let Some(polygon) = collider.as_convex_polygon() {
+            let points: Vec<_> = polygon.points().collect();
+            for (&a, &b) in points.iter().zip(points.iter().cycle().skip(1)) {
+                let a = transform.transform_point(a.extend(0.0)).xy();
+                let b = transform.transform_point(b.extend(0.0)).xy();
+                lines.line(a, b, color);
+            }
         }
     }
 

@@ -4,7 +4,10 @@ use bevy::{
     time::Time,
 };
 
-use crate::{map::generation::MapResource, player::Player};
+use crate::{
+    map::generation::{MapResource, TILE_SIZE},
+    player::Player,
+};
 
 #[allow(dead_code)]
 pub enum EaseFunction {
@@ -47,6 +50,7 @@ pub struct EaseTo {
     pub duration: f32,
     pub(crate) elapsed: f32,
     pub(crate) start: Option<Vec2>,
+    crosses_gaps: bool,
 }
 
 impl EaseTo {
@@ -57,7 +61,13 @@ impl EaseTo {
             duration,
             elapsed: 0.0,
             start: None,
+            crosses_gaps: false,
         }
+    }
+
+    pub fn across_gaps(mut self) -> Self {
+        self.crosses_gaps = true;
+        self
     }
 }
 
@@ -69,21 +79,32 @@ pub fn ease_to_position(
 ) {
     for (mut transform, mut ease, entity, is_player) in query.iter_mut() {
         if ease.start.is_none() {
-            ease.start = Some(transform.translation.xy());
+            let start = transform.translation.xy();
+            if is_player && ease.crosses_gaps {
+                let requested_distance = start.distance(ease.position);
+                let landing = clip_player_ease(&map, start, ease.position, true);
+                let actual_distance = start.distance(landing);
+                if actual_distance <= 0.015 {
+                    commands.entity(entity).remove::<EaseTo>();
+                    continue;
+                }
+                ease.duration *= actual_distance / requested_distance;
+                ease.position = landing;
+            }
+            ease.start = Some(start);
         }
 
-        let percentage = ease.elapsed / ease.duration;
+        ease.elapsed += time.delta_secs();
+        let percentage = (ease.elapsed / ease.duration).min(1.0);
         let start = ease
             .start
             .unwrap()
             .lerp(ease.position, ease_function(percentage, &ease.function));
 
-        ease.elapsed += time.delta_secs();
-        //TODO: Make the threshold value configurable
-        let reached = start.distance(ease.position) < 0.015;
+        let reached = percentage >= 1.0 || start.distance(ease.position) < 0.015;
         let target = if reached { ease.position } else { start };
-        let end = if is_player {
-            map.clip_player_move(transform.translation.xy(), target)
+        let end = if is_player && !ease.crosses_gaps {
+            clip_player_ease(&map, transform.translation.xy(), target, false)
         } else {
             target
         };
@@ -92,6 +113,21 @@ pub fn ease_to_position(
             commands.entity(entity).remove::<EaseTo>();
         }
     }
+}
+
+fn clip_player_ease(map: &MapResource, from: Vec2, to: Vec2, crosses_gaps: bool) -> Vec2 {
+    let end = map.clip_player_move(from, to);
+    let steps = (from.distance(end) / (TILE_SIZE / 4.0)).ceil() as u32;
+    let mut last_walkable = from;
+    for step in 1..=steps {
+        let point = from.lerp(end, step as f32 / steps as f32);
+        if map.get_aprox_tile(&point).is_some_and(|tile| tile.walkable) {
+            last_walkable = point;
+        } else if !crosses_gaps {
+            break;
+        }
+    }
+    last_walkable
 }
 
 fn ease_function(x: f32, function: &EaseFunction) -> f32 {
@@ -323,3 +359,62 @@ fn ease_in_out_bounce(x: f32) -> f32 {
 }
 
 // Ease in with time startvalue and change
+
+#[cfg(test)]
+mod tests {
+    use bevy::math::IVec2;
+
+    use super::*;
+    use crate::map::map::{Map, Room};
+
+    #[test]
+    fn clipped_dash_keeps_the_same_speed_over_a_shorter_distance() {
+        use std::time::Duration;
+
+        use bevy::prelude::{App, Update};
+
+        let mut app = App::new();
+        let mut time = Time::<()>::default();
+        time.advance_by(Duration::from_millis(50));
+        app.insert_resource(time)
+            .insert_resource(MapResource::new(Map {
+                rooms: vec![Room::new(IVec2::ZERO, 2)],
+                bridges: vec![],
+            }))
+            .add_systems(Update, ease_to_position);
+
+        let player = app
+            .world_mut()
+            .spawn((
+                Player,
+                Transform::from_xyz(-20.0, 0.0, 0.0),
+                EaseTo::new(Vec2::new(50.0, 0.0), EaseFunction::EaseOutQuad, 0.48).across_gaps(),
+            ))
+            .id();
+        app.update();
+
+        let dash = app.world().get::<EaseTo>(player).unwrap();
+        assert_eq!(dash.position, Vec2::new(22.5, 0.0));
+        assert!((dash.duration - 0.48 * 42.5 / 70.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn dashes_can_cross_gaps_but_attack_lunges_stay_on_the_platform() {
+        let map = MapResource::new(Map {
+            rooms: vec![Room::new(IVec2::ZERO, 2), Room::new(IVec2::new(8, 0), 2)],
+            bridges: Vec::new(),
+        });
+        let from = Vec2::new(-20.0, 0.0);
+        let to = Vec2::new(80.0, 0.0);
+
+        assert_eq!(
+            clip_player_ease(&map, from, to, false),
+            Vec2::new(22.5, 0.0)
+        );
+        assert_eq!(clip_player_ease(&map, from, to, true), to);
+        assert_eq!(
+            clip_player_ease(&map, from, Vec2::new(50.0, 0.0), true),
+            Vec2::new(22.5, 0.0)
+        );
+    }
+}

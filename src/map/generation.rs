@@ -1,5 +1,6 @@
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
+use bevy::{light::NotShadowCaster, mesh::primitives::AnnulusMeshBuilder};
 
 use crate::floor::{FloorClearedMessage, GenerateFloorMessage, SpawnFloorEntitiesMessage};
 use crate::layers::world_z;
@@ -9,7 +10,10 @@ use crate::map::map::Map;
 use crate::map::map::Tile;
 use crate::map::map::TileVariant;
 
-use super::pillars::{PillarPlacement, PillarProp};
+use super::{
+    pillars::{PillarPlacement, PillarProp},
+    walkable::PortalProgress,
+};
 
 pub const MAP_HEIGHT: f32 = 4.0;
 pub const TILE_SIZE: f32 = 10.0;
@@ -61,6 +65,13 @@ impl MapResource {
         self.get_tile(self.world_to_tile(world_pos_2d))
     }
 
+    pub fn exit_position(&self) -> Option<Vec2> {
+        self.blueprint
+            .rooms
+            .last()
+            .map(|room| tile_pos_to_world_2d(room.pos))
+    }
+
     pub fn clip_player_move(&self, from: Vec2, to: Vec2) -> Vec2 {
         PillarPlacement::clip_player_move(&self.pillars, from, to)
     }
@@ -78,6 +89,7 @@ pub struct PlayerSpawnTile;
 pub fn build_3d_map_system(
     mut event: MessageReader<GenerateFloorMessage>,
     map_resource: Res<MapResource>,
+    portal: Res<PortalProgress>,
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
@@ -92,19 +104,17 @@ pub fn build_3d_map_system(
         commands.entity(entity).despawn();
     }
 
-    let player_pos = map_resource
+    let mut player_pos = map_resource
         .blueprint
         .rooms
         .first()
         .map(|room| tile_pos_to_world_2d(room.pos))
         .unwrap_or(Vec2::ZERO);
-    let mut spawnable_pos = Vec::new();
-    let portal_pos = map_resource
-        .blueprint
-        .rooms
-        .last()
-        .map(|room| tile_pos_to_world_2d(room.pos))
-        .unwrap_or(Vec2::ZERO);
+    let mut spawn_rooms = vec![Vec::new(); map_resource.blueprint.rooms.len()];
+    let portal_pos = map_resource.exit_position().unwrap_or(Vec2::ZERO);
+    if portal.boss_locked {
+        player_pos -= Vec2::Y * 34.0;
+    }
 
     let standard_mesh = meshes.add(Cuboid::new(TILE_SIZE, TILE_SIZE, MAP_HEIGHT));
     let stone_seed = (floor.seed ^ (floor.seed >> 32)) as u32;
@@ -117,7 +127,7 @@ pub fn build_3d_map_system(
         let world_pos_2d = map_resource.tile_to_world_2d(tile);
         let world_pos_3d = world_pos_2d.extend(world_z::MAP - MAP_HEIGHT / 2.0);
 
-        let is_exit = tile.last_room && tile.is_center;
+        let is_exit = tile.last_room && tile.is_center && portal.destination.is_some();
         let active_material = if is_exit {
             exit_material.clone()
         } else {
@@ -140,7 +150,12 @@ pub fn build_3d_map_system(
                 .iter()
                 .any(|pillar| pillar.occupies(tile.pos))
         {
-            spawnable_pos.push(world_pos_2d);
+            if let Some(index) = map_resource.blueprint.rooms.iter().position(|room| {
+                let offset = (tile.pos - room.pos).abs();
+                offset.max_element() <= room.radius
+            }) {
+                spawn_rooms[index].push(world_pos_2d);
+            }
         }
 
         if tile.is_center {
@@ -157,8 +172,18 @@ pub fn build_3d_map_system(
         pillar.spawn(&mut commands, &assets, pillar_material.clone());
     }
 
+    if let Some(position) = portal.destination {
+        commands.spawn((
+            TileMarker,
+            Mesh3d(meshes.add(AnnulusMeshBuilder::new(3.1, 4.4, 32))),
+            MeshMaterial3d(materials.add(toon_material(ToonRamp::Ice))),
+            Transform::from_translation(position.extend(world_z::MAP + 0.35)),
+            NotShadowCaster,
+        ));
+    }
+
     event_writer.write(SpawnFloorEntitiesMessage {
-        spawnable_pos,
+        spawn_rooms,
         player_pos,
         portal_pos,
     });

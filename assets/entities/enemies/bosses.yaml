@@ -3,11 +3,11 @@ bosses:
 
     xp: 1500
     damage: 50
-    health: 100
+    health: 360
     speed: 20
 
     scale: [1, 1]
-    hitbox: [96, 96]
+    hitbox: [24, 24]
 
     feet_offset: 48
 

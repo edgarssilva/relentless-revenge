@@ -7,25 +7,64 @@ use bevy_rapier2d::prelude::{
 
 use crate::{
     attack::Damageable,
+    boss::{update_slime, update_slime_visuals, SlimeAttack},
     collision::{damageable_collision, BodyLayers},
+    floor::resolve_boss_defeat,
     game_states::ingame::InGameSet,
     layers::world_z,
     manifest::enemy::EnemyData,
     map::generation::MapResource,
     movement::easing::EaseTo,
-    player::Player,
+    player::{Player, PlayerHit},
     rendering::{actor_material, ActorOutline, PixelSnappedVisual, ToonMaterial, ToonRamp},
     stats::{Cooldown, Damage, Health, Money, MovementSpeed, StatsBundle, XP},
     GameState,
 };
 
+mod eye;
 mod state_machine;
+mod wander;
 
-pub(crate) use state_machine::MawState;
+use wander::{wander, Wander};
+
+pub(crate) use eye::EyeBolt;
+use eye::{aim_and_shoot, attach_bolt_visuals, update_bolts, update_eye_pose, EyeAttack, EyePose};
+
+pub(crate) use state_machine::{closest_point_on_segment, MawState};
 use state_machine::{update_maw, update_maw_pose, MawPose};
 
-const NOTICE_DISTANCE: f32 = 18.0;
+const NOTICE_DISTANCE: f32 = 46.0;
 const CONTACT_DISTANCE: f32 = 7.5;
+const PLAYER_BODY_RADIUS: f32 = 3.5;
+const CONTACT_RECOVERY: f32 = 0.55;
+
+#[derive(Component)]
+pub(crate) struct BodyContact {
+    radius: f32,
+    damage: Damage,
+}
+
+impl BodyContact {
+    pub(crate) fn radius(&self) -> f32 {
+        self.radius
+    }
+
+    pub fn new(radius: f32, damage: u32) -> Self {
+        Self {
+            radius,
+            damage: Damage::new(damage),
+        }
+    }
+}
+
+#[derive(Component, Default)]
+pub(crate) struct ContactRecovery(f32);
+
+impl ContactRecovery {
+    pub fn start(&mut self) {
+        self.0 = CONTACT_RECOVERY;
+    }
+}
 
 pub struct EnemyBehaviourPlugin;
 
@@ -34,11 +73,23 @@ impl Plugin for EnemyBehaviourPlugin {
         app.add_systems(
             Update,
             (
-                pursue_player,
-                update_maw.after(damageable_collision),
+                (
+                    tick_contact_recovery,
+                    chase_player,
+                    update_maw,
+                    update_slime.after(resolve_boss_defeat),
+                    aim_and_shoot,
+                    wander,
+                    apply_body_contact,
+                    update_bolts,
+                    attach_bolt_visuals,
+                )
+                    .chain()
+                    .after(damageable_collision),
+                update_eye_pose.after(aim_and_shoot),
                 update_maw_pose.after(update_maw),
+                update_slime_visuals.after(update_slime),
                 update_hit_flash.after(damageable_collision),
-                hover,
             )
                 .in_set(InGameSet::Post)
                 .run_if(in_state(GameState::InGame)),
@@ -146,6 +197,8 @@ impl EnemyModel {
                     cooldown: Cooldown::new(data.cooldown),
                 },
                 Money(data.money),
+                BodyContact::new(self.radius, data.contact_damage),
+                Wander::new(position),
                 Damageable,
                 RigidBody::KinematicPositionBased,
                 Collider::ball(self.radius),
@@ -162,15 +215,21 @@ impl EnemyModel {
                 Transform::from_rotation(Quat::from_rotation_x(FRAC_PI_2)),
             ))
             .id();
-        let mut model =
-            commands.spawn((ChildOf(pivot), Transform::default(), Visibility::default()));
-        let model = match self.kind {
-            EnemyKind::Eye => model.insert(Hover((position.x + position.y) * 0.1)).id(),
-            EnemyKind::Maw => model.insert(MawPose(enemy)).id(),
-            EnemyKind::Sporeling => model.id(),
-        };
-        if matches!(self.kind, EnemyKind::Maw) {
-            commands.entity(enemy).insert(MawState::default());
+        let model = commands
+            .spawn((ChildOf(pivot), Transform::default(), Visibility::default()))
+            .id();
+        match self.kind {
+            EnemyKind::Eye => {
+                commands.entity(model).insert(EyePose(enemy));
+                commands.entity(enemy).insert(EyeAttack::new(&data.attack));
+            }
+            EnemyKind::Maw => {
+                commands.entity(model).insert(MawPose(enemy));
+                commands.entity(enemy).insert(MawState::default());
+            }
+            EnemyKind::Sporeling => {
+                commands.entity(enemy).insert(Chaser);
+            }
         }
         for (mesh, material) in &self.meshes {
             commands.spawn((
@@ -194,68 +253,121 @@ fn facing(direction: Vec2) -> Quat {
     Quat::from_rotation_z(direction.x.atan2(-direction.y))
 }
 
-fn pursue_player(
-    mut players: Query<(&Transform, &mut Health), (With<Player>, Without<Enemy>)>,
-    mut enemies: Query<
-        (
-            &mut Transform,
-            &Health,
-            &MovementSpeed,
-            &Damage,
-            &mut Cooldown,
-        ),
-        (With<Enemy>, Without<Player>, Without<EaseTo>, Without<MawState>),
+#[derive(Component)]
+struct Chaser;
+
+fn chase_player(
+    players: Query<(&Transform, &Health), (With<Player>, Without<Chaser>)>,
+    mut chasers: Query<
+        (&mut Transform, &Health, &MovementSpeed),
+        (With<Chaser>, Without<Player>, Without<EaseTo>),
     >,
-    map: Res<MapResource>,
     time: Res<Time>,
+    map: Res<MapResource>,
 ) {
-    let Ok((player, mut player_health)) = players.single_mut() else {
+    let Ok((player, health)) = players.single() else {
         return;
     };
-
-    for (mut transform, health, speed, damage, mut cooldown) in &mut enemies {
-        if health.current == 0 || player_health.current == 0 {
-            continue;
+    if health.current == 0 {
+        return;
+    }
+    for (mut transform, health, speed) in &mut chasers {
+        let offset = player.translation.xy() - transform.translation.xy();
+        if health.current > 0 && offset.length_squared() <= NOTICE_DISTANCE.powi(2) {
+            pursue(
+                &mut transform,
+                &map,
+                offset,
+                speed.speed as f32 * time.delta_secs(),
+                4.0,
+            );
         }
-        let from = transform.translation.xy();
-        let direction = player.translation.xy() - from;
-        let distance = direction.length();
-        if distance > NOTICE_DISTANCE {
-            continue;
-        }
-        if distance <= CONTACT_DISTANCE {
-            // An intervening pillar still provides cover at close range.
-            if cooldown.is_ready()
-                && map.clip_player_move(from, player.translation.xy()) == player.translation.xy()
-            {
-                player_health.damage(damage);
-                cooldown.reset();
-            }
-            continue;
-        }
-
-        pursue(&mut transform, &map, direction, speed.speed as f32 * time.delta_secs());
     }
 }
 
-fn pursue(transform: &mut Transform, map: &MapResource, offset: Vec2, travel: f32) {
-    transform.rotation = facing(offset);
+fn tick_contact_recovery(mut players: Query<&mut ContactRecovery, With<Player>>, time: Res<Time>) {
+    for mut recovery in &mut players {
+        recovery.0 = (recovery.0 - time.delta_secs()).max(0.0);
+    }
+}
+
+fn apply_body_contact(
+    mut players: Query<(&Transform, &mut Health, &mut ContactRecovery), With<Player>>,
+    bodies: Query<
+        (
+            &Transform,
+            &Health,
+            &BodyContact,
+            Option<&MawState>,
+            Option<&SlimeAttack>,
+        ),
+        Without<Player>,
+    >,
+    map: Res<MapResource>,
+    mut hits: MessageWriter<PlayerHit>,
+) {
+    let Ok((player, mut health, mut recovery)) = players.single_mut() else {
+        return;
+    };
+    if health.current == 0 || recovery.0 > 0.0 {
+        return;
+    }
+    let position = player.translation.xy();
+    let strongest = bodies
+        .iter()
+        .filter(|(body, health, contact, maw, slime)| {
+            let origin = body.translation.xy();
+            health.current > 0
+                && !maw.is_some_and(MawState::is_committed)
+                && !slime.is_some_and(SlimeAttack::is_slamming)
+                && origin.distance_squared(position)
+                    <= (contact.radius + PLAYER_BODY_RADIUS).powi(2)
+                && map.clip_player_move(origin, position) == position
+        })
+        .map(|(_, _, contact, _, _)| contact.damage)
+        .max_by_key(|damage| damage.amount);
+    if let Some(damage) = strongest {
+        let lost = health.damage(&damage);
+        if lost > 0 {
+            hits.write(PlayerHit(lost));
+            recovery.start();
+        }
+    }
+}
+
+fn pursue(transform: &mut Transform, map: &MapResource, offset: Vec2, travel: f32, stop: f32) {
     let distance = offset.length();
-    let travel = travel.min(distance - CONTACT_DISTANCE);
-    let from = transform.translation.xy();
-    let to = map.clip_player_move(from, from + offset * (travel / distance));
-    if map.get_aprox_tile(&to).is_some_and(|tile| tile.walkable) {
-        transform.translation = to.extend(world_z::MAP);
+    if distance <= stop {
+        return;
     }
+    transform.rotation = facing(offset);
+    let step = offset * (travel.min(distance - stop) / distance);
+    step_on_floor(transform, map, step);
 }
 
-#[derive(Component)]
-struct Hover(f32);
-
-fn hover(time: Res<Time>, mut eyes: Query<(&Hover, &mut Transform)>) {
-    for (hover, mut transform) in &mut eyes {
-        transform.translation.y = (time.elapsed_secs() * 4.0 + hover.0).sin() * 0.7;
-    }
+fn step_on_floor(transform: &mut Transform, map: &MapResource, step: Vec2) {
+    let from = transform.translation.xy();
+    let try_step = |start, target| {
+        let end = map.clip_player_move(start, target);
+        if map.get_aprox_tile(&end).is_some_and(|tile| tile.walkable) {
+            end
+        } else {
+            start
+        }
+    };
+    let direct = try_step(from, from + step);
+    let end = if direct == from + step {
+        direct
+    } else {
+        let x = try_step(from, from + Vec2::new(step.x, 0.0));
+        let slide = try_step(x, x + Vec2::new(0.0, step.y));
+        if slide.distance_squared(from) > direct.distance_squared(from) {
+            slide
+        } else {
+            direct
+        }
+    };
+    transform.translation = end.extend(transform.translation.z);
 }
 
 #[derive(Component)]
@@ -288,12 +400,81 @@ fn update_hit_flash(
     for (materials, mut current) in &mut meshes {
         let desired = match flashes.get(materials.enemy) {
             Ok((_, flash)) if !flash.timer.is_finished() => {
-                if flash.critical { &materials.critical } else { &materials.normal }
+                if flash.critical {
+                    &materials.critical
+                } else {
+                    &materials.normal
+                }
             }
             _ => &materials.original,
         };
         if &current.0 != desired {
             current.0 = desired.clone();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+    use crate::map::map::{Map, Room};
+
+    #[test]
+    fn chaser_closes_distance_and_overlapping_enemies_share_contact_recovery() {
+        let mut app = App::new();
+        let mut time = Time::<()>::default();
+        time.advance_by(Duration::from_millis(50));
+        app.insert_resource(time)
+            .insert_resource(MapResource::new(Map {
+                rooms: vec![Room::new(IVec2::ZERO, 5)],
+                bridges: vec![],
+            }))
+            .add_message::<PlayerHit>()
+            .add_systems(
+                Update,
+                (tick_contact_recovery, chase_player, apply_body_contact).chain(),
+            );
+        let player = app
+            .world_mut()
+            .spawn((
+                Player,
+                Transform::default(),
+                Health::new(100),
+                ContactRecovery::default(),
+            ))
+            .id();
+        let enemy = app
+            .world_mut()
+            .spawn((
+                Chaser,
+                Transform::from_xyz(0.0, -30.0, world_z::MAP),
+                Health::new(60),
+                MovementSpeed::new(30),
+                BodyContact::new(4.0, 5),
+            ))
+            .id();
+
+        app.update();
+        assert!(app.world().get::<Transform>(enemy).unwrap().translation.y > -30.0);
+        for _ in 0..14 {
+            app.update();
+        }
+        assert_eq!(app.world().get::<Health>(player).unwrap().current, 95);
+
+        app.world_mut().spawn((
+            Transform::default(),
+            Health::new(10),
+            BodyContact::new(4.0, 3),
+        ));
+        for _ in 0..5 {
+            app.update();
+        }
+        assert_eq!(app.world().get::<Health>(player).unwrap().current, 95);
+        for _ in 0..8 {
+            app.update();
+        }
+        assert_eq!(app.world().get::<Health>(player).unwrap().current, 90);
     }
 }

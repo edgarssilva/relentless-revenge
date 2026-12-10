@@ -1,4 +1,5 @@
 use bevy::asset::AssetServer;
+use bevy::ecs::message::Message;
 use bevy::ecs::system::{Commands, Res};
 use bevy::math::Quat;
 use bevy::prelude::MouseButton;
@@ -21,18 +22,37 @@ use crate::{
 use crate::stats::{CriticalHit, Level, Money, Revenge};
 use leafwing_input_manager::Actionlike;
 
+pub(crate) mod combat;
+pub(crate) mod dash;
 pub(crate) mod hud;
 mod visual;
-pub(crate) use visual::{update_player_attack_pose, update_player_visual};
+pub(crate) use visual::{spawn_flip_rings, update_player_attack_pose, update_player_visual};
 
 #[derive(Component)]
 pub struct Player;
+
+#[derive(Message)]
+pub(crate) struct PlayerHit(pub u32);
+
+#[derive(Message)]
+pub(crate) struct PlayerLevelUp {
+    pub level: i32,
+    pub unlocked_finisher: bool,
+}
 
 pub fn spawn_player(
     mut commands: Commands,
     assets: Res<AssetServer>,
     manifest: Res<PlayerManifest>,
 ) {
+    spawn_player_entity(&mut commands, &assets, &manifest);
+}
+
+pub(crate) fn spawn_player_entity(
+    commands: &mut Commands,
+    assets: &AssetServer,
+    manifest: &PlayerManifest,
+) -> bevy::prelude::Entity {
     let data = &manifest.player_data;
 
     let player = commands
@@ -52,6 +72,9 @@ pub fn spawn_player(
                 cooldown: Cooldown::new(data.cooldown),
             },
             (
+                combat::PlayerCombat::default(),
+                crate::enemy::ContactRecovery::default(),
+                crate::controller::Combo::default(),
                 Progression::new(data.base_xp, data.xp_multiplier),
                 Level::default(),
                 Money::default(),
@@ -60,20 +83,15 @@ pub fn spawn_player(
                     multiplier: data.crit_multiplier,
                 },
             ),
-            Revenge {
-                amount: 0.,
-                decay: 4.5,
-                active_decay: 8.,
-                active: false,
-                total: 75.,
-            },
+            Revenge::default(),
             Damageable,
             default_keybindings(),
             YSort(sorting::ENTITIES_LAYER),
             //Shadow,
         ))
         .id();
-    visual::spawn_visual(&mut commands, &assets, player);
+    visual::spawn_visual(commands, assets, player);
+    player
 }
 
 #[derive(Actionlike, PartialEq, Eq, Clone, Copy, Hash, Debug, Reflect)]

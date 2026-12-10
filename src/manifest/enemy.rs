@@ -22,11 +22,17 @@ use super::{
     RawAttackData, RawTextureData,
 };
 
+fn default_contact_damage() -> u32 {
+    3
+}
+
 #[derive(Debug, Deserialize, Serialize, PartialEq)]
 pub struct RawEnemyData {
     name: String,
     health: u32,
     damage: u32,
+    #[serde(default = "default_contact_damage")]
+    contact_damage: u32,
     speed: u32,
     cooldown: u32,
     xp: u32,
@@ -45,6 +51,7 @@ pub struct EnemyData {
     pub name: String,
     pub health: u32,
     pub damage: u32,
+    pub contact_damage: u32,
     pub speed: u32,
     pub cooldown: u32,
     pub xp: u32,
@@ -97,6 +104,7 @@ impl Manifest for EnemyManifest {
                     name: raw_enemy.name.clone(),
                     health: raw_enemy.health,
                     damage: raw_enemy.damage,
+                    contact_damage: raw_enemy.contact_damage,
                     speed: raw_enemy.speed,
                     cooldown: raw_enemy.cooldown,
                     xp: raw_enemy.xp,

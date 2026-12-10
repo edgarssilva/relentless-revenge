@@ -2,6 +2,8 @@
 
 This is a modified Markdown file of my notion notes.
 
+See [Gameplay and progression](docs/gameplay-progression.md) for the current design direction and implementation plan.
+
 # Theme notes
 
 Player is an agile {BLANK CHARACTER} that leaps around using daggers and emits lightning

@@ -20,17 +20,23 @@ use turborand::{rng::Rng, TurboRand};
 
 use crate::layers::local_z;
 use crate::manifest::AttackData;
+use crate::player::combat::{ComboStep, StrikePattern};
 use crate::{
     collision::BodyLayers,
     movement::direction::Direction,
-    movement::iso_mul,
-    movement::movement::Velocity,
+    movement::{
+        easing::{EaseFunction, EaseTo},
+        movement::Velocity,
+    },
     state::State,
     stats::{Cooldown, CriticalHit, Damage, Revenge},
 };
 
 #[derive(Component)]
 pub struct Attack;
+
+#[derive(Component)]
+pub(crate) struct CircularStrike(pub f32);
 
 #[derive(Component)]
 pub struct Lifetime(pub Timer);
@@ -47,34 +53,31 @@ pub struct CriticalStrike;
 #[derive(Component)]
 pub struct Knockback {
     pub force: f32,
-    pub direction: Direction,
+    pub direction: Option<Vec2>,
 }
 
-#[derive(Component, Clone, Reflect)]
+#[derive(Component)]
 #[component(storage = "SparseSet")]
-pub struct ChargePhase(pub Timer, pub f32); // Timer, attackphase duration for spawning attack
-
-#[derive(Component, Clone, Reflect)]
-#[component(storage = "SparseSet")]
-pub struct AttackPhase(pub Timer);
-
-#[derive(Component, Clone, Reflect)]
-#[component(storage = "SparseSet")]
-pub struct RecoverPhase(pub Timer);
-
-/*
-pub fn attack_phase(_charge: f32, attack: f32, recover: f32) -> StateMachine {
-    StateMachine::default()
-        .trans::<ChargePhase, _>(
-            done(Some(Done::Success)),
-            AttackPhase(Timer::from_seconds(attack, TimerMode::Once)),
-        )
-        .trans::<AttackPhase, _>(
-            done(Some(Done::Success)),
-            RecoverPhase(Timer::from_seconds(recover, TimerMode::Once)),
-        )
+pub(crate) struct ChargePhase {
+    pub timer: Timer,
+    pub step: ComboStep,
+    pub forward: Vec2,
 }
-*/
+
+#[derive(Component)]
+#[component(storage = "SparseSet")]
+pub struct AttackPhase {
+    pub timer: Timer,
+    pub recovery: f32,
+    pub sweep: Option<f32>,
+}
+
+#[derive(Component)]
+#[component(storage = "SparseSet")]
+pub struct RecoverPhase {
+    pub timer: Timer,
+    pub sweep: Option<f32>,
+}
 
 #[derive(Component)]
 pub struct EntitiesHit(pub Vec<Entity>);
@@ -96,7 +99,7 @@ struct AttackBundle {
 }
 
 impl AttackBundle {
-    pub fn new(size: Vec2, duration: f32, damage: Damage, is_player_attack: bool) -> Self {
+    pub fn new(collider: Collider, duration: f32, damage: Damage, is_player_attack: bool) -> Self {
         let collision_groups = if is_player_attack {
             CollisionGroups::new(BodyLayers::PLAYER_ATTACK, BodyLayers::ENEMY)
         } else {
@@ -106,7 +109,7 @@ impl AttackBundle {
         Self {
             attack: Attack,
             entities_hit: EntitiesHit(Vec::new()),
-            collider: Collider::cuboid(size.x / 2., size.y / 2.),
+            collider,
             sensor: Sensor,
             events: ActiveEvents::COLLISION_EVENTS,
             collision_types: ActiveCollisionTypes::default()
@@ -128,14 +131,14 @@ pub struct MeleeAttackBundle {
 impl MeleeAttackBundle {
     pub fn new(
         position: Vec3,
-        size: Vec2,
+        collider: Collider,
         duration: f32,
         damage: Damage,
         knockback: Knockback,
         is_player_attack: bool,
     ) -> Self {
         Self {
-            attack: AttackBundle::new(size, duration, damage, is_player_attack),
+            attack: AttackBundle::new(collider, duration, damage, is_player_attack),
             transform: Transform::from_translation(position),
             knockback,
         }
@@ -164,7 +167,12 @@ impl ProjectileBundle {
         velocity: Velocity,
     ) -> Self {
         Self {
-            attack: AttackBundle::new(size, duration, damage, is_player_attack),
+            attack: AttackBundle::new(
+                Collider::cuboid(size.x / 2., size.y / 2.),
+                duration,
+                damage,
+                is_player_attack,
+            ),
             sprite: Sprite::from_atlas_image(
                 texture.clone(),
                 TextureAtlas {
@@ -207,12 +215,12 @@ pub fn attack_spawner_observer(spawn_attack: On<SpawnEnemyAttack>, mut commands:
 
             commands.spawn(MeleeAttackBundle::new(
                 spawn_attack.position + offset.extend(0.),
-                *size / 2.,
+                Collider::cuboid(size.x / 4.0, size.y / 4.0),
                 *duration,
                 spawn_attack.damage,
                 Knockback {
                     force: *knockback,
-                    direction,
+                    direction: Some(direction.vec()),
                 },
                 false,
             ));
@@ -239,10 +247,27 @@ pub fn attack_spawner_observer(spawn_attack: On<SpawnEnemyAttack>, mut commands:
     }
 }
 
+fn dagger_sweep(size: Vec2) -> Collider {
+    let reach = size.x / 2.0;
+    let width = size.y / 2.0;
+    // The local origin is halfway to the tip. Start just behind the player,
+    // widen around the blades, then round off the front corners.
+    Collider::convex_hull(&[
+        Vec2::new(-reach - 3.0, -width * 0.45),
+        Vec2::new(0.0, -width),
+        Vec2::new(reach * 0.7, -width * 0.85),
+        Vec2::new(reach, -width * 0.45),
+        Vec2::new(reach, width * 0.45),
+        Vec2::new(reach * 0.7, width * 0.85),
+        Vec2::new(0.0, width),
+        Vec2::new(-reach - 3.0, width * 0.45),
+    ])
+    .expect("Positive dagger reach and width define a convex sweep")
+}
+
 pub fn charge_phase_system(
     mut query: Query<(
         &mut ChargePhase,
-        &Direction,
         &Damage,
         Option<&CriticalHit>,
         Option<&Revenge>,
@@ -253,27 +278,39 @@ pub fn charge_phase_system(
     time: Res<Time>,
     mut commands: Commands,
 ) {
-    for (mut charge_phase, direction, damage, crit, revenge, transform, entity) in &mut query {
-        charge_phase.0.tick(time.delta());
-        if charge_phase.0.is_finished() {
-            let forward = iso_mul(direction.vec()).normalize();
-            let size = Vec2::new(24.0, 18.0);
-            let swing = (forward * (size.x / 2.0)).extend(local_z::PLAYER_MELEE_ATTACK);
+    for (mut charge_phase, damage, crit, revenge, transform, entity) in &mut query {
+        charge_phase.timer.tick(time.delta());
+        if charge_phase.timer.is_finished() {
+            let forward = charge_phase.forward;
+            let step = charge_phase.step;
+            let (collider, offset, sweep, radius) = match step.pattern {
+                StrikePattern::Forward { size, sweep } => (
+                    dagger_sweep(size),
+                    forward * (size.x / 2.0),
+                    Some(sweep),
+                    None,
+                ),
+                StrikePattern::Flip { radius } => {
+                    (Collider::ball(radius), Vec2::ZERO, None, Some(radius))
+                }
+            };
+            let swing = offset.extend(local_z::PLAYER_MELEE_ATTACK);
             let inverse = transform.rotation.inverse();
             let rage_multiplier = revenge.map_or(1.0, Revenge::multiplier);
             let critical_hit = crit.filter(|crit| rng.chance(crit.chance));
             let crit_multiplier = critical_hit.map_or(1.0, |crit| crit.multiplier);
             let damage = Damage::new(
-                (damage.amount as f32 * rage_multiplier * crit_multiplier).round() as u32,
+                (damage.amount as f32 * step.damage_scale * rage_multiplier * crit_multiplier)
+                    .round() as u32,
             );
             let mut attack = MeleeAttackBundle::new(
                 inverse * swing,
-                size,
-                charge_phase.1,
+                collider,
+                step.active,
                 damage,
                 Knockback {
                     force: 7.,
-                    direction: *direction,
+                    direction: radius.is_none().then_some(forward),
                 },
                 true,
             );
@@ -282,16 +319,27 @@ pub fn charge_phase_system(
             commands
                 .entity(entity)
                 .remove::<ChargePhase>()
-                .insert(AttackPhase(Timer::from_seconds(
-                    charge_phase.1,
-                    TimerMode::Once,
-                )))
+                .insert(AttackPhase {
+                    timer: Timer::from_seconds(step.active, TimerMode::Once),
+                    recovery: step.recovery,
+                    sweep,
+                })
                 .with_children(|children| {
                     let mut swing = children.spawn(attack);
                     if critical_hit.is_some() {
                         swing.insert(CriticalStrike);
                     }
+                    if let Some(radius) = radius {
+                        swing.insert(CircularStrike(radius));
+                    }
                 });
+            if step.lunge > 0.0 {
+                commands.entity(entity).insert(EaseTo::new(
+                    transform.translation.truncate() + forward * step.lunge,
+                    EaseFunction::EaseOutQuad,
+                    step.active,
+                ));
+            }
         }
     }
 }
@@ -302,12 +350,15 @@ pub fn attack_phase_system(
     mut commands: Commands,
 ) {
     for (mut attack_phase, entity) in query.iter_mut() {
-        attack_phase.0.tick(time.delta());
-        if attack_phase.0.is_finished() {
+        attack_phase.timer.tick(time.delta());
+        if attack_phase.timer.is_finished() {
             commands
                 .entity(entity)
                 .remove::<AttackPhase>()
-                .insert(RecoverPhase(Timer::from_seconds(0.18, TimerMode::Once)));
+                .insert(RecoverPhase {
+                    timer: Timer::from_seconds(attack_phase.recovery, TimerMode::Once),
+                    sweep: attack_phase.sweep,
+                });
         }
     }
 }
@@ -318,15 +369,9 @@ pub fn recover_phase_system(
     mut commands: Commands,
 ) {
     for (mut recover_phase, mut state, entity) in query.iter_mut() {
-        if recover_phase.0.is_finished() {
+        if recover_phase.timer.tick(time.delta()).is_finished() {
             state.set(State::Idle);
-            commands
-                .entity(entity)
-                //.insert(Done::Success)
-                //.remove::<StateMachine>()
-                .remove::<RecoverPhase>();
-        } else {
-            recover_phase.0.tick(time.delta());
+            commands.entity(entity).remove::<RecoverPhase>();
         }
     }
 }
@@ -373,12 +418,27 @@ mod tests {
 
     use super::*;
     use crate::{
-        collision::damageable_collision, game_states::loading::GameAssets, player::Player,
+        collision::damageable_collision,
+        game_states::loading::GameAssets,
+        player::{Player, PlayerHit},
         stats::Health,
     };
 
     #[test]
-    fn melee_swing_hits_once_in_the_walk_direction_and_recovers() {
+    fn dagger_sweep_covers_point_blank_and_flanks_without_reaching_behind() {
+        let StrikePattern::Forward { size, .. } = ComboStep::OPENING.pattern else {
+            panic!("Opening attack should sweep forward");
+        };
+        let collider = dagger_sweep(size);
+        let center = Vec2::new(size.x / 2.0, 0.0);
+        for point in [Vec2::ZERO, Vec2::new(12.0, 12.0), Vec2::new(12.0, -12.0)] {
+            assert!(collider.contains_point(center, 0.0, point));
+        }
+        assert!(!collider.contains_point(center, 0.0, Vec2::new(-8.0, 0.0)));
+    }
+
+    #[test]
+    fn dagger_combo_hits_once_per_swing_and_finisher_reaches_behind() {
         let mut app = App::new();
         app.add_plugins((
             TransformPlugin,
@@ -388,6 +448,7 @@ mod tests {
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             60,
         )))
+        .add_message::<PlayerHit>()
         .insert_resource(GameAssets {
             font: default(),
             map_texture: default(),
@@ -406,7 +467,8 @@ mod tests {
         );
         app.update();
 
-        let expected = (iso_mul(-Vec2::Y).normalize() * 12.0).extend(local_z::PLAYER_MELEE_ATTACK);
+        let forward = Vec2::X;
+        let expected = (forward * 12.0).extend(local_z::PLAYER_MELEE_ATTACK);
         let rotation = Quat::from_rotation_x(FRAC_PI_2);
         let target = app
             .world_mut()
@@ -440,7 +502,11 @@ mod tests {
                     active: true,
                     total: 75.0,
                 },
-                ChargePhase(Timer::from_seconds(0.05, TimerMode::Once), 0.2),
+                ChargePhase {
+                    timer: Timer::from_seconds(0.05, TimerMode::Once),
+                    step: ComboStep::OPENING,
+                    forward,
+                },
             ))
             .id();
 
@@ -460,8 +526,47 @@ mod tests {
         }
         assert_eq!(app.world().get::<Health>(target).unwrap().current, 8);
         assert_eq!(app.world().get::<Damage>(player).unwrap().amount, 4);
-        assert_eq!(app.world().get::<Revenge>(player).unwrap().amount, 11.2);
+        assert_eq!(app.world().get::<Revenge>(player).unwrap().amount, 10.0);
         assert_eq!(hitboxes.iter(app.world()).count(), 0);
+        assert_eq!(app.world().get::<State>(player), Some(&State::Idle));
+
+        let behind = app
+            .world_mut()
+            .spawn((
+                Damageable,
+                Health::new(20),
+                Transform::from_xyz(-20.0, 0.0, 0.0),
+                RigidBody::KinematicPositionBased,
+                Collider::ball(4.0),
+                CollisionGroups::new(BodyLayers::ENEMY, BodyLayers::PLAYER_ATTACK),
+                ActiveCollisionTypes::all(),
+                ActiveEvents::COLLISION_EVENTS,
+            ))
+            .id();
+        app.world_mut()
+            .entity_mut(player)
+            .remove::<EaseTo>()
+            .insert((
+                State::Attacking(3),
+                ChargePhase {
+                    timer: Timer::from_seconds(0.26, TimerMode::Once),
+                    step: ComboStep {
+                        pattern: StrikePattern::Flip { radius: 25.0 },
+                        lunge: 0.0,
+                        ..ComboStep::OPENING
+                    },
+                    forward,
+                },
+            ));
+        app.update();
+        assert_eq!(hitboxes.iter(app.world()).count(), 0);
+        for _ in 0..10 {
+            app.update();
+        }
+
+        assert_eq!(app.world().get::<Health>(behind).unwrap().current, 8);
+        assert!(app.world().get::<EaseTo>(behind).unwrap().position.x < -20.0);
+        assert!(app.world().get::<EaseTo>(player).is_none());
         assert_eq!(app.world().get::<State>(player), Some(&State::Idle));
     }
 }

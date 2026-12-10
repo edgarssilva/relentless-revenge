@@ -1,10 +1,18 @@
 use std::time::Duration;
 
 use bevy::prelude::{
-    Bundle, Commands, Component, Entity, MessageWriter, Query, Res, Time, Timer, With,
+    Bundle, Commands, Component, Entity, MessageWriter, Query, Res, Time, Timer, With, Without,
 };
 
-use crate::{enemy::Enemy, floor::EnemyKilledMessage, player::Player};
+use crate::{
+    boss::Boss,
+    enemy::Enemy,
+    floor::EnemyKilledMessage,
+    player::{
+        combat::{PlayerCombat, RunUpgrade},
+        Player, PlayerLevelUp,
+    },
+};
 
 #[derive(Component)]
 pub struct Health {
@@ -17,12 +25,10 @@ impl Health {
         Self { current: max, max }
     }
 
-    pub fn damage(&mut self, damage: &Damage) {
-        if let Some(health) = self.current.checked_sub(damage.amount) {
-            self.current = health;
-        } else {
-            self.current = 0;
-        }
+    pub fn damage(&mut self, damage: &Damage) -> u32 {
+        let lost = self.current.min(damage.amount);
+        self.current -= lost;
+        lost
     }
 }
 
@@ -107,9 +113,23 @@ pub struct Revenge {
     pub total: f32,
 }
 
+impl Default for Revenge {
+    fn default() -> Self {
+        Self {
+            amount: 0.0,
+            decay: 2.5,
+            active_decay: 14.0,
+            active: false,
+            total: 125.0,
+        }
+    }
+}
+
 impl Revenge {
-    pub fn gain(&mut self, amount: f32) {
-        self.amount = (self.amount + amount).min(self.total);
+    pub fn record_damage(&mut self, damage_dealt: u32) {
+        if !self.active {
+            self.amount = (self.amount + damage_dealt as f32 * 0.075).min(self.total);
+        }
     }
 
     pub fn multiplier(&self) -> f32 {
@@ -164,7 +184,7 @@ pub struct StatsBundle {
 
 pub fn trigger_enemy_death(
     mut commands: Commands,
-    query: Query<(Entity, &Health, Option<&Enemy>)>,
+    query: Query<(Entity, &Health, Option<&Enemy>), Without<Boss>>,
     mut enemy_kill_writer: MessageWriter<EnemyKilledMessage>,
 ) {
     for (entity, health, enemy) in query.iter() {
@@ -187,21 +207,34 @@ pub fn level_up(
             &mut Damage,
             &mut MovementSpeed,
             &mut Level,
+            &mut PlayerCombat,
         ),
         With<Player>,
     >,
+    mut notices: MessageWriter<PlayerLevelUp>,
 ) {
-    for (xp, progression, mut health, mut damage, mut speed, mut level) in query.iter_mut() {
-        if xp.amount >= progression.xp_to_level_up(level.level as i32) {
+    for (xp, progression, mut health, mut damage, mut speed, mut level, mut combat) in
+        query.iter_mut()
+    {
+        if health.current > 0 && xp.amount >= progression.xp_to_level_up(level.level) {
             //TODO: Add proper stats progression
             health.max += (health.max as f32 * progression.multiplier / 100.) as u32;
             health.current = health.max;
 
-            speed.speed += (speed.speed as f32 * progression.multiplier / 100.) as u32;
+            speed.speed += 2;
 
             damage.amount += (damage.amount as f32 * progression.multiplier / 50.) as u32;
 
             level.level += 1;
+            let unlocked_finisher =
+                level.level >= PlayerCombat::FINISHER_LEVEL && !combat.has_finisher();
+            if unlocked_finisher {
+                combat.grant(RunUpgrade::FlipFinisher);
+            }
+            notices.write(PlayerLevelUp {
+                level: level.level,
+                unlocked_finisher,
+            });
         }
     }
 }
@@ -216,5 +249,75 @@ pub fn revenge_mode(mut query: Query<&mut Revenge>, time: Res<Time>) {
         if revenge.amount == 0.0 {
             revenge.active = false;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::prelude::*;
+
+    use super::*;
+
+    #[test]
+    fn revenge_takes_sustained_damage_and_cannot_refill_while_active() {
+        let mut revenge = Revenge::default();
+        revenge.record_damage(600);
+        assert!(revenge.amount < revenge.total * 0.5);
+
+        revenge.record_damage(2000);
+        assert_eq!(revenge.amount, revenge.total);
+        revenge.active = true;
+        revenge.amount = 40.0;
+        revenge.record_damage(600);
+        assert_eq!(revenge.amount, 40.0);
+    }
+
+    #[test]
+    fn flip_unlocks_at_level_six() {
+        let mut app = App::new();
+        app.add_message::<PlayerLevelUp>()
+            .add_systems(Update, level_up);
+        let progression = Progression::new(100, 1.5);
+        let xp_for_five = progression.xp_to_level_up(4);
+        let xp_for_six = progression.xp_to_level_up(5);
+        let player = app
+            .world_mut()
+            .spawn((
+                Player,
+                XP::new(xp_for_five),
+                progression,
+                Health::new(100),
+                Damage::new(10),
+                MovementSpeed::new(36),
+                Level { level: 4 },
+                PlayerCombat::default(),
+            ))
+            .id();
+
+        app.update();
+        assert_eq!(app.world().get::<Level>(player).unwrap().level, 5);
+        assert!(!app
+            .world()
+            .get::<PlayerCombat>(player)
+            .unwrap()
+            .has_finisher());
+        app.world_mut().get_mut::<XP>(player).unwrap().amount = xp_for_six;
+        app.update();
+
+        assert_eq!(app.world().get::<Level>(player).unwrap().level, 6);
+        assert!(app
+            .world()
+            .get::<PlayerCombat>(player)
+            .unwrap()
+            .has_finisher());
+        assert_eq!(
+            app.world()
+                .get::<PlayerCombat>(player)
+                .unwrap()
+                .steps()
+                .len(),
+            4
+        );
+        assert_eq!(app.world().get::<MovementSpeed>(player).unwrap().speed, 40);
     }
 }

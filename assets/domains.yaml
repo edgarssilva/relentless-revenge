@@ -4,7 +4,7 @@ domains:
 
     rooms: [2, 3]
     room_size: [3, 4]
-    enemies_count: [3, 6]
+    enemies_count: [10, 16]
 
     boss: "Demon Slime"
 
@@ -19,7 +19,7 @@ domains:
 
     rooms: [3, 6]
     room_size: [4, 6]
-    enemies_count: [6, 24]
+    enemies_count: [20, 44]
 
     boss: "Demon Slime"
 

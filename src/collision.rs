@@ -10,15 +10,16 @@ use bevy_rapier2d::{prelude::*, rapier::prelude::CollisionEventFlags};
 use std::time::Duration;
 
 use crate::attack::{CriticalStrike, EntitiesHit, Lifetime};
-use crate::enemy::{Enemy, HitFlash};
+use crate::enemy::{Enemy, HitFlash, MawState};
 use crate::game_states::loading::GameAssets;
 use crate::layers::world_z;
 use crate::stats::Revenge;
 use crate::{
     attack::{Breakable, Damageable, Knockback},
+    boss::Boss,
     helper::{IsometricCameraFollow, Shake},
     movement::easing::{EaseFunction, EaseTo},
-    player::Player,
+    player::{Player, PlayerHit},
     stats::{Damage, Health},
     GameState,
 };
@@ -54,12 +55,24 @@ pub fn damageable_collision(
         Option<&Knockback>,
         Option<&mut Breakable>,
         Option<&ChildOf>,
+        Option<&GlobalTransform>,
         Has<CriticalStrike>,
     )>,
-    mut damageable_query: Query<(&mut Health, &Transform, Has<Enemy>), With<Damageable>>,
+    mut damageable_query: Query<
+        (
+            &mut Health,
+            &Transform,
+            Has<Enemy>,
+            Has<Player>,
+            Has<Boss>,
+            Option<&MawState>,
+        ),
+        With<Damageable>,
+    >,
     mut player_query: Query<&mut Revenge, With<Player>>,
     camera_query: Query<Entity, (With<Camera>, With<IsometricCameraFollow>)>,
     mut commands: Commands,
+    mut player_hits: MessageWriter<PlayerHit>,
     game_assets: Res<GameAssets>,
 ) -> Result {
     for e in events.read() {
@@ -82,7 +95,7 @@ pub fn damageable_collision(
             (false, true) => Some((*e2, *e1)),
             _ => None,
         } {
-            let (damage, entities_hit, knockback, breakable, child_of, critical) =
+            let (damage, entities_hit, knockback, breakable, child_of, hit_transform, critical) =
                 damage_query.get_mut(damage_entity).unwrap();
 
             if let Some(mut entities_hit) = entities_hit {
@@ -93,11 +106,13 @@ pub fn damageable_collision(
                 }
             }
 
-            let (mut health, transform, enemy) = damageable_query.get_mut(damaged_entity).unwrap();
+            let (mut health, transform, enemy, player, boss, maw) =
+                damageable_query.get_mut(damaged_entity).unwrap();
 
-            let health_before = health.current;
-            health.damage(damage);
-            let damage_dealt = health_before - health.current;
+            let damage_dealt = health.damage(damage);
+            if player && damage_dealt > 0 {
+                player_hits.write(PlayerHit(damage_dealt));
+            }
 
             //TODO: Handle on separate system
             if let Some(mut breakable) = breakable {
@@ -106,25 +121,36 @@ pub fn damageable_collision(
                 }
             }
 
-            if let Some(knockback) = knockback {
-                let new_pos =
-                    transform.translation.xy() + knockback.force * knockback.direction.vec();
+            if let Some(knockback) = knockback.filter(|knockback| {
+                damage_dealt > 0
+                    && !boss
+                    && (critical
+                        || knockback.direction.is_none()
+                        || !maw.is_some_and(MawState::is_committed))
+            }) {
+                let position = transform.translation.xy();
+                let direction = knockback.direction.unwrap_or_else(|| {
+                    hit_transform.map_or(Vec2::ZERO, |hit| {
+                        (position - hit.translation().xy()).normalize_or_zero()
+                    })
+                });
+                let new_pos = position + knockback.force * direction;
                 if health.current > 0 {
                     commands.get_entity(damaged_entity)?.insert(EaseTo::new(
                         new_pos,
                         EaseFunction::EaseOutExpo,
-                        0.5,
+                        if enemy { 0.18 } else { 0.5 },
                     ));
                 }
             }
 
             if let Some(child_of) = child_of {
                 if let Ok(mut revenge) = player_query.get_mut(child_of.0) {
-                    revenge.gain(damage_dealt as f32 / 10.0);
+                    revenge.record_damage(damage_dealt);
                 }
             }
 
-            if damage_dealt > 0 && enemy {
+            if damage_dealt > 0 && (enemy || boss) {
                 let (duration, strength) = if critical { (0.20, 1.15) } else { (0.10, 0.55) };
                 commands.entity(damaged_entity).try_insert(HitFlash {
                     timer: Timer::from_seconds(duration, TimerMode::Once),

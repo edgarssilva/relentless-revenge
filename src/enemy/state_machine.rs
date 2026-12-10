@@ -3,17 +3,18 @@ use bevy::prelude::*;
 use crate::{
     map::generation::MapResource,
     movement::easing::EaseTo,
-    player::Player,
+    player::{Player, PlayerHit},
     stats::{Cooldown, Damage, Health, MovementSpeed},
 };
 
-use super::{facing, pursue, CONTACT_DISTANCE, NOTICE_DISTANCE};
+use super::{facing, pursue, ContactRecovery, CONTACT_DISTANCE, NOTICE_DISTANCE};
 
 const WINDUP: f32 = 0.55;
+const LUNGE_TRIGGER_DISTANCE: f32 = 13.0;
 const LUNGE: f32 = 0.24;
 const LUNGE_SPEED: f32 = 44.0;
 const RECOVERY: f32 = 0.55;
-const HIT_RADIUS: f32 = 4.0;
+const HIT_RADIUS: f32 = 8.0;
 
 #[derive(Component, Default)]
 pub(crate) enum MawState {
@@ -37,7 +38,10 @@ pub(crate) enum MawState {
 pub(super) struct MawPose(pub Entity);
 
 pub(super) fn update_maw(
-    mut players: Query<(&Transform, &mut Health), (With<Player>, Without<MawState>)>,
+    mut players: Query<
+        (&Transform, &mut Health, &mut ContactRecovery),
+        (With<Player>, Without<MawState>),
+    >,
     mut crawlers: Query<
         (
             &mut MawState,
@@ -52,8 +56,9 @@ pub(super) fn update_maw(
     >,
     time: Res<Time>,
     map: Res<MapResource>,
+    mut player_hits: MessageWriter<PlayerHit>,
 ) {
-    let Ok((player, mut player_health)) = players.single_mut() else {
+    let Ok((player, mut player_health, mut contact_recovery)) = players.single_mut() else {
         return;
     };
     let target = player.translation.xy();
@@ -73,20 +78,27 @@ pub(super) fn update_maw(
                 }
                 let offset = target - from;
                 let distance = offset.length();
-                if distance <= CONTACT_DISTANCE {
-                    if cooldown.is_ready() && map.clip_player_move(from, target) == target {
-                        let direction = offset
-                            .try_normalize()
-                            .unwrap_or((transform.rotation * -Vec3::Y).xy());
-                        transform.rotation = facing(direction);
-                        cooldown.reset();
-                        *state = MawState::Windup {
-                            remaining: WINDUP,
-                            direction,
-                        };
-                    }
+                if distance <= LUNGE_TRIGGER_DISTANCE
+                    && cooldown.is_ready()
+                    && map.clip_player_move(from, target) == target
+                {
+                    let direction = offset
+                        .try_normalize()
+                        .unwrap_or((transform.rotation * -Vec3::Y).xy());
+                    transform.rotation = facing(direction);
+                    cooldown.reset();
+                    *state = MawState::Windup {
+                        remaining: WINDUP,
+                        direction,
+                    };
                 } else if distance <= NOTICE_DISTANCE {
-                    pursue(&mut transform, &map, offset, speed.speed as f32 * dt);
+                    pursue(
+                        &mut transform,
+                        &map,
+                        offset,
+                        speed.speed as f32 * dt,
+                        CONTACT_DISTANCE,
+                    );
                 }
             }
             MawState::Windup {
@@ -122,14 +134,18 @@ pub(super) fn update_maw(
                 let (to, blocked) = clip_lunge(&map, from, *direction, travel);
                 transform.translation = to.extend(transform.translation.z);
                 if !*hit {
-                    let closest = closest_point_on_lunge(from, to, target);
+                    let closest = closest_point_on_segment(from, to, target);
                     if closest.distance_squared(target) <= HIT_RADIUS * HIT_RADIUS
                         && map.clip_player_move(closest, target) == target
                         && map
                             .get_aprox_tile(&target)
                             .is_some_and(|tile| tile.walkable)
                     {
-                        player_health.damage(damage);
+                        let lost = player_health.damage(damage);
+                        if lost > 0 {
+                            player_hits.write(PlayerHit(lost));
+                            contact_recovery.start();
+                        }
                         *hit = true;
                     }
                 }
@@ -152,6 +168,10 @@ pub(super) fn update_maw(
 }
 
 impl MawState {
+    pub(crate) fn is_committed(&self) -> bool {
+        matches!(self, Self::Windup { .. } | Self::Lunge { .. })
+    }
+
     pub(crate) fn debug_sweep(&self, map: &MapResource, from: Vec2) -> Option<(Vec2, f32, bool)> {
         let (time, direction, active) = match *self {
             Self::Windup { direction, .. } => (LUNGE, direction, false),
@@ -186,7 +206,7 @@ fn clip_lunge(map: &MapResource, from: Vec2, direction: Vec2, travel: f32) -> (V
     (at, false)
 }
 
-fn closest_point_on_lunge(from: Vec2, to: Vec2, target: Vec2) -> Vec2 {
+pub(crate) fn closest_point_on_segment(from: Vec2, to: Vec2, target: Vec2) -> Vec2 {
     let travel = to - from;
     let length_squared = travel.length_squared();
     if length_squared == 0.0 {
@@ -226,7 +246,7 @@ mod tests {
 
     #[test]
     fn maw_commits_to_its_lunge_and_hits_at_most_once() {
-        for sidestep in [0.0, 7.0] {
+        for sidestep in [0.0, 10.0] {
             let mut app = App::new();
             let mut time = Time::<()>::default();
             time.advance_by(Duration::from_millis(50));
@@ -235,11 +255,20 @@ mod tests {
                     rooms: vec![Room::new(IVec2::ZERO, 4)],
                     bridges: vec![],
                 }))
-                .add_systems(Update, update_maw);
+                .add_message::<PlayerHit>()
+                .add_systems(
+                    Update,
+                    (update_maw, crate::enemy::apply_body_contact).chain(),
+                );
 
             let player = app
                 .world_mut()
-                .spawn((Player, Health::new(100), Transform::from_xyz(7.0, 0.0, 0.0)))
+                .spawn((
+                    Player,
+                    Health::new(100),
+                    Transform::from_xyz(7.0, 0.0, 0.0),
+                    ContactRecovery::default(),
+                ))
                 .id();
             let mut cooldown = Cooldown::new(1450);
             cooldown.update(Duration::from_secs(2));
@@ -251,6 +280,7 @@ mod tests {
                     Health::new(100),
                     MovementSpeed::new(20),
                     Damage::new(10),
+                    crate::enemy::BodyContact::new(4.5, 3),
                     cooldown,
                 ))
                 .id();

@@ -2,12 +2,12 @@ size: [ 24, 32 ]
 hitbox: [ 18, 28 ]
 
 xp: 0
-speed: 50
+speed: 36
 health: 250
-damage: 55
+damage: 30
 crit_chance: 0.15
 crit_multiplier: 1.75
-cooldown: 400
+cooldown: 650
 
 base_xp: 100
 xp_multiplier: 1.5

@@ -3,19 +3,23 @@ use std::time::Duration;
 use bevy::{
     animation::graph::AnimationNodeIndex,
     gltf::{Gltf, GltfAssetLabel, GltfMaterialName},
+    mesh::primitives::AnnulusMeshBuilder,
     prelude::*,
     world_serialization::WorldInstanceReady,
 };
 
 use crate::{
-    attack::{AttackPhase, ChargePhase, RecoverPhase},
-    layers::world_z,
+    attack::{AttackPhase, ChargePhase, CircularStrike, RecoverPhase},
+    controller::Controlled,
+    layers::{local_z, world_z},
     movement::{direction::Direction, iso_mul},
-    rendering::{actor_material, ActorOutline, PixelSnappedVisual, ToonMaterial, ToonRamp},
+    rendering::{
+        actor_material, toon_material, ActorOutline, PixelSnappedVisual, ToonMaterial, ToonRamp,
+    },
     state::State,
 };
 
-use super::Player;
+use super::{combat::StrikePattern, Player};
 
 const MODEL: &str = "models/player/dual_dagger_rogue.glb";
 
@@ -39,7 +43,7 @@ pub(super) fn spawn_visual(commands: &mut Commands, assets: &AssetServer, player
             ChildOf(player),
             PixelSnappedVisual,
             PlayerVisual::default(),
-            Transform::from_rotation(heading(Direction::SOUTH)),
+            Transform::from_rotation(heading(iso_mul(Direction::SOUTH.vec()))),
             Visibility::default(),
         ))
         .id();
@@ -139,23 +143,22 @@ fn setup_rogue(
     });
 }
 
-fn heading(direction: Direction) -> Quat {
-    let world = iso_mul(direction.vec());
+fn heading(world: Vec2) -> Quat {
     // Blender -Y forward exports to glTF +Z, then the player's X rotation
     // brings it into the Z-up world plane.
     Quat::from_rotation_y(world.x.atan2(-world.y))
 }
 
 pub(crate) fn update_player_visual(
-    players: Query<(&Direction, &State), With<Player>>,
+    players: Query<(&Direction, &State, &Controlled), With<Player>>,
     mut visuals: Query<(&ChildOf, &PlayerVisual, &mut Transform)>,
     mut animators: Query<(&mut AnimationPlayer, &mut AnimationTransitions)>,
 ) {
     for (parent, visual, mut transform) in &mut visuals {
-        let Ok((&direction, &state)) = players.get(parent.parent()) else {
+        let Ok((&direction, &state, controlled)) = players.get(parent.parent()) else {
             continue;
         };
-        let rotation = heading(direction);
+        let rotation = heading(controlled.facing(direction));
         if transform.rotation != rotation {
             transform.rotation = rotation;
         }
@@ -198,34 +201,100 @@ pub(crate) fn update_player_attack_pose(
             continue;
         };
 
+        let mut lift = 0.0;
         let (twist, lean, height, forward) = if let Some(windup) = windup {
-            let progress = windup.0.fraction();
-            (
-                -0.55 * progress,
-                -0.22 * progress,
-                1.0 - 0.16 * progress,
-                -0.7 * progress,
-            )
+            let progress = windup.timer.fraction();
+            match windup.step.pattern {
+                StrikePattern::Forward { sweep, .. } => (
+                    -0.55 * sweep.signum() * progress,
+                    -0.22 * progress,
+                    1.0 - 0.16 * progress,
+                    -0.7 * progress,
+                ),
+                StrikePattern::Flip { .. } => {
+                    let flip = ((progress - 0.12) / 0.88).clamp(0.0, 1.0);
+                    lift = 18.0 * (std::f32::consts::PI * flip).sin();
+                    let tuck = if progress < 0.12 {
+                        progress / 0.12
+                    } else {
+                        (std::f32::consts::PI * flip).sin()
+                    };
+                    (0.0, -std::f32::consts::TAU * flip, 1.0 - 0.2 * tuck, 0.0)
+                }
+            }
         } else if let Some(strike) = strike {
-            let progress = (strike.0.fraction() * 3.0).min(1.0);
-            (
-                -0.55 + 1.55 * progress,
-                -0.22 + 0.47 * progress,
-                0.84 + 0.16 * progress,
-                -0.7 + 1.9 * progress,
-            )
+            if let Some(sweep) = strike.sweep {
+                let progress = (strike.timer.fraction() * 3.0).min(1.0);
+                (
+                    -0.55 * sweep.signum() + sweep * progress,
+                    -0.22 + 0.47 * progress,
+                    0.84 + 0.16 * progress,
+                    -0.7 + 1.9 * progress,
+                )
+            } else {
+                (0.0, 0.3, 0.86, 0.0)
+            }
         } else if let Some(recovery) = recovery {
-            let remaining = 1.0 - recovery.0.fraction();
-            (remaining, 0.25 * remaining, 1.0, 1.2 * remaining)
+            let remaining = 1.0 - recovery.timer.fraction();
+            if let Some(sweep) = recovery.sweep {
+                (
+                    (sweep - 0.55 * sweep.signum()) * remaining,
+                    0.25 * remaining,
+                    1.0,
+                    1.2 * remaining,
+                )
+            } else {
+                (0.0, 0.3 * remaining, 1.0 - 0.14 * remaining, 0.0)
+            }
         } else {
             (0.0, 0.0, 1.0, 0.0)
         };
 
+        let rotation = Quat::from_rotation_y(twist) * Quat::from_rotation_x(lean);
+        let pivot_offset = if matches!(
+            windup.map(|phase| phase.step.pattern),
+            Some(StrikePattern::Flip { .. })
+        ) {
+            // Rotate the airborne body around its torso instead of around its feet.
+            let torso = Vec3::Y * 6.0;
+            torso - rotation * torso
+        } else {
+            Vec3::ZERO
+        };
         transform.set_if_neq(Transform {
-            translation: Vec3::new(0.0, world_z::MAP - world_z::PLAYER, forward),
-            rotation: Quat::from_rotation_y(twist) * Quat::from_rotation_x(lean),
+            translation: Vec3::new(0.0, world_z::MAP - world_z::PLAYER + lift, forward)
+                + pivot_offset,
+            rotation,
             scale: Vec3::new(1.0, height, 1.0),
         });
+    }
+}
+
+pub(crate) fn spawn_flip_rings(
+    strikes: Query<(Entity, &CircularStrike), Added<CircularStrike>>,
+    mut kit: Local<Option<(Handle<Mesh>, Handle<ToonMaterial>)>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ToonMaterial>>,
+    mut commands: Commands,
+) {
+    for (strike, radius) in &strikes {
+        let (mesh, material) = kit.get_or_insert_with(|| {
+            (
+                meshes.add(AnnulusMeshBuilder::new(0.82, 1.0, 48)),
+                materials.add(toon_material(ToonRamp::Ice)),
+            )
+        });
+        commands.spawn((
+            ChildOf(strike),
+            Mesh3d(mesh.clone()),
+            MeshMaterial3d(material.clone()),
+            Transform::from_xyz(
+                0.0,
+                0.0,
+                world_z::MAP + 0.6 - world_z::PLAYER - local_z::PLAYER_MELEE_ATTACK,
+            )
+            .with_scale(Vec3::splat(radius.0)),
+        ));
     }
 }
 
@@ -242,6 +311,49 @@ mod tests {
 
     use super::*;
     use crate::{controller::move_player, player::PlayerActions, stats::MovementSpeed};
+
+    #[test]
+    fn finisher_pose_turns_the_model_upside_down_above_the_floor() {
+        use crate::player::combat::{PlayerCombat, RunUpgrade};
+
+        let mut app = App::new();
+        app.add_systems(Update, update_player_attack_pose);
+
+        let mut combat = PlayerCombat::default();
+        combat.grant(RunUpgrade::FlipFinisher);
+        let step = combat.steps()[3];
+        let mut timer = Timer::from_seconds(step.windup, TimerMode::Once);
+        timer.set_elapsed(Duration::from_secs_f32(step.windup * 0.56));
+        let player = app
+            .world_mut()
+            .spawn((
+                Player,
+                ChargePhase {
+                    timer,
+                    step,
+                    forward: Vec2::X,
+                },
+            ))
+            .id();
+        let visual = app
+            .world_mut()
+            .spawn((ChildOf(player), PlayerVisual::default()))
+            .id();
+        let model = app
+            .world_mut()
+            .spawn((
+                ChildOf(visual),
+                RogueAsset(Handle::default()),
+                Transform::default(),
+            ))
+            .id();
+
+        app.update();
+
+        let pose = app.world().get::<Transform>(model).unwrap();
+        assert!((pose.rotation * Vec3::Y).y < -0.99);
+        assert!(pose.translation.y > world_z::MAP - world_z::PLAYER + 18.0);
+    }
 
     #[test]
     fn movement_input_turns_the_model_and_switches_to_the_walk_clip() {

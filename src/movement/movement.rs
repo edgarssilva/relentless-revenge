@@ -14,7 +14,11 @@ impl Plugin for MovementPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             Update,
-            (follow_entity_system, movement_system, ease_to_position)
+            (
+                follow_entity_system,
+                movement_system,
+                ease_to_position.after(crate::controller::dash_ability),
+            )
                 .run_if(in_state(GameState::InGame)),
         );
     }

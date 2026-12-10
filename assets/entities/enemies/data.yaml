@@ -4,6 +4,7 @@ enemies:
     xp: 50
     money: 8
     damage: 10
+    contact_damage: 3
     health: 100
     speed: 20
     cooldown: 1450
@@ -42,9 +43,10 @@ enemies:
     xp: 75
     money: 12
     damage: 5
-    health: 200
-    speed: 15
-    cooldown: 7500
+    contact_damage: 5
+    health: 75
+    speed: 26
+    cooldown: 1250
 
     texture:
       path: "entities/enemies/Mushroom.png"
@@ -73,9 +75,10 @@ enemies:
     xp: 55
     money: 10
     damage: 15
+    contact_damage: 2
     health: 60
     speed: 30
-    cooldown: 6500
+    cooldown: 1050
 
     texture:
       path: "entities/enemies/FlyingEye.png"
@@ -90,8 +93,8 @@ enemies:
     attack:
       type: "Ranged"
       size: [100, 20]
-      velocity: 70
-      duration: 3.0
+      velocity: 48
+      duration: 1.1
       texture:
         path: "arrow.png"
         tile_size: [100, 100]
