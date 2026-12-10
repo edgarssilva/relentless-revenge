@@ -17,7 +17,7 @@ use crate::{
 
 use super::Player;
 
-const MODEL: &str = "models/player/wayfarer.glb";
+const MODEL: &str = "models/player/dual_dagger_rogue.glb";
 
 #[derive(Component, Default)]
 pub(crate) struct PlayerVisual {
@@ -73,10 +73,9 @@ fn setup_rogue(
         return;
     };
     let palette = [
-        ("Ochre", ToonRamp::Ochre),
-        ("Leather", ToonRamp::Leather),
-        ("Hair", ToonRamp::Hair),
-        ("Plum", ToonRamp::Plum),
+        ("Charcoal", ToonRamp::Charcoal),
+        ("Cobalt", ToonRamp::Cobalt),
+        ("Ice", ToonRamp::Ice),
         ("Skin", ToonRamp::Skin),
         ("Ivory", ToonRamp::Ivory),
         ("Crimson", ToonRamp::Crimson),

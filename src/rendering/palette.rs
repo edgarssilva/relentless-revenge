@@ -7,15 +7,15 @@ use bevy::{
     render::render_resource::ShaderType,
 };
 
-pub(super) const PALETTE_SIZE: usize = 39;
+pub(super) const PALETTE_SIZE: usize = 38;
 
-// The backdrop is followed by the slate, rust, moss, violet, crimson, and earth ramps.
+// The backdrop is followed by the slate, rust, moss, violet, crimson, and cobalt ramps.
 const SWATCHES: [u32; PALETTE_SIZE] = [
     0x140019, 0x21182e, 0x35283f, 0x504057, 0x272b3b, 0x383e50, 0x4a5365, 0x626e80, 0x7d8b98,
     0xa2acb0, 0xd5d3bf, 0x3c2734, 0x59333b, 0x774547, 0x985853, 0xb7765e, 0xd69e79, 0x213525,
     0x344c31, 0x456843, 0x578655, 0x72a45d, 0x95bd73, 0xc3cf8b, 0x34284f, 0x523772, 0x8055ad,
-    0xb989e6, 0x541522, 0x9c2633, 0xea3b42, 0xff7770, 0x33211e, 0x513228, 0x72482f, 0x996c42,
-    0xbf9055, 0xe2b778, 0xffd69a,
+    0xb989e6, 0x541522, 0x9c2633, 0xea3b42, 0xff7770, 0x202c59, 0x293f7e, 0x3f5cb3, 0x5d7ee0,
+    0x9cb6f4, 0xd1dfff,
 ];
 
 #[derive(Clone, Copy)]
@@ -29,10 +29,8 @@ pub(crate) enum ToonRamp {
     Violet,
     Crimson,
     CrimsonEdge,
-    Ochre,
-    Leather,
-    Hair,
-    Plum,
+    Cobalt,
+    Ice,
 }
 
 impl ToonRamp {
@@ -41,20 +39,20 @@ impl ToonRamp {
             Self::Slate | Self::Charcoal | Self::Ivory => 4..=10,
             Self::Rust | Self::Skin => 11..=16,
             Self::Moss => 17..=23,
-            Self::Violet | Self::Plum => 24..=27,
+            Self::Violet => 24..=27,
             Self::Crimson | Self::CrimsonEdge => 28..=31,
-            Self::Ochre | Self::Leather | Self::Hair => 32..=38,
+            Self::Cobalt | Self::Ice => 32..=37,
         }
     }
 
     pub(super) fn colors(self) -> [Vec3; 3] {
         let first = *self.swatches().start();
         let bands = match self {
-            Self::Slate | Self::Rust | Self::Violet | Self::Crimson | Self::Leather => [1, 2, 3],
+            Self::Slate | Self::Rust | Self::Violet | Self::Crimson | Self::Cobalt => [1, 2, 3],
             Self::CrimsonEdge => [2, 3, 3],
-            Self::Ochre => [3, 4, 5],
+            Self::Ice => [3, 4, 5],
             Self::Moss => [1, 3, 5],
-            Self::Charcoal | Self::Hair | Self::Plum => [0, 1, 2],
+            Self::Charcoal => [0, 1, 2],
             Self::Skin => [2, 4, 5],
             Self::Ivory => [3, 5, 6],
         };
@@ -92,7 +90,7 @@ pub(super) fn prepare_palette() -> [PaletteSwatch; PALETTE_SIZE] {
             ToonRamp::Moss,
             ToonRamp::Violet,
             ToonRamp::Crimson,
-            ToonRamp::Ochre,
+            ToonRamp::Cobalt,
         ]
         .into_iter()
         .map(ToonRamp::swatches)
