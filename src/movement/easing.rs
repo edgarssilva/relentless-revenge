@@ -1,8 +1,10 @@
 use bevy::{
     math::Vec3Swizzles,
-    prelude::{Commands, Component, Entity, Query, Res, Transform, Vec2},
+    prelude::{Commands, Component, Entity, Has, Query, Res, Transform, Vec2},
     time::Time,
 };
+
+use crate::{map::generation::MapResource, player::Player};
 
 #[allow(dead_code)]
 pub enum EaseFunction {
@@ -60,28 +62,33 @@ impl EaseTo {
 }
 
 pub fn ease_to_position(
-    mut query: Query<(&mut Transform, &mut EaseTo, Entity)>,
+    mut query: Query<(&mut Transform, &mut EaseTo, Entity, Has<Player>)>,
     time: Res<Time>,
+    map: Res<MapResource>,
     mut commands: Commands,
 ) {
-    for (mut transform, mut ease, entity) in query.iter_mut() {
+    for (mut transform, mut ease, entity, is_player) in query.iter_mut() {
         if ease.start.is_none() {
             ease.start = Some(transform.translation.xy());
         }
 
         let percentage = ease.elapsed / ease.duration;
-
-        transform.translation = ease
+        let start = ease
             .start
-            .expect("EaseTo start position was not set")
-            .lerp(ease.position, ease_function(percentage, &ease.function))
-            .extend(transform.translation.z);
+            .unwrap()
+            .lerp(ease.position, ease_function(percentage, &ease.function));
 
         ease.elapsed += time.delta_secs();
-
         //TODO: Make the threshold value configurable
-        if transform.translation.xy().distance(ease.position) < 1.5 {
-            transform.translation = ease.position.extend(transform.translation.z);
+        let reached = start.distance(ease.position) < 0.015;
+        let target = if reached { ease.position } else { start };
+        let end = if is_player {
+            map.clip_player_move(transform.translation.xy(), target)
+        } else {
+            target
+        };
+        transform.translation = end.extend(transform.translation.z);
+        if reached || end != target {
             commands.entity(entity).remove::<EaseTo>();
         }
     }

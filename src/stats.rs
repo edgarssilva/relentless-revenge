@@ -1,22 +1,10 @@
 use std::time::Duration;
 
-use bevy::ecs::message::{MessageReader, MessageWriter};
-use bevy::prelude::Time;
-use bevy::sprite::Sprite;
-use bevy::{
-    math::Vec3Swizzles,
-    prelude::{
-        Bundle, Commands, Component, Entity, Handle, Image, Query, Res, Transform, Vec2, Vec3, With,
-    },
-    time::Timer,
+use bevy::prelude::{
+    Bundle, Commands, Component, Entity, MessageWriter, Query, Res, Time, Timer, With,
 };
-use bevy_rapier2d::prelude::{ActiveCollisionTypes, ActiveEvents, Collider, CollisionGroups};
 
-use crate::game_states::loading::GameAssets;
-use crate::{
-    collision::BodyLayers, enemy::Enemy, floor::EnemyKilledMessage, movement::movement::Follow,
-    player::Player,
-};
+use crate::{enemy::Enemy, floor::EnemyKilledMessage, player::Player};
 
 #[derive(Component)]
 pub struct Health {
@@ -50,6 +38,12 @@ impl Damage {
 }
 
 #[derive(Component)]
+pub struct CriticalHit {
+    pub chance: f64,
+    pub multiplier: f32,
+}
+
+#[derive(Component)]
 pub struct MovementSpeed {
     pub speed: u32,
 }
@@ -69,11 +63,10 @@ impl XP {
     pub fn new(xp: u32) -> Self {
         Self { amount: xp }
     }
-
-    pub fn add(&mut self, other: &Self) {
-        self.amount += other.amount;
-    }
 }
+
+#[derive(Component, Default)]
+pub struct Money(pub u32);
 
 #[derive(Component)]
 pub struct Progression {
@@ -115,7 +108,19 @@ pub struct Revenge {
 }
 
 impl Revenge {
-    pub fn decay(&self) -> f32 {
+    pub fn gain(&mut self, amount: f32) {
+        self.amount = (self.amount + amount).min(self.total);
+    }
+
+    pub fn multiplier(&self) -> f32 {
+        if self.active {
+            1.5
+        } else {
+            1.0
+        }
+    }
+
+    fn decay(&self) -> f32 {
         match self.active {
             true => self.active_decay,
             false => self.decay,
@@ -173,36 +178,6 @@ pub fn trigger_enemy_death(
     }
 }
 
-//TODO: Move this to a separate file
-#[derive(Component, Default)]
-pub struct Drop;
-
-pub fn drop_xp_system(
-    mut commands: Commands,
-    mut enemy_kill_reader: MessageReader<EnemyKilledMessage>,
-    query: Query<(&Transform, &XP), With<Enemy>>,
-    game_assets: Res<GameAssets>,
-    player_query: Query<Entity, With<Player>>,
-) {
-    if let Ok(player) = player_query.single() {
-        for event in enemy_kill_reader.read() {
-            if let Ok((transform, xp)) = query.get(event.0) {
-                commands.spawn((
-                    Drop,
-                    XP::new(xp.amount),
-                    Sprite::from_image(game_assets.xp_texture.clone()),
-                    Transform::from_translation(transform.translation.xy().extend(3.)),
-                    Follow::new(player, 2.5, false, 0.1),
-                    Collider::ball(4.),
-                    ActiveEvents::COLLISION_EVENTS,
-                    ActiveCollisionTypes::all(),
-                    CollisionGroups::new(BodyLayers::XP_LAYER, BodyLayers::PLAYER),
-                ));
-            }
-        }
-    }
-}
-
 pub fn level_up(
     mut query: Query<
         (
@@ -231,33 +206,15 @@ pub fn level_up(
     }
 }
 
-pub fn revenge_mode(
-    mut query: Query<(&mut Revenge, &mut Damage, &mut MovementSpeed)>,
-    time: Res<Time>,
-) {
-    for (mut revenge, mut damage, mut speed) in query.iter_mut() {
-        if revenge.active {
-            if revenge.amount <= 0. {
-                damage.amount = (damage.amount as f32 / 1.5) as u32;
-                speed.speed = (speed.speed as f32 / 1.5) as u32;
-                revenge.active = false;
-            }
-        } else if revenge.amount >= revenge.total {
-            damage.amount = (damage.amount as f32 * 1.5) as u32;
-            speed.speed = (speed.speed as f32 * 1.5) as u32;
+pub fn revenge_mode(mut query: Query<&mut Revenge>, time: Res<Time>) {
+    for mut revenge in &mut query {
+        if revenge.amount >= revenge.total {
             revenge.active = true;
         }
 
-        let decay = revenge.decay() * time.delta_secs();
-
-        if revenge.amount > revenge.total {
-            revenge.amount = revenge.total;
-        }
-
-        if revenge.amount > decay {
-            revenge.amount -= decay;
-        } else {
-            revenge.amount = 0.;
+        revenge.amount = (revenge.amount - revenge.decay() * time.delta_secs()).max(0.0);
+        if revenge.amount == 0.0 {
+            revenge.active = false;
         }
     }
 }

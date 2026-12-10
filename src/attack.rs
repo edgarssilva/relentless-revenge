@@ -15,16 +15,18 @@ use bevy::{
 };
 use bevy_rapier2d::prelude::CollisionGroups;
 use bevy_rapier2d::prelude::{ActiveCollisionTypes, ActiveEvents, Collider, Sensor};
-use seldom_state::prelude::{Done, StateMachine};
-use seldom_state::trigger::done;
 
+use turborand::{rng::Rng, TurboRand};
+
+use crate::layers::local_z;
 use crate::manifest::AttackData;
 use crate::{
     collision::BodyLayers,
     movement::direction::Direction,
+    movement::iso_mul,
     movement::movement::Velocity,
     state::State,
-    stats::{Cooldown, Damage},
+    stats::{Cooldown, CriticalHit, Damage, Revenge},
 };
 
 #[derive(Component)]
@@ -38,6 +40,9 @@ pub struct Breakable(pub u32);
 
 #[derive(Component)]
 pub struct Damageable;
+
+#[derive(Component)]
+pub struct CriticalStrike;
 
 #[derive(Component)]
 pub struct Knockback {
@@ -57,6 +62,7 @@ pub struct AttackPhase(pub Timer);
 #[component(storage = "SparseSet")]
 pub struct RecoverPhase(pub Timer);
 
+/*
 pub fn attack_phase(_charge: f32, attack: f32, recover: f32) -> StateMachine {
     StateMachine::default()
         .trans::<ChargePhase, _>(
@@ -68,6 +74,7 @@ pub fn attack_phase(_charge: f32, attack: f32, recover: f32) -> StateMachine {
             RecoverPhase(Timer::from_seconds(recover, TimerMode::Once)),
         )
 }
+*/
 
 #[derive(Component)]
 pub struct EntitiesHit(pub Vec<Entity>);
@@ -233,32 +240,58 @@ pub fn attack_spawner_observer(spawn_attack: On<SpawnEnemyAttack>, mut commands:
 }
 
 pub fn charge_phase_system(
-    mut query: Query<(&mut ChargePhase, &Direction, &Damage, Entity)>,
+    mut query: Query<(
+        &mut ChargePhase,
+        &Direction,
+        &Damage,
+        Option<&CriticalHit>,
+        Option<&Revenge>,
+        &Transform,
+        Entity,
+    )>,
+    rng: bevy::prelude::Local<Rng>,
     time: Res<Time>,
     mut commands: Commands,
 ) {
-    for (mut charge_phase, direction, damage, entity) in query.iter_mut() {
+    for (mut charge_phase, direction, damage, crit, revenge, transform, entity) in &mut query {
+        charge_phase.0.tick(time.delta());
         if charge_phase.0.is_finished() {
-            commands.entity(entity).with_children(|children| {
-                let player_size = Vec2::new(32., 24.) * 0.75;
-                let offset = player_size.x * 0.75;
+            let forward = iso_mul(direction.vec()).normalize();
+            let size = Vec2::new(24.0, 18.0);
+            let swing = (forward * (size.x / 2.0)).extend(local_z::PLAYER_MELEE_ATTACK);
+            let inverse = transform.rotation.inverse();
+            let rage_multiplier = revenge.map_or(1.0, Revenge::multiplier);
+            let critical_hit = crit.filter(|crit| rng.chance(crit.chance));
+            let crit_multiplier = critical_hit.map_or(1.0, |crit| crit.multiplier);
+            let damage = Damage::new(
+                (damage.amount as f32 * rage_multiplier * crit_multiplier).round() as u32,
+            );
+            let mut attack = MeleeAttackBundle::new(
+                inverse * swing,
+                size,
+                charge_phase.1,
+                damage,
+                Knockback {
+                    force: 7.,
+                    direction: *direction,
+                },
+                true,
+            );
+            attack.transform.rotation = inverse * Quat::from_rotation_z(forward.to_angle());
 
-                children.spawn(MeleeAttackBundle::new(
-                    (direction.vec() * offset).extend(10.),
-                    player_size,
+            commands
+                .entity(entity)
+                .remove::<ChargePhase>()
+                .insert(AttackPhase(Timer::from_seconds(
                     charge_phase.1,
-                    *damage,
-                    Knockback {
-                        force: 7.,
-                        direction: *direction,
-                    },
-                    true,
-                ));
-            });
-
-            commands.entity(entity).insert(Done::Success);
-        } else {
-            charge_phase.0.tick(time.delta());
+                    TimerMode::Once,
+                )))
+                .with_children(|children| {
+                    let mut swing = children.spawn(attack);
+                    if critical_hit.is_some() {
+                        swing.insert(CriticalStrike);
+                    }
+                });
         }
     }
 }
@@ -269,10 +302,12 @@ pub fn attack_phase_system(
     mut commands: Commands,
 ) {
     for (mut attack_phase, entity) in query.iter_mut() {
+        attack_phase.0.tick(time.delta());
         if attack_phase.0.is_finished() {
-            commands.entity(entity).insert(Done::Success);
-        } else {
-            attack_phase.0.tick(time.delta());
+            commands
+                .entity(entity)
+                .remove::<AttackPhase>()
+                .insert(RecoverPhase(Timer::from_seconds(0.18, TimerMode::Once)));
         }
     }
 }
@@ -287,8 +322,8 @@ pub fn recover_phase_system(
             state.set(State::Idle);
             commands
                 .entity(entity)
-                .insert(Done::Success)
-                .remove::<StateMachine>()
+                //.insert(Done::Success)
+                //.remove::<StateMachine>()
                 .remove::<RecoverPhase>();
         } else {
             recover_phase.0.tick(time.delta());
@@ -322,5 +357,111 @@ pub fn projectile_break(mut commands: Commands, query: Query<(Entity, &Breakable
 pub fn tick_cooldown(mut query: Query<&mut Cooldown>, time: Res<Time>) {
     for mut cooldown in query.iter_mut() {
         cooldown.update(time.delta());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{f32::consts::FRAC_PI_2, time::Duration};
+
+    use bevy::{
+        prelude::{App, IntoScheduleConfigs, Update, With},
+        time::{TimePlugin, TimeUpdateStrategy},
+        transform::TransformPlugin,
+    };
+    use bevy_rapier2d::prelude::{NoUserData, RapierPhysicsPlugin, RigidBody};
+
+    use super::*;
+    use crate::{
+        collision::damageable_collision, game_states::loading::GameAssets, player::Player,
+        stats::Health,
+    };
+
+    #[test]
+    fn melee_swing_hits_once_in_the_walk_direction_and_recovers() {
+        let mut app = App::new();
+        app.add_plugins((
+            TransformPlugin,
+            TimePlugin,
+            RapierPhysicsPlugin::<NoUserData>::pixels_per_meter(100.0),
+        ))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            60,
+        )))
+        .insert_resource(GameAssets {
+            font: default(),
+            map_texture: default(),
+            shadow_texture: default(),
+        })
+        .add_systems(
+            Update,
+            (
+                damageable_collision,
+                charge_phase_system,
+                attack_phase_system,
+                recover_phase_system,
+                lifetimes,
+            )
+                .chain(),
+        );
+        app.update();
+
+        let expected = (iso_mul(-Vec2::Y).normalize() * 12.0).extend(local_z::PLAYER_MELEE_ATTACK);
+        let rotation = Quat::from_rotation_x(FRAC_PI_2);
+        let target = app
+            .world_mut()
+            .spawn((
+                Damageable,
+                Health::new(20),
+                Transform::from_translation(expected.truncate().extend(0.0)),
+                RigidBody::KinematicPositionBased,
+                Collider::ball(4.0),
+                CollisionGroups::new(BodyLayers::ENEMY, BodyLayers::PLAYER_ATTACK),
+                ActiveCollisionTypes::all(),
+                ActiveEvents::COLLISION_EVENTS,
+            ))
+            .id();
+        let player = app
+            .world_mut()
+            .spawn((
+                State::Attacking(0),
+                Direction::SOUTH,
+                Transform::from_rotation(rotation),
+                Player,
+                Damage::new(4),
+                CriticalHit {
+                    chance: 1.0,
+                    multiplier: 2.0,
+                },
+                Revenge {
+                    amount: 10.0,
+                    decay: 4.5,
+                    active_decay: 8.0,
+                    active: true,
+                    total: 75.0,
+                },
+                ChargePhase(Timer::from_seconds(0.05, TimerMode::Once), 0.2),
+            ))
+            .id();
+
+        app.update();
+        let world = app.world_mut();
+        let mut hitboxes = world.query_filtered::<&Transform, With<Attack>>();
+        let hitbox = hitboxes.single(world).unwrap();
+        let actual = rotation * hitbox.translation;
+        assert!(actual.abs_diff_eq(expected, 1e-5));
+        let mut crits = world.query_filtered::<Entity, With<CriticalStrike>>();
+        assert_eq!(crits.iter(world).count(), 1);
+
+        app.update();
+        assert_eq!(hitboxes.iter(app.world()).count(), 1);
+        for _ in 0..8 {
+            app.update();
+        }
+        assert_eq!(app.world().get::<Health>(target).unwrap().current, 8);
+        assert_eq!(app.world().get::<Damage>(player).unwrap().amount, 4);
+        assert_eq!(app.world().get::<Revenge>(player).unwrap().amount, 11.2);
+        assert_eq!(hitboxes.iter(app.world()).count(), 0);
+        assert_eq!(app.world().get::<State>(player), Some(&State::Idle));
     }
 }

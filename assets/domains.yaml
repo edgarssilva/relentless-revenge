@@ -4,13 +4,14 @@ domains:
 
     rooms: [2, 3]
     room_size: [3, 4]
-    enemies_count: [2, 6]
+    enemies_count: [3, 6]
 
     boss: "Demon Slime"
 
     enemies:
-      - [4, "Cool Enemy"]
+      - [4, "Maw Crawler"]
       - [1, "Flying Eye"]
+      - [1, "Sporeling"]
 
 
   - name: "Dungeon"
@@ -23,12 +24,12 @@ domains:
     boss: "Demon Slime"
 
     enemies:
-      - [2, "Cool Enemy"]
+      - [2, "Maw Crawler"]
       - [2, "Flying Eye"]
-      - [1, "Mushroom"]
-#      - name: "Cool Enemy"
+      - [1, "Sporeling"]
+#      - name: "Maw Crawler"
 #        weight: 2
 #      - name: "Flying Eye"
 #        weight: 2
-#      - name: "Mushroom"
+#      - name: "Sporeling"
 #        weight: 1

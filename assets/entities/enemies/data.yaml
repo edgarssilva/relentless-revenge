@@ -1,11 +1,12 @@
 enemies:
-  - name: "Cool Enemy"
+  - name: "Maw Crawler"
 
     xp: 50
+    money: 8
     damage: 10
     health: 100
     speed: 20
-    cooldown: 7000
+    cooldown: 1450
 
     texture:
       path: "monster_flesh_teeth_sheet.png"
@@ -36,9 +37,10 @@ enemies:
         
 
 
-  - name: "Mushroom"
+  - name: "Sporeling"
 
     xp: 75
+    money: 12
     damage: 5
     health: 200
     speed: 15
@@ -69,6 +71,7 @@ enemies:
   - name: "Flying Eye"
 
     xp: 55
+    money: 10
     damage: 15
     health: 60
     speed: 30

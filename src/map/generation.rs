@@ -1,185 +1,172 @@
+use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
-use bevy_ecs_tilemap::prelude::*;
 
-use crate::floor::{
-    FloorClearedMessage, FloorResource, GenerateFloorMessage, SpawnFloorEntitiesMessage,
-};
+use crate::floor::{FloorClearedMessage, GenerateFloorMessage, SpawnFloorEntitiesMessage};
+use crate::layers::world_z;
+use crate::rendering::{stone_material, toon_material, ToonMaterial, ToonRamp};
 
-use crate::game_states::loading::GameAssets;
-use crate::map::map::generate_map;
+use crate::map::map::Map;
 use crate::map::map::Tile;
 use crate::map::map::TileVariant;
-use crate::map::walkable::WalkableTile;
 
-const QUADRANT_SIDE_LENGTH: u32 = 64;
-const TILE_SIZE: f32 = 32.0;
+use super::pillars::{PillarPlacement, PillarProp};
+
+pub const MAP_HEIGHT: f32 = 4.0;
+pub const TILE_SIZE: f32 = 10.0;
+
+pub(super) fn tile_pos_to_world_2d(tile_pos: IVec2) -> Vec2 {
+    Vec2::new(tile_pos.x as f32 * TILE_SIZE, tile_pos.y as f32 * TILE_SIZE)
+}
+
+#[derive(Default, Resource)]
+pub struct MapResource {
+    pub blueprint: Map,
+    pub tiles: HashMap<IVec2, Tile>,
+    pillars: Vec<PillarPlacement>,
+}
+
+impl MapResource {
+    pub fn new(blueprint: Map) -> Self {
+        let tiles = blueprint.generate_tiles();
+        let pillars = PillarPlacement::starting_room(&blueprint, &tiles);
+        MapResource {
+            tiles,
+            blueprint,
+            pillars,
+        }
+    }
+
+    pub fn get_tile(&self, pos: IVec2) -> Option<&Tile> {
+        self.tiles.get(&pos)
+    }
+
+    pub fn tile_to_world_2d(&self, tile: &Tile) -> Vec2 {
+        tile_pos_to_world_2d(tile.pos)
+    }
+
+    pub fn tile_to_world(&self, tile: &Tile) -> Vec3 {
+        self.tile_to_world_2d(tile).extend(world_z::MAP)
+    }
+
+    pub fn world_to_tile(&self, world_pos: &Vec2) -> IVec2 {
+        (world_pos / TILE_SIZE).round().as_ivec2() * TILE_SIZE as i32
+    }
+
+    pub fn get_tile_at_world_pos(&self, world_pos: &Vec2) -> Option<&Tile> {
+        let tile_coords = self.world_to_tile(world_pos);
+        self.get_tile(tile_coords)
+    }
+
+    pub fn get_aprox_tile(&self, world_pos_2d: &Vec2) -> Option<&Tile> {
+        self.get_tile(self.world_to_tile(world_pos_2d))
+    }
+
+    pub fn clip_player_move(&self, from: Vec2, to: Vec2) -> Vec2 {
+        PillarPlacement::clip_player_move(&self.pillars, from, to)
+    }
+}
 
 #[derive(Component)]
-pub struct LevelStartTile;
+pub struct TileMarker;
 
 #[derive(Component)]
 pub struct LevelPortalTile;
 
-pub fn setup_map(mut commands: Commands, game_assets: Res<GameAssets>) {
-    let tilemap_size = TilemapSize {
-        x: QUADRANT_SIDE_LENGTH * 2,
-        y: QUADRANT_SIDE_LENGTH * 2,
-    };
+#[derive(Component)]
+pub struct PlayerSpawnTile;
 
-    let mut tile_storage = TileStorage::empty(tilemap_size);
-    let tilemap_entity = commands.spawn_empty().id();
-    let tilemap_id = TilemapId(tilemap_entity);
-
-    let tile_size = TilemapTileSize {
-        x: TILE_SIZE,
-        y: TILE_SIZE,
-    };
-    let grid_size = TilemapGridSize {
-        x: TILE_SIZE,
-        y: TILE_SIZE / 2.,
-    };
-
-    fill_tilemap(
-        TileTextureIndex(8),
-        tilemap_size,
-        tilemap_id,
-        &mut commands,
-        &mut tile_storage,
-    );
-
-    commands.entity(tilemap_entity).insert(TilemapBundle {
-        grid_size,
-        size: tilemap_size,
-        storage: tile_storage,
-        texture: TilemapTexture::Single(game_assets.map_texture.clone()),
-        tile_size,
-        map_type: TilemapType::Isometric(IsoCoordSystem::Diamond),
-        render_settings: TilemapRenderSettings {
-            render_chunk_size: UVec2::new(32, 1),
-            y_sort: true,
-        },
-        ..Default::default()
-    });
-}
-
-pub fn remake_map(
+pub fn build_3d_map_system(
     mut event: MessageReader<GenerateFloorMessage>,
-    mut tile_query: Query<(Entity, &mut TileTextureIndex)>,
-    map_query: Query<(
-        &TilemapSize,
-        &TilemapGridSize,
-        &TilemapTileSize,
-        &TilemapType,
-        &TilemapAnchor,
-    )>,
-    tile_storage_query: Query<&TileStorage>,
-    mut spawn_writer: MessageWriter<SpawnFloorEntitiesMessage>,
+    map_resource: Res<MapResource>,
     mut commands: Commands,
-    floor: Res<FloorResource>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ToonMaterial>>,
+    assets: Res<AssetServer>,
+    old_geometry: Query<Entity, Or<(With<TileMarker>, With<PillarProp>)>>,
+    mut event_writer: MessageWriter<SpawnFloorEntitiesMessage>,
 ) {
-    if let Some(domain_data) = &floor.domain {
-        for _ in event.read() {
-            //Change all tiles to clear texture
-            for (entity, mut tile) in tile_query.iter_mut() {
-                tile.0 = 8;
-                //TODO: Check if it's better to remove all the tiles and then add them back
-                commands.entity(entity).remove::<WalkableTile>();
-                commands.entity(entity).remove::<LevelStartTile>();
-                commands.entity(entity).remove::<LevelPortalTile>();
-            }
-
-            if let Ok(tile_storage) = tile_storage_query.single() {
-                let map = generate_map(domain_data);
-                let tiles: Vec<Tile> = map.into();
-                let spawn_event = build_map(
-                    tiles,
-                    &mut tile_query,
-                    &map_query,
-                    tile_storage,
-                    &mut commands,
-                );
-
-                spawn_writer.write(spawn_event);
-            }
-        }
+    let Some(floor) = event.read().last() else {
+        return;
+    };
+    for entity in &old_geometry {
+        commands.entity(entity).despawn();
     }
-}
 
-fn build_map(
-    tiles: Vec<Tile>,
-    tile_query: &mut Query<(Entity, &mut TileTextureIndex)>,
-    map_query: &Query<(
-        &TilemapSize,
-        &TilemapGridSize,
-        &TilemapTileSize,
-        &TilemapType,
-        &TilemapAnchor,
-    )>,
-    tile_storage: &TileStorage,
-    commands: &mut Commands,
-) -> SpawnFloorEntitiesMessage {
-    let mut player_pos = Vec2::ZERO;
+    let player_pos = map_resource
+        .blueprint
+        .rooms
+        .first()
+        .map(|room| tile_pos_to_world_2d(room.pos))
+        .unwrap_or(Vec2::ZERO);
     let mut spawnable_pos = Vec::new();
-    let mut portal_pos = Vec2::ZERO;
+    let portal_pos = map_resource
+        .blueprint
+        .rooms
+        .last()
+        .map(|room| tile_pos_to_world_2d(room.pos))
+        .unwrap_or(Vec2::ZERO);
 
-    for tile in &tiles {
-        let tile_pos = TilePos {
-            x: tile.pos.x as u32,
-            y: tile.pos.y as u32,
+    let standard_mesh = meshes.add(Cuboid::new(TILE_SIZE, TILE_SIZE, MAP_HEIGHT));
+    let stone_seed = (floor.seed ^ (floor.seed >> 32)) as u32;
+    let standard_material = materials.add(stone_material(ToonRamp::Slate, stone_seed));
+    let accented_material = materials.add(stone_material(ToonRamp::Rust, stone_seed));
+    let pillar_material = materials.add(toon_material(ToonRamp::Rust));
+    let exit_material = materials.add(toon_material(ToonRamp::Moss));
+
+    for tile in map_resource.tiles.values() {
+        let world_pos_2d = map_resource.tile_to_world_2d(tile);
+        let world_pos_3d = world_pos_2d.extend(world_z::MAP - MAP_HEIGHT / 2.0);
+
+        let is_exit = tile.last_room && tile.is_center;
+        let active_material = if is_exit {
+            exit_material.clone()
+        } else {
+            match tile.variant {
+                TileVariant::Standard => standard_material.clone(),
+                TileVariant::Accented => accented_material.clone(),
+            }
         };
 
-        if let Ok((map_size, grid_size, tile_size, map_type, anchor)) = map_query.single() {
-            let world_pos =
-                tile_pos.center_in_world(map_size, grid_size, tile_size, map_type, anchor);
+        let mut ec = commands.spawn((
+            TileMarker,
+            Mesh3d(standard_mesh.clone()),
+            MeshMaterial3d(active_material),
+            Transform::from_translation(world_pos_3d),
+        ));
 
-            //TODO: Build room using neighbors
-            if let Some(tile_entity) = tile_storage.get(&tile_pos) {
-                let mut ec = commands.entity(tile_entity);
+        if tile.spawnable
+            && !map_resource
+                .pillars
+                .iter()
+                .any(|pillar| pillar.occupies(tile.pos))
+        {
+            spawnable_pos.push(world_pos_2d);
+        }
 
-                if let Ok((_, mut tile_texture)) = tile_query.get_mut(tile_entity) {
-                    tile_texture.0 = match tile.variant {
-                        TileVariant::Standard => 2,
-                        TileVariant::Accented => 0,
-                    };
-                }
-
-                if tile.spawnable {
-                    spawnable_pos.push(world_pos);
-                }
-
-                if tile.walkable {
-                    ec.insert(WalkableTile);
-                }
-
-                if tile.is_center {
-                    if tile.firt_room {
-                        ec.insert(LevelStartTile);
-                        player_pos = world_pos;
-                    } else if tile.last_room {
-                        ec.insert(LevelPortalTile);
-                        portal_pos = world_pos;
-                    }
-                }
+        if tile.is_center {
+            if tile.firt_room {
+                ec.insert(PlayerSpawnTile);
+            }
+            if is_exit {
+                ec.insert(LevelPortalTile);
             }
         }
     }
 
-    SpawnFloorEntitiesMessage {
+    for pillar in &map_resource.pillars {
+        pillar.spawn(&mut commands, &assets, pillar_material.clone());
+    }
+
+    event_writer.write(SpawnFloorEntitiesMessage {
         spawnable_pos,
         player_pos,
         portal_pos,
-    }
+    });
 }
 
-pub fn open_level_portal(
-    mut events: MessageReader<FloorClearedMessage>,
-    mut tile_query: Query<&mut TileTextureIndex, With<LevelPortalTile>>,
-) {
+pub fn open_level_portal(mut events: MessageReader<FloorClearedMessage>) {
     if !events.is_empty() {
-        for mut tile in tile_query.iter_mut() {
-            tile.0 = 4;
-        }
-
+        //TODO: Set floor tile to red
         events.clear();
     }
 }
