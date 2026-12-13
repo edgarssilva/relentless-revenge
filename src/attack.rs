@@ -69,14 +69,12 @@ pub(crate) struct ChargePhase {
 pub struct AttackPhase {
     pub timer: Timer,
     pub recovery: f32,
-    pub sweep: Option<f32>,
 }
 
 #[derive(Component)]
 #[component(storage = "SparseSet")]
 pub struct RecoverPhase {
     pub timer: Timer,
-    pub sweep: Option<f32>,
 }
 
 #[derive(Component)]
@@ -247,12 +245,19 @@ pub fn attack_spawner_observer(spawn_attack: On<SpawnEnemyAttack>, mut commands:
     }
 }
 
-fn dagger_sweep(size: Vec2) -> Collider {
+#[derive(Component)]
+pub(crate) struct DaggerSwing {
+    pub size: Vec2,
+    pub combo: u32,
+    pub revenge: bool,
+}
+
+pub(crate) fn dagger_outline(size: Vec2) -> [Vec2; 8] {
     let reach = size.x / 2.0;
     let width = size.y / 2.0;
     // The local origin is halfway to the tip. Start just behind the player,
     // widen around the blades, then round off the front corners.
-    Collider::convex_hull(&[
+    [
         Vec2::new(-reach - 3.0, -width * 0.45),
         Vec2::new(0.0, -width),
         Vec2::new(reach * 0.7, -width * 0.85),
@@ -261,8 +266,12 @@ fn dagger_sweep(size: Vec2) -> Collider {
         Vec2::new(reach * 0.7, width * 0.85),
         Vec2::new(0.0, width),
         Vec2::new(-reach - 3.0, width * 0.45),
-    ])
-    .expect("Positive dagger reach and width define a convex sweep")
+    ]
+}
+
+fn dagger_sweep(size: Vec2) -> Collider {
+    Collider::convex_hull(&dagger_outline(size))
+        .expect("Positive dagger reach and width define a convex sweep")
 }
 
 pub fn charge_phase_system(
@@ -271,6 +280,7 @@ pub fn charge_phase_system(
         &Damage,
         Option<&CriticalHit>,
         Option<&Revenge>,
+        Option<&State>,
         &Transform,
         Entity,
     )>,
@@ -278,20 +288,17 @@ pub fn charge_phase_system(
     time: Res<Time>,
     mut commands: Commands,
 ) {
-    for (mut charge_phase, damage, crit, revenge, transform, entity) in &mut query {
+    for (mut charge_phase, damage, crit, revenge, state, transform, entity) in &mut query {
         charge_phase.timer.tick(time.delta());
         if charge_phase.timer.is_finished() {
             let forward = charge_phase.forward;
             let step = charge_phase.step;
-            let (collider, offset, sweep, radius) = match step.pattern {
-                StrikePattern::Forward { size, sweep } => (
-                    dagger_sweep(size),
-                    forward * (size.x / 2.0),
-                    Some(sweep),
-                    None,
-                ),
+            let (collider, offset, radius) = match step.pattern {
+                StrikePattern::Forward { size } => {
+                    (dagger_sweep(size), forward * (size.x / 2.0), None)
+                }
                 StrikePattern::Flip { radius } => {
-                    (Collider::ball(radius), Vec2::ZERO, None, Some(radius))
+                    (Collider::ball(radius), Vec2::ZERO, Some(radius))
                 }
             };
             let swing = offset.extend(local_z::PLAYER_MELEE_ATTACK);
@@ -322,15 +329,25 @@ pub fn charge_phase_system(
                 .insert(AttackPhase {
                     timer: Timer::from_seconds(step.active, TimerMode::Once),
                     recovery: step.recovery,
-                    sweep,
                 })
                 .with_children(|children| {
                     let mut swing = children.spawn(attack);
+                    if let StrikePattern::Forward { size } = step.pattern {
+                        swing.insert(DaggerSwing {
+                            size,
+                            combo: match state {
+                                Some(State::Attacking(index)) => *index,
+                                _ => 0,
+                            },
+                            revenge: revenge.is_some_and(|r| r.active),
+                        });
+                    }
                     if critical_hit.is_some() {
                         swing.insert(CriticalStrike);
                     }
                     if let Some(radius) = radius {
-                        swing.insert(CircularStrike(radius));
+                        swing
+                            .insert((CircularStrike(radius), bevy::prelude::Visibility::default()));
                     }
                 });
             if step.lunge > 0.0 {
@@ -357,7 +374,6 @@ pub fn attack_phase_system(
                 .remove::<AttackPhase>()
                 .insert(RecoverPhase {
                     timer: Timer::from_seconds(attack_phase.recovery, TimerMode::Once),
-                    sweep: attack_phase.sweep,
                 });
         }
     }

@@ -23,6 +23,7 @@ use bevy::{
     utils::default,
 };
 
+use super::lights::{LightSample, MAX_LIGHTS};
 use super::palette::{PaletteSwatch, PALETTE_SIZE};
 
 const LAYOUT_BIND_GROUP: &str = "pixel_post_process_layout_bind_group";
@@ -39,11 +40,24 @@ pub(crate) struct PixelPostProcessSettings {
     pub highlight_strength: f32,
     pub shadow_strength: f32,
     pub enabled: u32,
+    pub guard_texels: f32,
+    pub entrance_floor: u32,
     pub edge_light: Vec3,
+    pub abyss: u32,
     pub exit_light: Vec4,
     pub ruins: Vec4,
     // Ground position in xyz, with lift plus one in w. Zero w disables the shadow.
     pub player_shadow: Vec4,
+    // Animation clock and discharge intensity.
+    pub electricity: Vec2,
+    pub kiln_heat: f32,
+    pub tide: f32,
+    // Last two footfalls in world XY, age in seconds and active flag.
+    pub ripples: [Vec4; 2],
+    // World-space contact and age in seconds. Zero age disables the strike.
+    pub ground_strike: Vec4,
+    pub(super) light_count: u32,
+    pub(super) lights: [LightSample; MAX_LIGHTS],
     pub(super) palette: [PaletteSwatch; PALETTE_SIZE],
 }
 
@@ -104,6 +118,7 @@ pub(crate) fn pixel_post_process_system(
         &ViewTarget,
         &ViewPrepassTextures,
         &DynamicUniformIndex<PixelPostProcessSettings>,
+        &PixelPostProcessSettings,
         &ViewUniformOffset,
     )>,
     post_process_pipeline: Option<Res<PostProcessPipeline>>,
@@ -116,7 +131,10 @@ pub(crate) fn pixel_post_process_system(
         return;
     };
 
-    let (view_target, prepass, settings_index, view_offset) = view.into_inner();
+    let (view_target, prepass, settings_index, settings, view_offset) = view.into_inner();
+    if settings.enabled == 0 && settings.ruins.w == 0.0 {
+        return;
+    }
 
     let Some(pipeline) = pipeline_cache.get_render_pipeline(post_process_pipeline.pipeline_id)
     else {

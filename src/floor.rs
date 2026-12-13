@@ -9,10 +9,10 @@ use bevy::{
 };
 use leafwing_manifest::manifest::Manifest;
 use turborand::rng::Rng;
-use turborand::TurboRand;
+use turborand::{SeededCore, TurboRand};
 
 use crate::attack::{Attack, AttackPhase, ChargePhase, RecoverPhase};
-use crate::boss::{spawn_slime, Boss};
+use crate::boss::{spawn_slime, Boss, BossKind, HookReady};
 use crate::controller::{Combo, Controlled, DASH_DISTANCE};
 use crate::game_states::ingame::InGameSet;
 use crate::helper::IsometricCameraFollow;
@@ -20,7 +20,7 @@ use crate::helper::IsometricCameraFollow;
 use crate::layers::world_z;
 use crate::manifest::boss::BossManifest;
 use crate::manifest::enemy::EnemyManifest;
-use crate::manifest::floor::{DomainData, DomainManifest};
+use crate::manifest::floor::{DomainData, DomainManifest, EnemyRegion};
 use crate::manifest::player::PlayerManifest;
 use crate::map::generation::{build_3d_map_system, open_level_portal, MapResource};
 use crate::map::map::{generate_map, Map, Room};
@@ -47,6 +47,9 @@ pub struct FloorResource {
     pub domain: Option<DomainData>,
     pub enemies: Vec<Entity>,
     pub boss: Option<Entity>,
+    pub(crate) opening_boss: BossKind,
+    pub(crate) pending_relics: u8,
+    pub(crate) relic_offer: Vec<usize>,
 }
 
 //Floor Generation Events
@@ -57,9 +60,12 @@ pub struct GenerateFloorMessage {
 
 #[derive(Message)]
 pub struct SpawnFloorEntitiesMessage {
+    pub seed: u64,
     pub spawn_rooms: Vec<Vec<Vec2>>,
     pub player_pos: Vec2,
     pub portal_pos: Vec2,
+    pub palette: crate::manifest::floor::EnemyPalette,
+    pub kiln_heat: f32,
 }
 
 //Floor Clearing Events
@@ -72,7 +78,8 @@ pub struct FloorClearedMessage; // All enemies killed
 
 #[derive(Message)]
 pub(crate) struct BossDefeated {
-    pub unlocked_dash: bool,
+    pub kind: BossKind,
+    pub unlocked: bool,
 }
 
 #[derive(Message)]
@@ -139,11 +146,12 @@ impl Plugin for FloorPlugin {
     }
 }
 
-fn keymap_generate(
+pub(crate) fn keymap_generate(
+    players: Query<(), With<Player>>,
     keys: Res<ButtonInput<KeyCode>>,
     mut writer: MessageWriter<TriggerNextFloorMessage>,
 ) {
-    if keys.just_pressed(KeyCode::ControlLeft) {
+    if !players.is_empty() && keys.just_pressed(KeyCode::ControlLeft) {
         writer.write(TriggerNextFloorMessage);
     }
 }
@@ -184,7 +192,7 @@ fn reset_playtest_player(
     });
 }
 
-fn generate_floor(
+pub(crate) fn generate_floor(
     mut requests: MessageReader<TriggerNextFloorMessage>,
     mut writer: MessageWriter<GenerateFloorMessage>,
     mut floor: ResMut<FloorResource>,
@@ -225,7 +233,7 @@ fn generate_floor(
         )
     } else {
         let seed = Rng::new().u64(..);
-        (generate_map(domain, seed), seed)
+        (generate_map(&domain_manifest.floor_plan(domain, next_floor), seed), seed)
     };
     *map = MapResource::new(blueprint);
     let has_next_floor = !playtest.0
@@ -245,6 +253,9 @@ fn generate_floor(
     }
     for entity in pickups.iter().chain(effects.iter()) {
         commands.entity(entity).try_despawn();
+    }
+    if !playtest.0 && matches!(next_floor, 2 | 4 | 7) {
+        floor.pending_relics += 1;
     }
     floor.floor = next_floor;
     floor.domain = Some(domain.clone());
@@ -284,6 +295,7 @@ fn move_player(
             AttackPhase,
             RecoverPhase,
             DashStrike,
+            HookReady,
         )>();
         commands.entity(entity).insert(Combo::default());
         for child in children
@@ -303,6 +315,7 @@ fn move_player(
 fn spawn_boss(
     mut commands: Commands,
     boss_manifest: Res<BossManifest>,
+    assets: Res<AssetServer>,
     mut floor: ResMut<FloorResource>,
     mut portal: ResMut<PortalProgress>,
     mut events: MessageReader<SpawnFloorEntitiesMessage>,
@@ -316,11 +329,18 @@ fn spawn_boss(
         return;
     }
     if let Some(data) = boss_manifest.get_by_name(domain.boss.clone()) {
+        let kind = if floor.floor == 5 {
+            floor.opening_boss
+        } else {
+            BossKind::DemonSlime
+        };
         floor.boss = Some(spawn_slime(
+            &assets,
             &mut commands,
             &mut meshes,
             &mut materials,
             data,
+            kind,
             event.portal_pos + Vec2::Y * 12.0,
         ));
     } else {
@@ -332,14 +352,14 @@ fn spawn_boss(
 pub(crate) fn resolve_boss_defeat(
     mut floor: ResMut<FloorResource>,
     mut portal: ResMut<PortalProgress>,
-    bosses: Query<(&Health, &XP), With<Boss>>,
+    bosses: Query<(&Health, &XP, &BossKind), With<Boss>>,
     mut players: Query<(&Health, &mut PlayerCombat, &mut XP), (With<Player>, Without<Boss>)>,
     bolts: Query<Entity, With<EyeBolt>>,
     mut defeated: MessageWriter<BossDefeated>,
     mut commands: Commands,
 ) {
     let Some(boss) = floor.boss else { return };
-    let Ok((health, reward)) = bosses.get(boss) else {
+    let Ok((health, reward, &kind)) = bosses.get(boss) else {
         return;
     };
     if health.current > 0 {
@@ -352,20 +372,21 @@ pub(crate) fn resolve_boss_defeat(
         return;
     }
 
-    let unlocked_dash = !combat.has_damaging_dash();
-    combat.grant(RunUpgrade::DamagingDash);
+    let unlocked = !combat.has(kind.power());
+    combat.grant(kind.power());
     xp.amount = xp.amount.saturating_add(reward.amount);
     floor.boss = None;
     portal.boss_locked = false;
     for entity in bolts.iter().chain(std::iter::once(boss)) {
         commands.entity(entity).try_despawn();
     }
-    defeated.write(BossDefeated { unlocked_dash });
+    defeated.write(BossDefeated { kind, unlocked });
 }
 
 fn spawn_enemies(
     mut commands: Commands,
     manifest: Res<EnemyManifest>,
+    domains: Res<DomainManifest>,
     mut floor: ResMut<FloorResource>,
     mut events: MessageReader<SpawnFloorEntitiesMessage>,
     assets: Res<AssetServer>,
@@ -380,6 +401,12 @@ fn spawn_enemies(
         return;
     }
 
+    let depth = floor.floor;
+    let Some(mut mix) = domains.spawn_mix(depth) else {
+        warn!("No enemy region configured for floor {depth}");
+        return;
+    };
+    let palette = mix.current.palette;
     if playtest.0 {
         for (name, offset, health) in [
             ("Maw Crawler", Vec2::new(0.0, -30.0), 135),
@@ -389,7 +416,7 @@ fn spawn_enemies(
             if let (Some(kind), Some(data)) =
                 (EnemyKind::from_name(name), manifest.get_by_name(name))
             {
-                let entity = kind.load(&assets, &mut materials).spawn(
+                let entity = kind.load(&assets, &mut materials, palette, false).spawn(
                     &mut commands,
                     data,
                     event.player_pos + offset,
@@ -403,94 +430,163 @@ fn spawn_enemies(
         return;
     }
 
-    let roster = domain
-        .enemies
-        .iter()
-        .filter_map(|(weight, name)| {
-            let kind = EnemyKind::from_name(name)?;
-            let data = manifest.get_by_name(name.as_str())?;
-            (*weight > 0).then(|| (*weight, data, kind.load(&assets, &mut materials)))
-        })
-        .collect::<Vec<_>>();
-    let total_weight = roster.iter().map(|(weight, _, _)| *weight).sum::<u32>();
-    if total_weight == 0 {
+    let load_roster = |region: &EnemyRegion, materials: &mut Assets<ToonMaterial>| {
+        region
+            .enemies
+            .iter()
+            .filter_map(|(weight, name)| {
+                let kind = EnemyKind::from_name(name)?;
+                if *weight == 0 || (matches!(kind, EnemyKind::Gargoyle) && depth < 3) {
+                    return None;
+                }
+                let data = manifest.get_by_name(name.as_str())?;
+                Some((
+                    *weight,
+                    data,
+                    kind.load(&assets, materials, region.palette, false),
+                ))
+            })
+            .collect::<Vec<_>>()
+    };
+    let roster = load_roster(mix.current, &mut materials);
+    if roster.is_empty() {
+        warn!("No valid enemies configured for floor {depth}");
         return;
     }
+    let mut visitors = std::collections::HashMap::new();
 
-    let rand = Rng::new();
-    let count = rand.u32(domain.enemies_count.0..=domain.enemies_count.1);
+    let rand = Rng::with_seed(event.seed);
+    let plan = domains.floor_plan(domain, depth);
     let mut rooms = event.spawn_rooms.clone();
     let sporeling = roster.iter().find(|(_, data, _)| data.name == "Sporeling");
     let after_boss = floor.floor > 1 && floor.floor == domain.floors.0;
+    // Tile collection iterates a hash map. Canonicalize before seeded selection.
     for room in &mut rooms {
-        room.retain(|position| position.distance_squared(event.player_pos) >= 38.0_f32.powi(2));
+        room.sort_unstable_by_key(|pos| (pos.x as i32, pos.y as i32));
     }
     let mut opening_pack = Vec::new();
     if let Some(entrance) = rooms.first_mut() {
         if after_boss && sporeling.is_some() {
-            let from = event.player_pos;
-            for direction in 0..8 {
-                let heading = Vec2::from_angle(direction as f32 * std::f32::consts::FRAC_PI_4);
-                let pack: Vec<_> = entrance
-                    .iter()
-                    .copied()
-                    .filter(|&position| {
-                        let offset = position - from;
-                        offset.dot(heading) > 0.0
-                            && offset.perp_dot(heading).abs() <= 2.0
-                            && offset.length_squared() <= DASH_DISTANCE.powi(2)
-                            && map.clip_player_move(from, position) == position
-                    })
-                    .take(2)
-                    .collect();
-                if pack.len() > opening_pack.len() {
-                    opening_pack = pack;
-                }
-                if opening_pack.len() == 2 {
-                    break;
-                }
-            }
+            opening_pack = dash_pack(entrance, event.player_pos, &map);
         }
         // Keep the spawn area quiet. The post-boss pack takes the entrance slots.
+        entrance.retain(|pos| pos.distance_squared(event.player_pos) >= 38.0_f32.powi(2));
         entrance.sort_unstable_by(|a, b| {
             b.distance_squared(event.player_pos)
                 .total_cmp(&a.distance_squared(event.player_pos))
         });
         entrance.truncate(usize::from(opening_pack.is_empty()));
     }
-    for room in &mut rooms {
+    for room in rooms.iter_mut().skip(1) {
         rand.shuffle(room);
+        room.truncate(room_budget(room.len(), plan.enemies_per_room, &rand));
     }
-    let priority_count = opening_pack.len().min(count as usize);
-    let remaining = spread_spawns(rooms, count as usize - priority_count);
-    for (index, position) in opening_pack
-        .into_iter()
-        .take(priority_count)
-        .chain(remaining)
-        .enumerate()
-    {
-        // Seed the opening pack after the boss with easy targets for the new dash.
-        let entry = if index < priority_count {
-            sporeling
+    let count = rooms.iter().map(Vec::len).sum();
+    let mut remaining = spread_spawns(rooms, count);
+    // Replace a distant regular spawn. Never take a slot from the dash tutorial.
+    let elite = domain
+        .elites
+        .iter()
+        .find(|(depth, _)| *depth == floor.floor)
+        .map(|(_, name)| name.as_str());
+    let mut elite_spawn = None;
+    if let Some(name) = elite {
+        if let (Some(kind), Some(data)) = (EnemyKind::from_name(name), manifest.get_by_name(name)) {
+            if let Some((index, _)) = remaining.iter().enumerate().max_by(|(_, a), (_, b)| {
+                a.distance_squared(event.player_pos)
+                    .total_cmp(&b.distance_squared(event.player_pos))
+            }) {
+                elite_spawn = Some((
+                    remaining.swap_remove(index),
+                    data,
+                    kind.load(&assets, &mut materials, palette, true),
+                ));
+            }
         } else {
-            roster.get(index - priority_count)
-        };
-        let entry = entry.or_else(|| {
-            let mut pick = rand.u32(0..total_weight);
-            roster.iter().find(|(weight, _, _)| {
-                if pick < *weight {
-                    true
-                } else {
-                    pick -= *weight;
-                    false
-                }
-            })
-        });
-        if let Some((_, data, model)) = entry {
-            let entity = model.spawn(&mut commands, data, position, event.player_pos);
-            floor.enemies.push(entity);
+            warn!("Unknown elite enemy {name}");
         }
     }
+    // The guaranteed dash tutorial and scheduled elite always use the local look.
+    if let Some((_, data, model)) = sporeling {
+        for position in opening_pack {
+            floor
+                .enemies
+                .push(model.spawn(&mut commands, data, position, event.player_pos));
+        }
+    }
+
+    let mut guaranteed_locals = roster.iter();
+    for position in remaining {
+        let region = mix.pick(rand.u8(0..100));
+        let visitor = if region.start != mix.current.start {
+            // Load each visiting roster only on the first successful roll.
+            let pool = visitors
+                .entry(region.start)
+                .or_insert_with(|| load_roster(region, &mut materials));
+            weighted_enemy(pool, &rand)
+        } else {
+            None
+        };
+        let entry = visitor
+            .or_else(|| guaranteed_locals.next())
+            .or_else(|| weighted_enemy(&roster, &rand));
+        if let Some((_, data, model)) = entry {
+            floor
+                .enemies
+                .push(model.spawn(&mut commands, data, position, event.player_pos));
+        }
+    }
+    if let Some((position, data, model)) = elite_spawn {
+        let entity = model.spawn(&mut commands, data, position, event.player_pos);
+        floor.enemies.push(entity);
+    }
+}
+
+fn weighted_enemy<'a, T, U>(pool: &'a [(u32, T, U)], rand: &Rng) -> Option<&'a (u32, T, U)> {
+    let total = pool.iter().map(|entry| entry.0).sum::<u32>();
+    if total == 0 {
+        return None;
+    }
+    let mut roll = rand.u32(0..total);
+    pool.iter().find(|(weight, _, _)| {
+        if roll < *weight {
+            return true;
+        }
+        roll -= *weight;
+        false
+    })
+}
+
+fn dash_pack(entrance: &[Vec2], from: Vec2, map: &MapResource) -> Vec<Vec2> {
+    let mut opening_pack = Vec::new();
+    for direction in 0..8 {
+        let heading = Vec2::from_angle(direction as f32 * std::f32::consts::FRAC_PI_4);
+        let pack: Vec<_> = entrance
+            .iter()
+            .copied()
+            .filter(|&position| {
+                let offset = position - from;
+                offset.dot(heading) >= 19.0
+                    && offset.perp_dot(heading).abs() <= 2.0
+                    && offset.length_squared() <= DASH_DISTANCE.powi(2)
+                    && map.clip_player_move(from, position) == position
+            })
+            .take(2)
+            .collect();
+        if pack.len() > opening_pack.len() {
+            opening_pack = pack;
+        }
+        if opening_pack.len() == 2 {
+            break;
+        }
+    }
+    opening_pack
+}
+
+fn room_budget(slots: usize, target: f32, rng: &Rng) -> usize {
+    let count = target.floor() as usize + usize::from(rng.f32() < target.fract());
+    // Leave at least two free spawn positions per enemy in small rooms.
+    count.min(slots / 3)
 }
 
 fn spread_spawns(mut rooms: Vec<Vec<Vec2>>, count: usize) -> Vec<Vec2> {
@@ -534,12 +630,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn defeating_boss_grants_dash_and_opens_exit_once() {
+    fn defeating_boss_grants_power_and_opens_exit_once() {
+        for kind in [BossKind::DemonSlime, BossKind::BellKeeper] {
+            check_boss_reward(kind);
+        }
+    }
+
+    fn check_boss_reward(kind: BossKind) {
         use bevy::prelude::*;
         let mut app = App::new();
         let boss = app
             .world_mut()
-            .spawn((Boss, Health::new(1), XP::new(1500)))
+            .spawn((Boss, kind, Health::new(1), XP::new(1500)))
             .id();
         let player = app
             .world_mut()
@@ -567,7 +669,7 @@ mod tests {
             .world()
             .get::<PlayerCombat>(player)
             .unwrap()
-            .has_damaging_dash());
+            .has(kind.power()));
 
         app.world_mut().get_mut::<Health>(boss).unwrap().current = 0;
         app.update();
@@ -578,11 +680,40 @@ mod tests {
             .world()
             .get::<PlayerCombat>(player)
             .unwrap()
-            .has_damaging_dash());
+            .has(kind.power()));
+        assert_eq!(
+            app.world()
+                .get::<PlayerCombat>(player)
+                .unwrap()
+                .has_damaging_dash(),
+            kind == BossKind::DemonSlime
+        );
         assert_eq!(app.world().get::<XP>(player).unwrap().amount, 1500);
         assert!(app.world().get::<Boss>(boss).is_none());
         let messages = app.world().resource::<Messages<BossDefeated>>();
         assert_eq!(messages.get_cursor().read(messages).count(), 1);
+    }
+
+    #[test]
+    fn combat_rooms_respect_capacity_and_the_dash_pack_has_a_clear_lane() {
+        let rng = Rng::with_seed(1);
+        assert_eq!(room_budget(10, 7.0, &rng), 3);
+        assert_eq!(room_budget(70, 7.0, &rng), 7);
+        let manifest = crate::manifest::floor::shipped_manifest();
+        let domain = manifest.domains.values().find(|d| d.floors.0 == 6).unwrap();
+        let plan = manifest.floor_plan(domain, 6);
+        for seed in 0..128 {
+            let map = MapResource::new(generate_map(&plan, seed));
+            let entrance = &map.blueprint.rooms[0];
+            let from = entrance.pos.as_vec2() * crate::map::generation::TILE_SIZE;
+            let positions: Vec<_> = map.tiles.values()
+                .filter(|t| t.firt_room && t.spawnable)
+                .map(|t| map.tile_to_world_2d(t))
+                .collect();
+            let pack = dash_pack(&positions, from, &map);
+            assert_eq!(pack.len(), 2, "seed {seed}");
+            assert_eq!((pack[0] - from).perp_dot(pack[1] - from), 0.0);
+        }
     }
 
     #[test]

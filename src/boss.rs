@@ -1,20 +1,32 @@
-use bevy::{light::NotShadowCaster, mesh::primitives::AnnulusMeshBuilder, prelude::*};
+use bevy::{
+    gltf::GltfAssetLabel,
+    light::NotShadowCaster,
+    mesh::{
+        morph::{MeshMorphWeights, MorphWeights},
+        primitives::AnnulusMeshBuilder,
+    },
+    prelude::*,
+};
 use bevy_rapier2d::prelude::{
     ActiveCollisionTypes, ActiveEvents, Collider, CollisionGroups, RigidBody,
 };
 
 use crate::{
-    attack::Damageable,
+    animation::PoseStyle,
+    attack::{ChargePhase, Damageable},
     collision::BodyLayers,
-    enemy::{BodyContact, ContactRecovery, EyeBolt, HitFlash},
+    enemy::{BodyContact, ContactRecovery, EnemyPrimitive, EyeBolt, HitFlash},
     layers::world_z,
     manifest::boss::BossData,
     map::generation::MapResource,
+    movement::easing::{clip_player_ease, EaseTo},
+    player::combat::RunUpgrade,
     player::{Player, PlayerHit},
     rendering::{actor_material, toon_material, ActorOutline, ToonMaterial, ToonRamp},
     stats::{Damage, Health, XP},
 };
 
+pub(crate) const NOTICE_DISTANCE: f32 = 85.0;
 const SLAM_RADIUS: f32 = 15.0;
 const SLAM_WINDUP: f32 = 0.85;
 const SPREAD_WINDUP: f32 = 0.65;
@@ -23,10 +35,81 @@ const RECOVERY: f32 = 0.9;
 #[derive(Component)]
 pub(crate) struct Boss;
 
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum BossKind {
+    #[default]
+    DemonSlime,
+    BellKeeper,
+}
+
+impl BossKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::DemonSlime => "Demon Slime",
+            Self::BellKeeper => "Bell Keeper",
+        }
+    }
+
+    pub fn power(self) -> RunUpgrade {
+        match self {
+            Self::DemonSlime => RunUpgrade::DamagingDash,
+            Self::BellKeeper => RunUpgrade::ChainHook,
+        }
+    }
+}
+
+#[derive(Component)]
+pub(crate) struct HookReady;
+
+fn pull(map: &MapResource, target: &mut Transform, anchor: Vec2) {
+    let from = target.translation.xy();
+    let offset = from - anchor;
+    if offset.length() > 13.0 {
+        let end = anchor + offset.normalize() * 13.0;
+        target.translation = clip_player_ease(map, from, end, false).extend(target.translation.z);
+    }
+}
+
+// Spend the hook on the first swing after a dash, including a miss.
+pub(crate) fn chain_hook(
+    mut players: Query<
+        (Entity, &mut Transform, &ChargePhase),
+        (With<Player>, With<HookReady>, Added<ChargePhase>),
+    >,
+    mut targets: Query<(&mut Transform, &Health, Has<Boss>), (With<Damageable>, Without<Player>)>,
+    map: Res<MapResource>,
+    mut commands: Commands,
+) {
+    let Ok((entity, mut player, charge)) = players.single_mut() else {
+        return;
+    };
+    commands.entity(entity).remove::<HookReady>();
+    let origin = player.translation.xy();
+    let nearest = targets
+        .iter_mut()
+        .filter(|(pose, hp, _)| {
+            let delta = pose.translation.xy() - origin;
+            hp.current > 0
+                && delta.length() > 13.0
+                && delta.length() <= 75.0
+                && delta.normalize().dot(charge.forward) >= 0.9
+                && map.clip_player_move(origin, pose.translation.xy()) == pose.translation.xy()
+        })
+        .min_by_key(|(pose, _, _)| (pose.translation.xy().distance_squared(origin) * 100.0) as u32);
+    if let Some((mut target, _, boss)) = nearest {
+        if boss {
+            pull(&map, &mut player, target.translation.xy());
+        } else {
+            pull(&map, &mut target, origin);
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Move {
     Slam { origin: Vec2, target: Vec2 },
     Spread { direction: Vec2 },
+    Hook { target: Vec2 },
 }
 
 #[derive(Component)]
@@ -67,17 +150,19 @@ struct BossBundle {
 }
 
 pub(crate) fn spawn_slime(
+    assets: &AssetServer,
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<ToonMaterial>,
     data: &BossData,
+    kind: BossKind,
     position: Vec2,
 ) -> Entity {
     let radius = data.hitbox.min_element() / 2.0;
     let boss = commands
         .spawn(BossBundle {
             boss: Boss,
-            name: Name::new(data.name.clone()),
+            name: Name::new(kind.name()),
             attack: SlimeAttack {
                 phase: Phase::Ready,
                 next_slam: true,
@@ -97,30 +182,35 @@ pub(crate) fn spawn_slime(
         })
         .id();
 
-    let globe = meshes.add(Sphere::new(1.0).mesh().uv(24, 12));
-    let body_material = materials.add(actor_material(ToonRamp::Violet, ActorOutline::Enemy));
-    let eye_material = materials.add(actor_material(ToonRamp::CrimsonEdge, ActorOutline::Enemy));
-    commands
+    commands.entity(boss).insert(kind);
+    let body = commands
         .spawn((
             ChildOf(boss),
             SlimeBody(boss),
-            Transform::default(),
+            Transform::from_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)),
+            MorphWeights::new(vec![0.0; 3], None).unwrap(),
             Visibility::default(),
         ))
-        .with_children(|body| {
-            body.spawn((
-                Mesh3d(globe.clone()),
-                MeshMaterial3d(body_material),
-                Transform::from_xyz(0.0, 0.0, 6.5).with_scale(Vec3::new(radius, radius, 8.5)),
-            ));
-            for x in [-4.6, 4.6] {
-                body.spawn((
-                    Mesh3d(globe.clone()),
-                    MeshMaterial3d(eye_material.clone()),
-                    Transform::from_xyz(x, -10.0, 8.0).with_scale(Vec3::new(2.0, 1.8, 2.4)),
-                ));
-            }
-        });
+        .id();
+    use ToonRamp::{Charcoal, Crimson, Ivory, Rust, Violet};
+    let skin = if kind == BossKind::BellKeeper {
+        ToonRamp::Ice
+    } else {
+        Violet
+    };
+    for (primitive, ramp) in [skin, Charcoal, Crimson, Ivory, Rust]
+        .into_iter()
+        .enumerate()
+    {
+        let label = GltfAssetLabel::Primitive { mesh: 0, primitive };
+        commands.spawn((
+            ChildOf(body),
+            EnemyPrimitive(boss),
+            Mesh3d(assets.load(label.from_asset("models/enemies/demon_slime.glb"))),
+            MeshMorphWeights::Reference(body),
+            MeshMaterial3d(materials.add(actor_material(ramp, ActorOutline::Enemy))),
+        ));
+    }
     let warning_mesh = meshes.add(AnnulusMeshBuilder::new(SLAM_RADIUS - 1.5, SLAM_RADIUS, 48));
     let warning_material = materials.add(toon_material(ToonRamp::CrimsonEdge));
     commands.spawn((
@@ -137,11 +227,22 @@ pub(crate) fn spawn_slime(
 
 pub(crate) fn update_slime(
     mut players: Query<
-        (&Transform, &mut Health, &mut ContactRecovery),
+        (
+            &mut Transform,
+            &mut Health,
+            &mut ContactRecovery,
+            Has<EaseTo>,
+        ),
         (With<Player>, Without<Boss>),
     >,
     mut bosses: Query<
-        (&mut Transform, &Health, &Damage, &mut SlimeAttack),
+        (
+            &mut Transform,
+            &Health,
+            &Damage,
+            &mut SlimeAttack,
+            Option<&BossKind>,
+        ),
         (With<Boss>, Without<Player>),
     >,
     map: Res<MapResource>,
@@ -149,10 +250,11 @@ pub(crate) fn update_slime(
     mut hits: MessageWriter<PlayerHit>,
     mut commands: Commands,
 ) {
-    let Ok((player, mut player_health, mut contact_recovery)) = players.single_mut() else {
+    let Ok((mut player, mut player_health, mut contact_recovery, moving)) = players.single_mut()
+    else {
         return;
     };
-    for (mut transform, health, damage, mut slime) in &mut bosses {
+    for (mut transform, health, damage, mut slime, kind) in &mut bosses {
         if health.current == 0 || player_health.current == 0 {
             continue;
         }
@@ -160,7 +262,7 @@ pub(crate) fn update_slime(
         let player_position = player.translation.truncate();
         match &mut slime.phase {
             Phase::Ready => {
-                if position.distance_squared(player_position) > 85.0_f32.powi(2) {
+                if position.distance_squared(player_position) > NOTICE_DISTANCE.powi(2) {
                     continue;
                 }
                 let direction = (player_position - position)
@@ -185,7 +287,16 @@ pub(crate) fn update_slime(
                         SLAM_WINDUP,
                     )
                 } else {
-                    (Move::Spread { direction }, SPREAD_WINDUP)
+                    if kind == Some(&BossKind::BellKeeper) {
+                        (
+                            Move::Hook {
+                                target: player_position,
+                            },
+                            SLAM_WINDUP,
+                        )
+                    } else {
+                        (Move::Spread { direction }, SPREAD_WINDUP)
+                    }
                 };
                 slime.phase = Phase::Windup {
                     attack,
@@ -208,6 +319,19 @@ pub(crate) fn update_slime(
                             && map.clip_player_move(target, player_position) == player_position
                         {
                             let lost = player_health.damage(damage);
+                            if lost > 0 {
+                                hits.write(PlayerHit(lost));
+                                contact_recovery.start();
+                            }
+                        }
+                    }
+                    Move::Hook { target } => {
+                        if !moving
+                            && player_position.distance(target) <= SLAM_RADIUS
+                            && map.clip_player_move(position, player_position) == player_position
+                        {
+                            pull(&map, &mut player, position);
+                            let lost = player_health.damage(&Damage::new(damage.amount / 2));
                             if lost > 0 {
                                 hits.write(PlayerHit(lost));
                                 contact_recovery.start();
@@ -243,6 +367,39 @@ fn slime_jump_progress(timer: &Timer) -> f32 {
 }
 
 impl SlimeAttack {
+    // Blender's Compress, Leap and Inhale keys keep the bell rigid.
+    fn pose(&self, style: PoseStyle) -> ([f32; 3], f32) {
+        match &self.phase {
+            Phase::Windup {
+                attack: Move::Slam { .. },
+                timer,
+            } => {
+                let jump = slime_jump_progress(timer);
+                let lift = (jump * std::f32::consts::PI).sin().max(0.0);
+                let t = style.fraction(timer);
+                let crouch = (t * 2.0).min(1.0);
+                let stretch = ((t * 2.0 - 1.0).max(0.0) * std::f32::consts::PI).sin().max(0.0);
+                ([crouch * (1.0 - stretch), stretch, 0.0], lift * 12.0)
+            }
+            Phase::Windup {
+                attack: Move::Spread { .. } | Move::Hook { .. },
+                timer,
+            } => ([0.0, 0.0, style.fraction(timer)], 0.0),
+            Phase::Recover(timer) => {
+                let recoil = (1.0 - style.fraction(timer) * 2.0).max(0.0);
+                (
+                    [if self.next_slam { 0.4 } else { 1.0 } * recoil, 0.0, 0.0],
+                    0.0,
+                )
+            }
+            Phase::Ready => ([0.0; 3], 0.0),
+        }
+    }
+
+    pub(crate) fn is_winding_up(&self) -> bool {
+        matches!(self.phase, Phase::Windup { .. })
+    }
+
     pub(crate) fn is_slamming(&self) -> bool {
         matches!(
             self.phase,
@@ -255,50 +412,32 @@ impl SlimeAttack {
 }
 
 pub(crate) fn update_slime_visuals(
+    style: Res<PoseStyle>,
     bosses: Query<(&SlimeAttack, &Transform, Has<HitFlash>), With<Boss>>,
-    mut bodies: Query<(&SlimeBody, &mut Transform), (Without<Boss>, Without<SlamWarning>)>,
+    mut bodies: Query<
+        (&SlimeBody, &mut Transform, &mut MorphWeights),
+        (Without<Boss>, Without<SlamWarning>),
+    >,
     mut warnings: Query<
         (&SlamWarning, &mut Transform, &mut Visibility),
         (Without<Boss>, Without<SlimeBody>),
     >,
 ) {
-    for (body, mut pose) in &mut bodies {
+    for (body, mut pose, mut morphs) in &mut bodies {
         let Ok((slime, _, flashed)) = bosses.get(body.0) else {
             continue;
         };
-        let height = match &slime.phase {
-            Phase::Windup {
-                attack: Move::Slam { .. },
-                timer,
-            } => {
-                1.0 - (timer.fraction() / 0.5).clamp(0.0, 1.0) * 0.45
-                    + slime_jump_progress(timer) * 0.35
-            }
-            Phase::Windup {
-                attack: Move::Spread { .. },
-                timer,
-            } => 1.0 + timer.fraction() * 0.45,
-            Phase::Recover(timer) => 0.76 + timer.fraction() * 0.24,
-            Phase::Ready => 1.0,
-        };
-        let width = if flashed { 1.10 } else { 1.0 };
-        pose.scale = Vec3::new(width, width, height);
-        pose.translation.z = if let Phase::Windup {
-            attack: Move::Slam { .. },
-            timer,
-        } = &slime.phase
-        {
-            (slime_jump_progress(timer) * std::f32::consts::PI).sin() * 12.0
-        } else {
-            0.0
-        };
+        let (weights, lift) = slime.pose(*style);
+        morphs.weights_mut().copy_from_slice(&weights);
+        pose.scale = Vec3::splat(if flashed { 1.10 } else { 1.0 });
+        pose.translation.z = lift;
     }
     for (warning, mut pose, mut visible) in &mut warnings {
         let Ok((slime, boss, _)) = bosses.get(warning.0) else {
             continue;
         };
         if let Phase::Windup {
-            attack: Move::Slam { target, .. },
+            attack: Move::Slam { target, .. } | Move::Hook { target },
             ..
         } = &slime.phase
         {
@@ -317,6 +456,40 @@ mod tests {
 
     use super::*;
     use crate::map::map::{Map, Room};
+
+    #[test]
+    fn hook_pulls_only_the_nearest_target_in_front_and_is_consumed() {
+        let mut app = App::new();
+        app.insert_resource(MapResource::new(Map {
+            rooms: vec![Room::new(IVec2::ZERO, 5)],
+            bridges: vec![],
+        }))
+        .add_systems(Update, chain_hook);
+        let player = app
+            .world_mut()
+            .spawn((
+                Player,
+                Transform::default(),
+                HookReady,
+                ChargePhase {
+                    forward: Vec2::NEG_Y,
+                    timer: Timer::from_seconds(0.1, TimerMode::Once),
+                    step: crate::player::combat::ComboStep::OPENING,
+                },
+            ))
+            .id();
+        let targets = [-35., 20., -25.].map(|y| {
+            app.world_mut()
+                .spawn((Damageable, Health::new(10), Transform::from_xyz(0., y, 0.)))
+                .id()
+        });
+        app.update();
+        assert!(app.world().get::<HookReady>(player).is_none());
+        assert_eq!(
+            targets.map(|id| app.world().get::<Transform>(id).unwrap().translation.y),
+            [-35., 20., -13.]
+        );
+    }
 
     #[test]
     fn boss_slam_commits_to_its_target_then_fires_a_spread() {

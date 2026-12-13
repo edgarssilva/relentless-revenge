@@ -3,11 +3,12 @@ use bevy::{light::NotShadowCaster, prelude::*};
 use crate::{
     attack::{Damageable, Lifetime},
     enemy::{closest_point_on_segment, BodyContact, HitFlash},
+    helper::Shake,
     layers::world_z,
     map::generation::MapResource,
     movement::easing::EaseTo,
     rendering::{toon_material, ToonMaterial, ToonRamp},
-    stats::{Damage, Health, Revenge},
+    stats::{Damage, Health, Level, Revenge},
 };
 
 use super::Player;
@@ -43,6 +44,7 @@ pub(crate) fn update_dash_strike(
             &Transform,
             &mut DashStrike,
             Option<&mut Revenge>,
+            Option<&Level>,
             Has<EaseTo>,
         ),
         With<Player>,
@@ -51,13 +53,14 @@ pub(crate) fn update_dash_strike(
         (Entity, &Transform, &mut Health, &BodyContact),
         (With<Damageable>, Without<Player>),
     >,
+    mut camera_shake: Query<&mut Shake>,
     map: Res<MapResource>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
     mut trail: Local<Option<(Handle<Mesh>, Handle<ToonMaterial>)>>,
     mut commands: Commands,
 ) {
-    for (player, transform, mut dash, mut revenge, moving) in &mut players {
+    for (player, transform, mut dash, mut revenge, level, moving) in &mut players {
         let end = transform.translation.truncate();
         if dash.previous != end {
             for (entity, target, mut health, contact) in &mut targets {
@@ -73,6 +76,9 @@ pub(crate) fn update_dash_strike(
                 }
                 let lost = health.damage(&dash.damage);
                 dash.hit.push(entity);
+                if let Ok(mut shake) = camera_shake.single_mut() {
+                    shake.add_damage(lost, level.map_or(1, |level| level.level));
+                }
                 if let Some(revenge) = revenge.as_deref_mut() {
                     revenge.record_damage(lost);
                 }
@@ -123,6 +129,7 @@ mod tests {
             .init_resource::<Assets<ToonMaterial>>()
             .init_resource::<MapResource>()
             .add_systems(Update, update_dash_strike);
+        let camera = app.world_mut().spawn(Shake::default()).id();
         let player = app
             .world_mut()
             .spawn((
@@ -166,5 +173,11 @@ mod tests {
             [80, 80, 100]
         );
         assert!(app.world().get::<DashStrike>(player).is_none());
+        let mut expected = Shake::default();
+        expected.add_damage(40, 1);
+        assert_eq!(
+            app.world().get::<Shake>(camera).unwrap().offset(),
+            expected.offset()
+        );
     }
 }

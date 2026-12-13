@@ -17,7 +17,6 @@ turborand = "0.10.1"
 dirs = "7.0"
 serde = "1.0"
 bevy-persistent = { version = "0.12", features = ["all"] }
-noisy_bevy = "0.15"
 bevy_spritesheet_animation = "8.0.1"
 bevy-inspector-egui = "0.38"
 
@@ -29,3 +28,6 @@ opt-level = 1
 # Enable high optimizations for dependencies (incl. Bevy), but not for our code:
 [profile.dev.package."*"]
 opt-level = 3
+
+[dev-dependencies]
+serde_yaml = "0.9"

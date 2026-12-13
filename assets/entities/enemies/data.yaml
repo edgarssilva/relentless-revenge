@@ -106,3 +106,26 @@ enemies:
       - name: "idle"
         frames: [0, 1, 2, 3, 4, 5, 6]
         duration: 100
+
+  - name: "Belfry Gargoyle"
+    xp: 85
+    money: 14
+    damage: 12
+    contact_damage: 3
+    health: 95
+    speed: 0
+    cooldown: 2200
+    texture:
+      path: "shadow.png"
+      tile_size: [1, 1]
+      rows: 1
+      columns: 1
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack:
+      type: "Melee"
+      size: [18, 18]
+      duration: 0.85
+      knockback: 0.0
+    animations: []

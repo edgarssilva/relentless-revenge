@@ -11,6 +11,7 @@ use crate::{
 
 #[allow(dead_code)]
 pub enum EaseFunction {
+    Dash,
     EaseInSine,
     EaseOutSine,
     EaseInOutSine,
@@ -101,7 +102,11 @@ pub fn ease_to_position(
             .unwrap()
             .lerp(ease.position, ease_function(percentage, &ease.function));
 
-        let reached = percentage >= 1.0 || start.distance(ease.position) < 0.015;
+        // The dash's last few frames settle in place. Keep its animation clock
+        // running even when the remaining travel falls below the snap threshold.
+        let reached = percentage >= 1.0
+            || (!matches!(ease.function, EaseFunction::Dash)
+                && start.distance(ease.position) < 0.015);
         let target = if reached { ease.position } else { start };
         let end = if is_player && !ease.crosses_gaps {
             clip_player_ease(&map, transform.translation.xy(), target, false)
@@ -115,7 +120,7 @@ pub fn ease_to_position(
     }
 }
 
-fn clip_player_ease(map: &MapResource, from: Vec2, to: Vec2, crosses_gaps: bool) -> Vec2 {
+pub(crate) fn clip_player_ease(map: &MapResource, from: Vec2, to: Vec2, crosses_gaps: bool) -> Vec2 {
     let end = map.clip_player_move(from, to);
     let steps = (from.distance(end) / (TILE_SIZE / 4.0)).ceil() as u32;
     let mut last_walkable = from;
@@ -132,6 +137,12 @@ fn clip_player_ease(map: &MapResource, from: Vec2, to: Vec2, crosses_gaps: bool)
 
 fn ease_function(x: f32, function: &EaseFunction) -> f32 {
     match function {
+        // Match Dash in build_rogue.py. Plant through frame 20, travel
+        // in sixteen frames, then hold the follow-through at the destination.
+        EaseFunction::Dash => {
+            let t = ((x * 60.0 - 20.0) / 16.0).clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        }
         EaseFunction::EaseInSine => ease_in_sine(x),
         EaseFunction::EaseOutSine => ease_out_sine(x),
         EaseFunction::EaseInOutSine => ease_in_out_sine(x),
@@ -368,6 +379,19 @@ mod tests {
     use crate::map::map::{Map, Room};
 
     #[test]
+    fn dash_loads_bursts_and_brakes_without_reversing() {
+        let travel = |t| ease_function(t, &EaseFunction::Dash);
+        assert_eq!(travel(0.0), 0.0);
+        assert_eq!(travel(1.0), 1.0);
+        assert_eq!(travel(20.0 / 60.0), 0.0);
+        assert!((travel(28.0 / 60.0) - 0.5).abs() < 1e-5);
+        assert_eq!(travel(36.0 / 60.0), 1.0);
+        for frame in 1..=60 {
+            assert!(travel(frame as f32 / 60.0) >= travel((frame - 1) as f32 / 60.0));
+        }
+    }
+
+    #[test]
     fn clipped_dash_keeps_the_same_speed_over_a_shorter_distance() {
         use std::time::Duration;
 
@@ -388,7 +412,7 @@ mod tests {
             .spawn((
                 Player,
                 Transform::from_xyz(-20.0, 0.0, 0.0),
-                EaseTo::new(Vec2::new(50.0, 0.0), EaseFunction::EaseOutQuad, 0.48).across_gaps(),
+                EaseTo::new(Vec2::new(50.0, 0.0), EaseFunction::Dash, 0.48).across_gaps(),
             ))
             .id();
         app.update();
@@ -396,6 +420,18 @@ mod tests {
         let dash = app.world().get::<EaseTo>(player).unwrap();
         assert_eq!(dash.position, Vec2::new(22.5, 0.0));
         assert!((dash.duration - 0.48 * 42.5 / 70.0).abs() < 0.0001);
+
+        let remaining = dash.duration - dash.elapsed;
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(Duration::from_secs_f32(remaining - 0.005));
+        app.update();
+        assert!(app.world().get::<EaseTo>(player).is_some());
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(Duration::from_millis(6));
+        app.update();
+        assert!(app.world().get::<EaseTo>(player).is_none());
     }
 
     #[test]

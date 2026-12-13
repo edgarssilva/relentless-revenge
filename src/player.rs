@@ -44,8 +44,10 @@ pub fn spawn_player(
     mut commands: Commands,
     assets: Res<AssetServer>,
     manifest: Res<PlayerManifest>,
+    save: Res<crate::progression::Save>,
 ) {
-    spawn_player_entity(&mut commands, &assets, &manifest);
+    let player = spawn_player_entity(&mut commands, &assets, &manifest);
+    save.apply(&mut commands, player, &manifest);
 }
 
 pub(crate) fn spawn_player_entity(

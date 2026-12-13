@@ -1,6 +1,7 @@
 use bevy::{light::NotShadowCaster, prelude::*};
 
 use crate::{
+    animation::PoseStyle,
     layers::world_z,
     manifest::AttackData,
     map::generation::MapResource,
@@ -29,6 +30,10 @@ pub(super) struct EyeAttack {
 }
 
 impl EyeAttack {
+    pub(super) fn charge(&self, style: PoseStyle) -> f32 {
+        self.aim.as_ref().map_or(0.0, |(timer, _)| style.fraction(timer))
+    }
+
     pub(super) fn is_aiming(&self) -> bool {
         self.aim.is_some()
     }
@@ -47,9 +52,6 @@ impl EyeAttack {
         }
     }
 }
-
-#[derive(Component)]
-pub(super) struct EyePose(pub Entity);
 
 #[derive(Component)]
 pub(crate) struct EyeBolt {
@@ -91,6 +93,7 @@ pub(super) fn aim_and_shoot(
             &mut EyeAttack,
             Has<EaseTo>,
             Has<super::Knockup>,
+            Has<super::Elite>,
         ),
         Without<Player>,
     >,
@@ -106,8 +109,17 @@ pub(super) fn aim_and_shoot(
     }
     let target = player.translation.xy();
 
-    for (mut transform, health, speed, damage, mut cooldown, mut attack, knocked_back, airborne) in
-        &mut eyes
+    for (
+        mut transform,
+        health,
+        speed,
+        damage,
+        mut cooldown,
+        mut attack,
+        knocked_back,
+        airborne,
+        elite,
+    ) in &mut eyes
     {
         if health.current == 0 || knocked_back || airborne {
             if attack.aim.take().is_some() {
@@ -119,14 +131,17 @@ pub(super) fn aim_and_shoot(
         if let Some((timer, direction)) = &mut attack.aim {
             if timer.tick(time.delta()).is_finished() {
                 let direction = *direction;
-                EyeBolt::spawn(
-                    &mut commands,
-                    from,
-                    direction,
-                    attack.speed,
-                    attack.duration,
-                    *damage,
-                );
+                let angles: &[f32] = if elite { &[-0.32, 0.0, 0.32] } else { &[0.0] };
+                for &angle in angles {
+                    EyeBolt::spawn(
+                        &mut commands,
+                        from,
+                        Vec2::from_angle(angle).rotate(direction),
+                        attack.speed,
+                        attack.duration,
+                        *damage,
+                    );
+                }
                 attack.aim = None;
                 cooldown.reset();
             }
@@ -200,23 +215,6 @@ pub(super) fn update_bolts(
     }
 }
 
-pub(super) fn update_eye_pose(
-    time: Res<Time>,
-    eyes: Query<&EyeAttack>,
-    mut models: Query<(&EyePose, &mut Transform)>,
-) {
-    for (pose, mut transform) in &mut models {
-        let Ok(eye) = eyes.get(pose.0) else {
-            continue;
-        };
-        let bob = (time.elapsed_secs() * 4.0).sin() * 0.7;
-        let charge = eye.aim.as_ref().map_or(0.0, |(timer, _)| timer.fraction());
-        transform.translation.y = bob + 1.8 * charge;
-        transform.translation.z = -2.5 * charge;
-        transform.scale = Vec3::new(1.0 + 0.3 * charge, 1.0 - 0.3 * charge, 1.0);
-    }
-}
-
 pub(super) fn attach_bolt_visuals(
     bolts: Query<Entity, Added<EyeBolt>>,
     mut kit: Local<Option<(Handle<Mesh>, Handle<ToonMaterial>)>>,
@@ -232,6 +230,11 @@ pub(super) fn attach_bolt_visuals(
             )
         });
         commands.entity(entity).insert((
+            crate::rendering::lights::PixelLight {
+                color: Vec3::new(1.0, 0.045, 0.08),
+                radius: 12.0,
+                intensity: 1.0,
+            },
             Mesh3d(mesh.clone()),
             MeshMaterial3d(material.clone()),
             NotShadowCaster,
@@ -258,6 +261,38 @@ mod tests {
             .add_message::<PlayerHit>()
             .add_systems(Update, (aim_and_shoot, update_bolts).chain());
         app
+    }
+
+    #[test]
+    fn elite_spread_keeps_the_aimed_shot_between_two_flanking_bolts() {
+        let mut app = test_app();
+        app.world_mut().spawn((
+            Player,
+            Transform::from_xyz(0.0, 30.0, 0.0),
+            Health::new(100),
+        ));
+        app.world_mut().spawn((
+            crate::enemy::Elite,
+            EyeAttack {
+                aim: Some((Timer::from_seconds(0.04, TimerMode::Once), Vec2::Y)),
+                speed: 48.0,
+                duration: 1.1,
+            },
+            Transform::default(),
+            Health::new(180),
+            MovementSpeed::new(30),
+            Damage::new(15),
+            Cooldown::new(800),
+        ));
+        app.update();
+        let mut query = app.world_mut().query::<&EyeBolt>();
+        let mut xs: Vec<_> = query
+            .iter(app.world())
+            .map(|bolt| bolt.velocity.x)
+            .collect();
+        xs.sort_by(f32::total_cmp);
+        assert_eq!(xs.len(), 3);
+        assert!(xs[0] < 0.0 && xs[1] == 0.0 && xs[2] == -xs[0]);
     }
 
     #[test]

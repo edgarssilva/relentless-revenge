@@ -14,7 +14,9 @@ const LUNGE_TRIGGER_DISTANCE: f32 = 13.0;
 const LUNGE: f32 = 0.24;
 const LUNGE_SPEED: f32 = 44.0;
 const RECOVERY: f32 = 0.55;
-const HIT_RADIUS: f32 = 8.0;
+fn hit_radius(body: &super::BodyContact) -> f32 {
+    body.radius() + super::PLAYER_BODY_RADIUS
+}
 
 #[derive(Component, Default)]
 pub(crate) enum MawState {
@@ -34,9 +36,6 @@ pub(crate) enum MawState {
     },
 }
 
-#[derive(Component)]
-pub(super) struct MawPose(pub Entity);
-
 pub(super) fn update_maw(
     mut players: Query<
         (&Transform, &mut Health, &mut ContactRecovery),
@@ -49,6 +48,7 @@ pub(super) fn update_maw(
             &Health,
             &MovementSpeed,
             &Damage,
+            &super::BodyContact,
             &mut Cooldown,
             Has<EaseTo>,
             Has<super::Knockup>,
@@ -65,8 +65,17 @@ pub(super) fn update_maw(
     let target = player.translation.xy();
     let dt = time.delta_secs();
 
-    for (mut state, mut transform, health, speed, damage, mut cooldown, knocked_back, airborne) in
-        &mut crawlers
+    for (
+        mut state,
+        mut transform,
+        health,
+        speed,
+        damage,
+        body,
+        mut cooldown,
+        knocked_back,
+        airborne,
+    ) in &mut crawlers
     {
         if health.current == 0 || player_health.current == 0 {
             continue;
@@ -80,7 +89,7 @@ pub(super) fn update_maw(
                 }
                 let offset = target - from;
                 let distance = offset.length();
-                if distance <= LUNGE_TRIGGER_DISTANCE
+                if distance <= LUNGE_TRIGGER_DISTANCE.max(hit_radius(body) + 5.0)
                     && cooldown.is_ready()
                     && map.clip_player_move(from, target) == target
                 {
@@ -137,7 +146,7 @@ pub(super) fn update_maw(
                 transform.translation = to.extend(transform.translation.z);
                 if !*hit {
                     let closest = closest_point_on_segment(from, to, target);
-                    if closest.distance_squared(target) <= HIT_RADIUS * HIT_RADIUS
+                    if closest.distance_squared(target) <= hit_radius(body).powi(2)
                         && map.clip_player_move(closest, target) == target
                         && map
                             .get_aprox_tile(&target)
@@ -170,11 +179,33 @@ pub(super) fn update_maw(
 }
 
 impl MawState {
+    pub(super) fn attack_pose(&self, previous: (f32, f32), dt: f32) -> (f32, f32) {
+        match *self {
+            Self::Pursuit => (0.0, 0.0),
+            Self::Windup { remaining, .. } => (1.0 - remaining / WINDUP, 0.0),
+            Self::Lunge { remaining, .. } => {
+                let bite = ((LUNGE - remaining) / 0.08).clamp(0.0, 1.0);
+                (1.0 - bite, bite)
+            }
+            Self::Recovery { remaining } => {
+                // A stagger can interrupt the crouch before the jaws open.
+                // Relax the last visible pose over the remaining recovery time.
+                let fade = remaining / (remaining + dt).min(RECOVERY);
+                (previous.0 * fade, previous.1 * fade)
+            }
+        }
+    }
+
     pub(crate) fn is_committed(&self) -> bool {
         matches!(self, Self::Windup { .. } | Self::Lunge { .. })
     }
 
-    pub(crate) fn debug_sweep(&self, map: &MapResource, from: Vec2) -> Option<(Vec2, f32, bool)> {
+    pub(crate) fn debug_sweep(
+        &self,
+        map: &MapResource,
+        from: Vec2,
+        body: &super::BodyContact,
+    ) -> Option<(Vec2, f32, bool)> {
         let (time, direction, active) = match *self {
             Self::Windup { direction, .. } => (LUNGE, direction, false),
             Self::Lunge {
@@ -185,7 +216,7 @@ impl MawState {
             _ => return None,
         };
         let (end, _) = clip_lunge(map, from, direction, time * LUNGE_SPEED);
-        Some((end, HIT_RADIUS, active))
+        Some((end, hit_radius(body), active))
     }
 }
 
@@ -217,28 +248,6 @@ pub(crate) fn closest_point_on_segment(from: Vec2, to: Vec2, target: Vec2) -> Ve
     from + travel * ((target - from).dot(travel) / length_squared).clamp(0.0, 1.0)
 }
 
-pub(super) fn update_maw_pose(
-    states: Query<&MawState>,
-    mut models: Query<(&MawPose, &mut Transform)>,
-) {
-    for (pose, mut transform) in &mut models {
-        let Ok(state) = states.get(pose.0) else {
-            continue;
-        };
-        let (height, forward) = match *state {
-            MawState::Pursuit => (1.0, 0.0),
-            MawState::Windup { remaining, .. } => {
-                let progress = 1.0 - remaining / WINDUP;
-                (1.0 - 0.38 * progress, -2.0 * progress)
-            }
-            MawState::Lunge { .. } => (0.8, 0.8),
-            MawState::Recovery { remaining } => (1.0 - 0.2 * remaining / RECOVERY, 0.0),
-        };
-        transform.scale = Vec3::new(1.0, height, 1.0);
-        transform.translation.z = forward;
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
@@ -247,8 +256,25 @@ mod tests {
     use crate::map::map::{Map, Room};
 
     #[test]
+    fn interrupted_windup_relaxes_without_biting() {
+        let crouch = MawState::Windup {
+            remaining: WINDUP / 2.0,
+            direction: Vec2::X,
+        }
+        .attack_pose((0.0, 0.0), 0.05);
+        assert_eq!(crouch, (0.5, 0.0));
+        let recovery = MawState::Recovery {
+            remaining: RECOVERY / 2.0,
+        };
+        assert_eq!(recovery.attack_pose(crouch, RECOVERY / 2.0), (0.25, 0.0));
+        assert_eq!(recovery.attack_pose((0.0, 1.0), RECOVERY / 2.0), (0.0, 0.5));
+    }
+
+    #[test]
     fn maw_commits_to_its_lunge_and_hits_at_most_once() {
-        for sidestep in [0.0, 10.0] {
+        for (sidestep, radius, expected_health) in
+            [(0.0, 4.5, 90), (10.0, 4.5, 100), (10.0, 8.325, 90)]
+        {
             let mut app = App::new();
             let mut time = Time::<()>::default();
             time.advance_by(Duration::from_millis(50));
@@ -282,7 +308,7 @@ mod tests {
                     Health::new(100),
                     MovementSpeed::new(20),
                     Damage::new(10),
-                    crate::enemy::BodyContact::new(4.5, 3),
+                    crate::enemy::BodyContact::new(radius, 3),
                     cooldown,
                 ))
                 .id();
@@ -312,7 +338,7 @@ mod tests {
             let position = app.world().get::<Transform>(crawler).unwrap().translation;
             assert!(position.x > 7.0);
             assert_eq!(position.y, 0.0);
-            let expected_health = if sidestep == 0.0 { 90 } else { 100 };
+
             assert_eq!(
                 app.world().get::<Health>(player).unwrap().current,
                 expected_health

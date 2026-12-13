@@ -37,6 +37,7 @@ pub struct Combo {
     next_step: usize,
     chain_remaining: f32,
     buffer_remaining: f32,
+    after_dash: bool,
 }
 
 fn movement_speed(speed: &MovementSpeed, revenge: Option<&Revenge>) -> f32 {
@@ -121,6 +122,7 @@ pub fn dash_ability(
             &MovementSpeed,
             Option<&Revenge>,
             Option<(&PlayerCombat, &Damage)>,
+            Option<&crate::progression::Footwork>,
             Entity,
         ),
         With<Player>,
@@ -137,6 +139,7 @@ pub fn dash_ability(
         speed,
         revenge,
         combat,
+        style,
         entity,
     )) = query.single_mut()
     {
@@ -161,14 +164,20 @@ pub fn dash_ability(
             let forward = iso_mul(dir)
                 .try_normalize()
                 .unwrap_or_else(|| controlled.facing(*direction));
-            let new_pos = transform.translation.xy() + forward * DASH_DISTANCE;
+            let distance = DASH_DISTANCE * style.copied().unwrap_or_default().distance();
+            let new_pos = transform.translation.xy() + forward * distance;
             // Isometric movement maps each unit of input to sqrt(2) world units.
             let dash_speed = movement_speed(speed, revenge).max(1.0)
                 * std::f32::consts::SQRT_2
                 * DASH_SPEED_MULTIPLIER;
-            let duration = DASH_DISTANCE / dash_speed;
+            let duration = distance / dash_speed;
             let mut player = commands.get_entity(entity)?;
-            player.insert(EaseTo::new(new_pos, EaseFunction::EaseOutQuad, duration).across_gaps());
+            player.insert(EaseTo::new(new_pos, EaseFunction::Dash, duration).across_gaps());
+            if combat
+                .is_some_and(|(build, _)| build.has(crate::player::combat::RunUpgrade::ChainHook))
+            {
+                player.insert(crate::boss::HookReady);
+            }
             if let Some((_, damage)) = combat.filter(|(combat, _)| combat.has_damaging_dash()) {
                 let multiplier = revenge.map_or(1.0, Revenge::multiplier);
                 let amount = (damage.amount as f32 * multiplier * 0.8).round() as u32;
@@ -206,6 +215,7 @@ pub fn attack_ability(
             &Controlled,
             &PlayerCombat,
             &mut Combo,
+            Option<&crate::stats::Health>,
             Entity,
         ),
         With<Player>,
@@ -213,7 +223,7 @@ pub fn attack_ability(
     time: Res<Time>,
     mut commands: Commands,
 ) {
-    let Ok((mut state, input, direction, controlled, combat, mut combo, entity)) =
+    let Ok((mut state, input, direction, controlled, combat, mut combo, health, entity)) =
         query.single_mut()
     else {
         return;
@@ -224,7 +234,10 @@ pub fn attack_ability(
     combo.buffer_remaining = (combo.buffer_remaining - delta).max(0.0);
 
     if state.equals(State::Dashing) {
-        *combo = Combo::default();
+        *combo = Combo {
+            after_dash: true,
+            ..default()
+        };
         return;
     }
 
@@ -232,7 +245,8 @@ pub fn attack_ability(
     if let State::Attacking(index) = *state {
         if pressed {
             let step = combat.steps()[index as usize];
-            combo.buffer_remaining = ATTACK_BUFFER_SECONDS.max(step.windup + step.active);
+            combo.buffer_remaining =
+                ATTACK_BUFFER_SECONDS.max(step.windup + step.active + step.recovery);
         }
         return;
     }
@@ -247,7 +261,16 @@ pub fn attack_ability(
     } else {
         0
     };
-    let step = steps[index];
+    let mut step = steps[index];
+    if combo.after_dash && combat.has(crate::player::combat::RunUpgrade::Ambush) {
+        step.damage_scale *= 2.0;
+    }
+    combo.after_dash = false;
+    if combat.has(crate::player::combat::RunUpgrade::BloodPrice)
+        && health.is_some_and(|hp| hp.current.saturating_mul(2) < hp.max)
+    {
+        step.damage_scale *= 1.4;
+    }
     combo.next_step = index + 1;
     combo.chain_remaining = 1.0;
     combo.buffer_remaining = 0.0;
@@ -312,7 +335,6 @@ mod tests {
 
         app.world_mut().entity_mut(player).insert(RecoverPhase {
             timer: Timer::from_seconds(0.06, TimerMode::Once),
-            sweep: Some(1.55),
         });
         app.update();
         assert!(app.world().get::<Transform>(player).unwrap().translation.y > 0.0);
@@ -416,7 +438,7 @@ mod tests {
                 Some(&State::Attacking(next))
             );
             set_attack(&mut app, false);
-            for _ in 0..30 {
+            for _ in 0..45 {
                 app.update();
                 if app.world().get::<State>(player) == Some(&State::Attacking(next)) {
                     break;

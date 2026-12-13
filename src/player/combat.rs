@@ -1,8 +1,12 @@
 use bevy::prelude::*;
 
+// Authored clip frames for the active swing and recovery, shared by the
+// rogue's animation and the procedural blade trail.
+pub(crate) const DAGGER_POSES: &[f32] = &[20., 23., 28., 31., 40., 52., 57.];
+
 #[derive(Clone, Copy)]
 pub(crate) enum StrikePattern {
-    Forward { size: Vec2, sweep: f32 },
+    Forward { size: Vec2 },
     Flip { radius: f32 },
 }
 
@@ -18,12 +22,11 @@ pub(crate) struct ComboStep {
 
 impl ComboStep {
     pub const OPENING: Self = Self {
-        windup: 0.10,
-        active: 0.14,
-        recovery: 0.06,
+        windup: 0.16,
+        active: 0.20,
+        recovery: 0.12,
         pattern: StrikePattern::Forward {
             size: Vec2::new(24.0, 28.0),
-            sweep: 1.55,
         },
         lunge: 8.0,
         damage_scale: 1.0,
@@ -33,20 +36,16 @@ impl ComboStep {
 const BASE_COMBO: [ComboStep; 3] = [
     ComboStep::OPENING,
     ComboStep {
-        windup: 0.08,
-        pattern: StrikePattern::Forward {
-            size: Vec2::new(24.0, 28.0),
-            sweep: -1.55,
-        },
+        windup: 0.14,
         ..ComboStep::OPENING
     },
     ComboStep {
         pattern: StrikePattern::Forward {
             size: Vec2::new(26.0, 32.0),
-            sweep: 1.55,
         },
         lunge: 10.0,
-        recovery: 0.08,
+        windup: 0.18,
+        recovery: 0.14,
         ..ComboStep::OPENING
     },
 ];
@@ -55,6 +54,12 @@ const BASE_COMBO: [ComboStep; 3] = [
 pub(crate) enum RunUpgrade {
     FlipFinisher,
     DamagingDash,
+    ChainHook,
+    LongBlades,
+    QuickHands,
+    BloodPrice,
+    Ambush,
+    Cleave,
 }
 
 #[derive(Component)]
@@ -83,6 +88,10 @@ impl PlayerCombat {
         self.upgrades.contains(&RunUpgrade::DamagingDash)
     }
 
+    pub fn has(&self, upgrade: RunUpgrade) -> bool {
+        self.upgrades.contains(&upgrade)
+    }
+
     pub fn steps(&self) -> &[ComboStep] {
         &self.steps
     }
@@ -95,14 +104,37 @@ impl PlayerCombat {
         self.upgrades.push(upgrade);
         match upgrade {
             RunUpgrade::FlipFinisher => self.steps.push(ComboStep {
-                windup: 0.40,
-                active: 0.16,
-                recovery: 0.08,
+                windup: 0.48,
+                active: 0.20,
+                recovery: 0.12,
                 pattern: StrikePattern::Flip { radius: 25.0 },
                 lunge: 0.0,
                 damage_scale: 1.4,
             }),
-            RunUpgrade::DamagingDash => {}
+            RunUpgrade::LongBlades => {
+                for step in &mut self.steps {
+                    if let StrikePattern::Forward { size } = &mut step.pattern {
+                        size.x *= 1.4;
+                    }
+                }
+            }
+            RunUpgrade::QuickHands => {
+                for step in &mut self.steps {
+                    if matches!(step.pattern, StrikePattern::Forward { .. }) {
+                        step.windup *= 0.7;
+                        step.recovery *= 0.7;
+                    }
+                }
+            }
+            RunUpgrade::Cleave => {
+                if let StrikePattern::Forward { size } = &mut self.steps[2].pattern {
+                    size.y *= 1.8;
+                }
+            }
+            RunUpgrade::DamagingDash
+            | RunUpgrade::ChainHook
+            | RunUpgrade::BloodPrice
+            | RunUpgrade::Ambush => {}
         }
     }
 }

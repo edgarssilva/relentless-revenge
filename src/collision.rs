@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use bevy::time::TimerMode;
 use bevy::{
     math::Vec3Swizzles,
-    prelude::{App, Camera, Commands, Entity, Plugin, Query, Transform, With, Without},
+    prelude::{App, Commands, Plugin, Query, Transform, With},
 };
 use bevy_rapier2d::{prelude::*, rapier::prelude::CollisionEventFlags};
 use std::time::Duration;
@@ -17,10 +17,10 @@ use crate::stats::Revenge;
 use crate::{
     attack::{Breakable, Damageable, Knockback},
     boss::Boss,
-    helper::{IsometricCameraFollow, Shake},
+    helper::Shake,
     movement::easing::{EaseFunction, EaseTo},
     player::{Player, PlayerHit},
-    stats::{Damage, Health},
+    stats::{Damage, Health, Level},
     GameState,
 };
 
@@ -71,7 +71,8 @@ pub fn damageable_collision(
         With<Damageable>,
     >,
     mut player_query: Query<&mut Revenge, With<Player>>,
-    camera_query: Query<Entity, (With<Camera>, With<IsometricCameraFollow>)>,
+    levels: Query<&Level, With<Player>>,
+    mut camera_shake: Query<&mut Shake>,
     mut commands: Commands,
     mut player_hits: MessageWriter<PlayerHit>,
     game_assets: Res<GameAssets>,
@@ -163,13 +164,13 @@ pub fn damageable_collision(
             }
 
             if damage_dealt > 0 && (enemy || boss) {
-                let (duration, strength) = if critical { (0.20, 1.15) } else { (0.10, 0.55) };
+                let duration = if critical { 0.20 } else { 0.10 };
                 commands.entity(damaged_entity).try_insert(HitFlash {
                     timer: Timer::from_seconds(duration, TimerMode::Once),
                     critical,
                 });
-                if let Ok(camera) = camera_query.single() {
-                    commands.entity(camera).insert(Shake { duration, strength });
+                if let Ok(mut shake) = camera_shake.single_mut() {
+                    shake.add_damage(damage_dealt, levels.single().map_or(1, |level| level.level));
                 }
             }
 

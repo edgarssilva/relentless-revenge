@@ -8,7 +8,7 @@ use bevy_rapier2d::prelude::Collider;
 
 use crate::attack::{Attack, CriticalStrike};
 use crate::controller::Controlled;
-use crate::enemy::{Enemy, MawState};
+use crate::enemy::{BodyContact, Enemy, MawState};
 use crate::layers::world_z;
 use crate::map::generation::{MapResource, TILE_SIZE};
 use crate::player::Player;
@@ -101,7 +101,7 @@ pub(crate) fn update_combat_debug(
     grid: Query<&Visibility, With<TileDebugGrid>>,
     overlay: Query<&Mesh3d, With<CombatDebugMesh>>,
     colliders: Query<(&GlobalTransform, &Collider, Has<CriticalStrike>), With<Attack>>,
-    enemies: Query<(&GlobalTransform, &Collider, Option<&MawState>), With<Enemy>>,
+    enemies: Query<(&GlobalTransform, &Collider, &BodyContact, Option<&MawState>), With<Enemy>>,
     map: Res<MapResource>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
@@ -113,12 +113,12 @@ pub(crate) fn update_combat_debug(
     };
 
     let mut lines = GridMesh::default();
-    for (transform, collider, maw) in &enemies {
+    for (transform, collider, body, maw) in &enemies {
         let center = transform.translation().xy();
         if let Some(ball) = collider.as_ball() {
             lines.capsule(center, center, ball.radius(), Color::WHITE);
         }
-        if let Some((end, radius, active)) = maw.and_then(|state| state.debug_sweep(&map, center)) {
+        if let Some((end, radius, active)) = maw.and_then(|state| state.debug_sweep(&map, center, body)) {
             let color = if active {
                 Color::srgb(1.0, 0.24, 0.18)
             } else {

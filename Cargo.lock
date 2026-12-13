@@ -3923,8 +3923,8 @@ dependencies = [
  "dirs",
  "leafwing-input-manager",
  "leafwing_manifest",
- "noisy_bevy",
  "serde",
+ "serde_yaml",
  "turborand",
 ]
 
@@ -4526,15 +4526,6 @@ name = "nohash-hasher"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2bf50223579dc7cdcfb3bfcacf7069ff68243f8c363f62ffa99cf000a6b9c451"
-
-[[package]]
-name = "noisy_bevy"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9cba858d141c7d239d988e03c1b1c46feb1be2d8ee741ba6c41ee08c561e629a"
-dependencies = [
- "bevy",
-]
 
 [[package]]
 name = "nom"

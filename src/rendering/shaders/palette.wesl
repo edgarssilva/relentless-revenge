@@ -1,35 +1,42 @@
-import bevy_render::color_operations::linear_rgb_to_oklab;
+import bevy_render::color_operations::{linear_rgb_to_oklab, linear_rgb_to_srgb};
 
-const PALETTE_SIZE: u32 = 38u;
+const PALETTE_SIZE: u32 = 48u;
 const INK_SWATCH: u32 = 1u;
 
 struct PaletteSwatch {
     linear_rgb: vec3<f32>,
     oklab: vec3<f32>,
-    ramp_bounds: vec2<u32>,
+    neighbors: vec2<u32>,
+    lookup: u32,
 }
 
 alias Palette = array<PaletteSwatch, PALETTE_SIZE>;
 
 fn nearest_swatch(linear_color: vec3<f32>, lightness_shift: f32, palette: Palette) -> vec3<f32> {
+    let rgb = vec3<u32>(round(linear_rgb_to_srgb(clamp(linear_color, vec3(0.0), vec3(1.0))) * 255.0));
+    let key = (rgb.r + 4u * rgb.g + 9u * rgb.b) % 128u;
+    let index = (palette[key / 4u].lookup >> (8u * (key % 4u))) & 255u;
+    let authored = palette[index];
+    if all(abs(authored.linear_rgb - linear_color) < vec3(0.001)) {
+        if abs(lightness_shift) <= 0.035 {
+            return authored.linear_rgb;
+        }
+        let step = select(authored.neighbors.x, authored.neighbors.y, lightness_shift > 0.0);
+        return palette[step].linear_rgb;
+    }
+
+    // Only blended effects and arbitrary colors need perceptual matching.
     var desired = linear_rgb_to_oklab(max(linear_color, vec3(0.0)));
     desired.x = clamp(desired.x + lightness_shift, 0.0, 1.0);
     var closest = 0u;
     var best_distance = 1e10;
 
-    for (var index = 0u; index < PALETTE_SIZE; index += 1u) {
-        let swatch = palette[index];
-        // An authored toon color only steps to neighbors in its own ramp.
-        let rgb_delta = abs(swatch.linear_rgb - linear_color);
-        if all(rgb_delta < vec3(0.001)) {
-            let step = i32(lightness_shift > 0.035) - i32(lightness_shift < -0.035);
-            let ramp_index = clamp(i32(index) + step, i32(swatch.ramp_bounds.x), i32(swatch.ramp_bounds.y));
-            return palette[ramp_index].linear_rgb;
-        }
+    for (var candidate = 0u; candidate < PALETTE_SIZE; candidate += 1u) {
+        let swatch = palette[candidate];
         let delta = swatch.oklab - desired;
         let distance = dot(delta, delta);
         if distance < best_distance {
-            closest = index;
+            closest = candidate;
             best_distance = distance;
         }
     }

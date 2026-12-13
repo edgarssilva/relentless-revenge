@@ -1,18 +1,18 @@
-"""Build the player model, idle and walk clips, and game export.
+"""Build the dual-dagger player, action clips, and game export.
 
 blender --background --python assets/models/player/build_rogue.py
 """
 
-from math import cos, radians, sin
+from math import cos, radians, sin, tau
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 OUTPUT = Path(__file__).resolve().parent
 COLORS = {
     "Charcoal": 0x383E50,
-    "Cobalt": 0x3F5CB3,
+    "Slate": 0x4A5365,
     "Ice": 0x9CB6F4,
     "Skin": 0xB7765E,
     "Ivory": 0xD5D3BF,
@@ -21,27 +21,9 @@ COLORS = {
 }
 
 
-def ring(height, x, y, width, depth, cut=0.56):
-    bevel = min(width, depth) * cut
-    return [
-        (x + dx, y + dy, height)
-        for dx, dy in (
-            (width - bevel, -depth), (width, -depth + bevel),
-            (width, depth - bevel), (width - bevel, depth),
-            (-width + bevel, depth), (-width, depth - bevel),
-            (-width, -depth + bevel), (-width + bevel, -depth),
-        )
-    ]
-
-
-def raise_vertices(vertices, offsets):
-    return [(x, y, z + dz) for (x, y, z), dz in zip(vertices, offsets, strict=True)]
-
-
-def shape_hair(section, swept_corner, temple):
-    section[5] = swept_corner
-    section[6] = temple
-    return section
+def ring(height, x, y, width, depth):
+    return [(x + width*cos(i*tau/12), y + depth*sin(i*tau/12), height)
+            for i in range(12)]
 
 
 class Mesh:
@@ -49,14 +31,12 @@ class Mesh:
         self.vertices = []
         self.faces = []
         self.materials = []
-        self.smooth = []
 
-    def face(self, indices, material, smooth=False):
+    def face(self, indices, material):
         self.faces.append(tuple(indices))
         self.materials.append(material)
-        self.smooth.append(smooth)
 
-    def loft(self, rings, material, panels=None, *, smooth=True):
+    def loft(self, rings, material, accent=None):
         first = len(self.vertices)
         sides = len(rings[0])
         for section in rings:
@@ -67,209 +47,24 @@ class Mesh:
             for side in range(sides):
                 left = lower + side
                 right = lower + (side + 1) % sides
-                color = panels.get((band, side), material) if panels else material
-                self.face((left, right, right + sides, left + sides), color, smooth)
+                color = accent if accent and side in (0, sides-1) else material
+                self.face((left, right, right + sides, left + sides), color)
         last = len(self.vertices) - sides
         self.face(range(last, last + sides), material)
 
-    def plate(self, vertices, material):
-        first = len(self.vertices)
-        self.vertices.extend(vertices)
-        self.face(range(first, len(self.vertices)), material)
-
-    def create(self, name, materials, parent, pivot=(0, 0, 0)):
-        origin = Vector(pivot)
+    def create(self, name, materials, parent):
         mesh = bpy.data.meshes.new(name)
-        mesh.from_pydata([Vector(v) - origin for v in self.vertices], [], self.faces)
+        mesh.from_pydata(self.vertices, [], self.faces)
         mesh.update()
         for material in materials.values():
             mesh.materials.append(material)
-        for face, color, smooth in zip(mesh.polygons, self.materials, self.smooth, strict=True):
+        for face, color in zip(mesh.polygons, self.materials, strict=True):
+            face.use_smooth = len(face.vertices) == 4 and color != "CrimsonEdge"
             face.material_index = mesh.materials.find(color)
-            face.use_smooth = smooth
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.collection.objects.link(obj)
         obj.parent = parent
-        obj.location = origin
         return obj
-
-
-def jacket_ring(z, y, width, depth, opening, trim):
-    outline = ring(z, 0, y, width, depth, cut=0.38)
-    front = y - depth
-    return outline + [
-        (-opening - trim, front - 0.06, z), (-opening, front - 0.19, z),
-        (opening, front - 0.19, z), (opening + trim, front - 0.06, z),
-    ]
-
-
-def jacket():
-    model = Mesh()
-    # Full chest and rounded back taper to the original cropped blue jacket hem.
-    rings = [
-        jacket_ring(4.39, 0.18, 2.12, 1.68, 0.64, 0.40),
-        jacket_ring(5.78, 0.23, 2.39, 1.94, 0.71, 0.46),
-        jacket_ring(7.68, -0.07, 2.84, 2.37, 0.84, 0.48),
-        jacket_ring(8.79, -0.15, 2.59, 2.15, 0.87, 0.47),
-        jacket_ring(9.67, -0.18, 1.66, 1.51, 0.45, 0.39),
-    ]
-    rings[-1] = raise_vertices(
-        rings[-1], (-0.12, 0.18, 0.47, 0.51, 0.51, 0.47, 0.18, -0.12, -0.20, -0.40, -0.40, -0.20)
-    )
-    panels = {(band, face): "Ice" for band in range(4) for face in (8, 10)}
-    panels.update({(band, 9): "Charcoal" for band in range(4)})
-    model.loft(rings, "Cobalt", panels)
-    return model
-
-
-def face_ring(z, x, y, width, depth, nose=0.0):
-    outline = ring(z, x, y, width, depth, cut=0.60)
-    front = y - depth
-    return outline + [(x - 0.47, front, z), (x, front - nose, z), (x + 0.47, front, z)]
-
-
-def head():
-    model = Mesh()
-    # Keep the swept fringe, but give the skull a rounded rear, a projected brow
-    # and nose, and a chin that comes forward from the neck in profile.
-    forehead = raise_vertices(
-        face_ring(13.45, 0, -0.04, 2.76, 2.83),
-        (0.32, 0.15, 0.05, 0.10, 0.12, -0.20, -0.53, -0.45, -0.34, 0.12, 0.35),
-    )
-    sweep = shape_hair(
-        raise_vertices(
-            face_ring(14.86, -0.12, 0.09, 3.01, 3.12),
-            (-0.21, -0.12, 0.15, 0.18, -0.10, 0.35, 0.25, 0.06, 0.12, -0.12, -0.19),
-        ),
-        (-3.50, 1.49, 15.07),
-        (-3.34, -1.92, 15.19),
-    )
-    crown = shape_hair(
-        raise_vertices(
-            face_ring(15.84, -0.37, 0.14, 2.30, 2.45),
-            (-0.29, -0.36, 0.06, 0.39, 0.24, 0.81, 0.47, 0.35, 0.26, -0.17, -0.11),
-        ),
-        (-2.96, 1.30, 16.91),
-        (-2.57, -1.32, 16.08),
-    )
-    panels = {(band, face): "Skin" for band in range(3) for face in (0, 1, 5, 6, 7, 8, 9, 10)}
-    model.loft([
-        face_ring(9.49, 0, -0.32, 1.26, 1.43),
-        face_ring(10.27, 0, -0.57, 2.02, 1.97),
-        face_ring(11.62, 0, -0.37, 2.74, 2.50, nose=0.66),
-        forehead,
-        sweep,
-        crown,
-    ], "Charcoal", panels)
-    for side in (-1, 1):
-        # The ears make the face-to-hair transition readable at a ninety-degree turn.
-        model.loft([
-            ring(10.56, side * 2.27, -0.40, 0.23, 0.24),
-            ring(11.06, side * 2.55, -0.36, 0.39, 0.49),
-            ring(11.77, side * 2.62, -0.29, 0.41, 0.51),
-            ring(12.27, side * 2.63, -0.25, 0.25, 0.30),
-        ], "Skin")
-
-    for x, rise in ((-1.11, 0), (1.11, 0.12)):
-        y = -2.886
-        model.plate([
-            (x - 0.56, y, 11.92 + rise), (x + 0.51, y, 11.96 + rise),
-            (x + 0.58, y, 12.56 + rise), (x - 0.60, y, 12.65 + rise),
-        ], "Charcoal")
-        model.plate([
-            (x - 0.34, y - 0.01, 11.98 + rise), (x + 0.28, y - 0.01, 12.01 + rise),
-            (x + 0.29, y - 0.01, 12.46 + rise), (x - 0.34, y - 0.01, 12.46 + rise),
-        ], "Ice")
-    return model
-
-
-def booted_leg(side):
-    model = Mesh()
-    x = side * 1.25
-    toe = -0.97 if side < 0 else 0.80
-    panels = {(band, face): "Cobalt" for band in (2, 3) for face in (0, 6, 7)}
-    panels[(0, 7)] = "Ice"
-    model.loft([
-        ring(0.03, x, toe - 0.38, 1.01, 1.54),
-        ring(0.63, x, toe - 0.43, 1.13, 1.65),
-        ring(1.59, x, toe - 0.11, 1.09, 1.32),
-        ring(3.21, x, toe * 0.41 - 0.16, 0.97, 1.11),
-        ring(4.95, side * 1.06, 0.12, 1.10, 1.22),
-    ], "Charcoal", panels)
-    return model
-
-
-def dagger(model, palm, tip, side):
-    axis = (tip - palm).normalized()
-    across = axis.cross(Vector((0, -1, 0))).normalized() * side
-    normal = axis.cross(across)
-
-    def section(center, outline):
-        return [center + across * u + normal * v for u, v in outline]
-
-    base = palm + axis * 0.94
-    grip = [(-0.25, -0.26), (0.25, -0.26), (0.25, 0.26), (-0.25, 0.26)]
-    model.loft([section(palm - axis * 1.01, grip), section(base, grip)], "Charcoal", smooth=False)
-
-    # A thin swept blade pairs with a shorter blade that has a broad hooked point.
-    profile = (
-        [(0.01, -0.84, 0.64, 0.0), (0.34, -0.72, 0.87, 0.02),
-         (0.67, -0.42, 0.58, 0.46), (0.91, -0.08, 0.18, 0.71)]
-        if side < 0 else
-        [(0.02, -0.70, 0.77, 0.0), (0.31, -1.02, 1.49, -0.10),
-         (0.63, -0.67, 1.14, 0.21), (0.87, -0.25, 0.52, 0.48)]
-    )
-    first = len(model.vertices)
-    sides = 6
-    colors = ("CrimsonEdge", "Crimson", "Charcoal", "Charcoal", "Crimson", "CrimsonEdge")
-    for travel, back, edge, bend in profile:
-        center = base.lerp(tip, travel) + across * bend
-        root = edge - min(0.52, (edge - back) * 0.42)
-        model.vertices.extend(section(center, [
-            (edge, 0), (root, 0.19), (back + 0.17, 0.30),
-            (back, 0), (back + 0.17, -0.30), (root, -0.19),
-        ]))
-    model.face(reversed(range(first, first + sides)), "Charcoal")
-    for lower in range(first, len(model.vertices) - sides, sides):
-        for i, material in enumerate(colors):
-            left = lower + i
-            right = lower + (i + 1) % sides
-            model.face((left, right, right + sides, left + sides), material)
-    point = len(model.vertices)
-    model.vertices.append(tip + across * profile[-1][3])
-    for i, material in enumerate(colors):
-        model.face((point - sides + i, point - sides + (i + 1) % sides, point), material)
-
-    # The broad dagger has an ivory guard, and the long blade has a dark hooked guard.
-    quillon = 1.20 if side < 0 else 1.55
-    guard = [
-        base - across * 0.80 + axis * 0.23,
-        base + across * 0.66 + axis * 0.32,
-        base + across * quillon + axis * 0.33,
-        base + across * 0.30 - axis * 0.39,
-        base - across * quillon - axis * 0.53,
-    ]
-    model.loft([[p - normal * 0.23 for p in guard], [p + normal * 0.23 for p in guard]],
-               "Charcoal" if side < 0 else "Ivory", smooth=False)
-
-
-def sleeve_and_dagger(side):
-    model = Mesh()
-    wrist = -1.96 if side < 0 else 0.72
-    palm = Vector((side * 3.70, wrist, 6.40 if side < 0 else 6.99))
-    model.loft([
-        ring(palm.z - 0.52, palm.x, wrist, 0.65, 0.61),
-        ring(palm.z + 0.39, palm.x, wrist, 0.77, 0.74),
-        ring(palm.z + 0.86, palm.x - side * 0.12, wrist * 0.82, 0.76, 0.74),
-        ring(7.98, side * 3.48, wrist * 0.57 + 0.22, 0.97, 1.00),
-        ring(9.12, side * 2.77, 0.13, 1.05, 1.10),
-    ], "Cobalt", {
-        **{(0, face): "Skin" for face in range(8)},
-        **{(1, face): "Ice" for face in range(8)},
-    })
-    tip = Vector((-7.66, -5.59, 5.34) if side < 0 else (7.72, 4.93, 8.07))
-    dagger(model, palm, tip, side)
-    return model
 
 
 def material_palette():
@@ -289,86 +84,365 @@ def material_palette():
     return materials
 
 
-def animate(obj, name, samples, lifts=None):
-    """Matching NLA track names combine into a single clip across the player parts."""
-    obj.animation_data_create()
-    action = bpy.data.actions.new(f"{name} · {obj.name}")
-    obj.animation_data.action = action
-    height = obj.location.z
-    for frame, pitch in samples:
-        angle = radians(pitch)
-        obj.rotation_euler.x = angle
-        obj.keyframe_insert(data_path="rotation_euler", frame=frame, group=name)
-        if lifts is not None:
-            bottom = min(v.co.z * cos(angle) + v.co.y * sin(angle) for v in obj.data.vertices)
-            obj.location.z = lifts.get(frame, 0) - bottom
-            obj.keyframe_insert(data_path="location", frame=frame, group=name)
-    obj.animation_data.action = None
-    obj.rotation_euler.x = 0
-    obj.location.z = height
-    track = obj.animation_data.nla_tracks.new()
-    track.name = name
-    track.strips.new(name, 1, action)
+def part(name, parent, pivot, *pieces, fang=None):
+    """Loft elliptical sections in joint space. Rows are z, half width/depth, optional x/y."""
+    mesh = Mesh()
+    for color, *rows in pieces:
+        sections = []
+        for z, w, d, *offset in rows:
+            x, y = (offset + [0, 0])[:2]
+            sections.append(ring(z, x, y, w, d))
+        mesh.loft(sections, color)
+    if fang is not None:
+        add_fang(mesh, fang)
+    obj = mesh.create(name, palette, parent)
+    obj.location = pivot
+    return obj
 
 
-def main():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.context.preferences.filepaths.save_version = 0
-    scene = bpy.context.scene
-    scene.render.fps = 24
-    scene.frame_end = 49
-    materials = material_palette()
-
-    root = bpy.data.objects.new("Rogue", None)
-    root.empty_display_size = 0.5
-    bpy.context.collection.objects.link(root)
-    body = jacket().create("Cropped Jacket", materials, root)
-    head().create("Head", materials, body, (0, -0.19, 9.72))
-    animate(body, "Idle", [(1, 1), (25, 2.4), (49, 1)])
-    animate(body, "Walk", [(1, 3), (5, 5), (9, 3), (13, 5), (17, 3)])
-
-    for side, label in ((-1, "Left"), (1, "Right")):
-        arm = sleeve_and_dagger(side).create(
-            f"{label} sleeve and blade", materials, body, (side * 2.72, 0.13, 8.82)
-        )
-        leg = booted_leg(side).create(f"{label} leg", materials, root, (side * 1.20, 0, 4.73))
-        animate(arm, "Idle", [(1, 0), (25, side * 2), (49, 0)])
-        animate(arm, "Walk", [(1, side * 15), (9, -side * 15), (17, side * 15)])
-        animate(leg, "Idle", [(1, 0), (25, side * 0.6), (49, 0)], {})
-        animate(
-            leg, "Walk", [(1, -side * 22), (5, 0), (9, side * 22),
-                          (13, 0), (17, -side * 22)],
-            {5 if side > 0 else 13: 0.95},
-        )
-
-    animated = [obj for obj in scene.objects if obj.animation_data]
-    for obj in animated:
-        obj.animation_data.nla_tracks["Walk"].mute = True
-    scene.frame_set(1)
-    for screen in bpy.data.screens:
-        for area in screen.areas:
-            if area.type == "VIEW_3D":
-                space = area.spaces.active
-                space.shading.color_type = "MATERIAL"
-                space.shading.show_specular_highlight = False
-                space.overlay.show_overlays = False
-                view = space.region_3d
-                view.view_perspective = "ORTHO"
-                view.view_rotation = Vector((0.55, -1, 0.82)).to_track_quat("Z", "Y")
-                view.view_location = (0, 0, 8.25)
-                view.view_distance = 26
-    bpy.ops.wm.save_as_mainfile(filepath=str(OUTPUT / "dual_dagger_rogue.blend"))
-
-    for obj in animated:
-        obj.animation_data.nla_tracks["Walk"].mute = False
-    bpy.ops.export_scene.gltf(
-        filepath=str(OUTPUT / "dual_dagger_rogue.glb"),
-        export_format="GLB",
-        export_animation_mode="NLA_TRACKS",
-        export_yup=True,
-        export_texcoords=False,
-    )
+def build_head(chest):
+    pieces = [
+        ("Skin", (.05, .39, .54, 0, -.77), (.36, .96, 1, 0, -.49),
+         (1.13, 1.44, 1.55), (2.12, 1.49, 1.53), (2.85, 1.16, 1.21)),
+        ("Skin", (.78, .14, .14, 0, -1.61), (1.29, .16, .17, 0, -1.44)),
+        ("Charcoal", (.54, .31, .06, 0, -1.49), (.63, .34, .05, 0, -1.5)),
+        ("Charcoal", (.36, .7, .54, 0, .88), (1.23, 1.51, 1.22, 0, .6),
+         (2.16, 1.73, 1.74, 0, .08), (2.91, 1.56, 1.58, 0, .13),
+         (3.47, 1.05, 1.1, 0, .28), (3.68, .47, .58, 0, .33)),
+    ]
+    for s in (-1, 1):
+        pieces.extend([
+            ("Skin", (.79, .13, .15, 1.31*s), (1.42, .29, .28, 1.41*s),
+             (1.68, .12, .13, 1.43*s)),
+            ("Ice", (1.04, .35, .19, .58*s, -1.43), (1.48, .53, .25, .62*s, -1.42)),
+            ("Charcoal", (1.32, .12, .1, .26*s, -1.57), (1.56, .54, .2, .62*s, -1.47),
+             (1.76, .23, .11, .95*s, -1.31)),
+            ("Charcoal", (.64, .02, .03, 1.36*s, -.89), (1.9, .45, .57, 1.32*s, -.63),
+             (2.58, .38, .52, 1.19*s, -.36)),
+        ])
+        # Swept temple and nape tufts break the outline in profile and from behind.
+        for z, y, reach in ((.1, 1.09, 1.03), (.77, .74, 2.07), (1.67, .28, 2.35)):
+            pieces.append(("Charcoal", (z, .025, .02, reach*s, y+.63),
+                           (z+.87, .55, .69, (reach-.51)*s, y),
+                           (z+1.47, .31, .42, (reach-.79)*s, y-.21)))
+    # Uneven fringe and swept-back crown, each lock tapering to a separate point.
+    for i, (x, z, lean) in enumerate([(-1.41, 1.16, .27), (-.95, 1.83, .55), (-.31, 1.29, .69),
+                       (.73, 1.76, .24), (1.46, 1.03, -.29)]):
+        y = -1.79 + .34*x*x
+        pieces.append(("Slate" if i == 2 else "Charcoal", (z, .015, .02, x, y),
+                       (2.5, .47, .47, x+lean*.44, y+.25),
+                       (3.19, .45, .51, x*.65+lean, y+.96),
+                       (3.53, .11, .14, x*.49+lean, y+1.74)))
+    for i, (x, y, z) in enumerate([(-2.39, .87, 3.33), (-1.55, 1.87, 3.98), (-.68, 1.11, 4.55),
+                    (.49, 2.52, 3.68), (1.4, 1.47, 4.16), (2.38, .82, 3.33)]):
+        pieces.append(("Slate" if i == 2 else "Charcoal", (2.14, .78, .81, x*.42, y*.12),
+                       (2.91, .72, .82, x*.59, y*.41), (z, .012, .012, x, y)))
+    # One narrow, continuous glint survives the low-resolution camera.
+    pieces.append(("Ivory", (2.12, .02, .02, -.14, -1.93),
+                   (2.67, .22, .21, .12, -1.81), (3.15, .16, .19, .45, -1.27),
+                   (3.52, .02, .02, .68, -.41)))
+    # Scale around the neck so the larger face stays above the scarf.
+    head = part("Fringe", chest, (0, -.32, 4.28), *pieces)
+    head.scale = (1.22, 1.18, 1.19)
+    return head
 
 
-if __name__ == "__main__":
-    main()
+def build_body(root):
+    chest = part("High collar jacket", root, (0, 0, 0),
+        ("Charcoal", (-.66, 1.72, 1.01), (.48, 1.42, .86), (1.29, 1.33, .85),
+         (2.88, 1.89, 1.13), (3.39, 2.03, 1.11), (3.81, 1.75, .9), (4.11, .76, .67)),
+        ("Slate", (-.11, 1.57, .99), (.25, 1.52, .96)),
+        ("Ivory", (-.07, .37, .1, -.32, -.97), (.23, .34, .12, -.32, -.96)),
+        ("Slate", (.24, .12, .12, .57, -.82), (2.86, .14, .13, .06, -1.12),
+         (3.92, .33, .12, -.78, -.92)),
+        ("Skin", (3.8, .66, .64), (4.92, .72, .71)),
+        ("Crimson", (3.16, .33, .29, -.25, -1), (3.78, 1.51, 1.25),
+         (4.08, 1.58, 1.32), (4.59, 1.29, 1.04, 0, .16)),
+        ("CrimsonEdge", (3.97, 1.56, 1.33), (4.14, 1.55, 1.31, 0, -.05)))
+    scarf = part("Silk", chest, (-.79, 1.01, 4.02),
+        ("Crimson", (-2.62, .43, .14, -.68, .79), (-1.32, .62, .18, -.4, .77),
+         (.16, .53, .33)),
+        ("Crimson", (-3.81, .02, .04, .83, 1.74), (-2.62, .41, .15, .41, 1.58),
+         (-.64, .39, .21, .29, .66), (.16, .36, .28)))
+    tail = part("Silk tip", scarf, (-.68, .79, -2.52),
+        ("Crimson", (-3.71, .02, .02, -1.47, 1.51), (-2.28, .54, .11, -.69, 1.22),
+         (-1.12, .57, .15, -.31, .36), (.16, .44, .15)))
+    return chest, build_head(chest), scarf, tail
+
+
+def add_fang(mesh, side):
+    # A broad red plane and a hot pink facet on both faces. Mirror the
+    # silhouette without reversing the winding of the cross sections.
+    sections = []
+    for z, inner, ridge, outer, depth in [
+        (-7.70, 2.67, 2.70, 2.74, .03), (-6.28, .71, 1.24, 1.81, .14),
+        (-4.86, -.24, .52, 1.49, .19), (-4.32, -.41, .38, 1.70, .22),
+        (-3.96, -.50, .31, 1.32, .23), (-2.39, -.78, .16, 1.15, .22),
+        (-1.02, -.59, .12, .78, .17),
+    ]:
+        sections.append([(side*outer, 0, z), (side*ridge, side*depth, z),
+                         (side*inner, 0, z), (side*ridge, -side*depth, z)])
+    mesh.loft(sections, "Crimson", "CrimsonEdge")
+
+
+def build_limbs(root, chest, s):
+    side = "Left " if s < 0 else "Right "
+    arm = part(side+"sleeve", chest, (s*1.98, 0, 3.36),
+        ("Charcoal", (-2.54, .44, .48), (-1.86, .54, .57), (-.63, .71, .74),
+         (.09, .69, .73), (.48, .46, .51), (.59, .25, .29)),
+        ("Slate", (-1.24, .68, .7), (-.89, .73, .76)),
+        ("Slate", (-2.21, .58, .61), (-1.98, .62, .64)))
+    elbow = part(side+"bracer", arm, (0, 0, -2.43),
+        ("Skin", (-2.21, .36, .41), (-1.02, .51, .58), (-.41, .58, .63), (.23, .45, .51)),
+        ("Charcoal", (-2.26, .46, .49), (-1.62, .51, .57), (-.84, .61, .66)),
+        ("Ivory", (-1.92, .53, .55), (-1.71, .54, .59)))
+    wrist = part(side+"fang", elbow, (0, 0, -2.24),
+        ("Charcoal", (-.56, .39, .41), (-.12, .54, .56), (.37, .5, .49), (.57, .37, .35)),
+        ("Slate", (-.95, .24, .24), (1.21, .24, .24)),
+        ("Crimson", (.79, .37, .36), (1.24, .35, .29, .08*s), (1.86, .02, .02, .55*s)),
+        # Hooked silhouette, with a different crest on each hand.
+        ("Charcoal", (-3.66, .03, .04, .08*s), (-2.31, .94, .68, .02*s),
+         (-1.57, 1.27, .65), (-.88, 1.34, .51), (-.62, .57, .33)),
+        ("Charcoal", (-1.59, .54, .31, .86*s), (-.77, .44, .31, 1.22*s),
+         (.46, .025, .02, 1.74*s)),
+        ("Charcoal", (-1.63, .51, .28, -.74*s), (-.86, .42, .36, -1.02*s),
+         (.08, .03, .02, -1.26*s)),
+        ("Ivory" if s > 0 else "CrimsonEdge", (-3.59, .04, .06, .18*s),
+         (-2.01, .63, .79, -.11*s), (-1.41, .74, .82), (-.94, .09, .42, .19*s)),
+        ("Ivory" if s > 0 else "Crimson", (-2.92, .04, .05, .96*s),
+         (-1.77, .62, .68, .65*s), (-1.35, .18, .34, .43*s)),
+        fang=s)
+    thigh = part(side+"thigh", root, (.87*s, 0, 0),
+        ("Charcoal", (-3.26, .48, .54), (-2.24, .61, .68), (-.94, .79, .86), (.4, .8, .81)),
+        ("Slate", (-1.83, .72, .78), (-1.54, .75, .82)))
+    shin = part(side+"shin", thigh, (0, 0, -3.09),
+        ("Charcoal", (-3.13, .47, .52), (-2.29, .46, .52), (-1.02, .61, .73),
+         (-.37, .58, .64), (.35, .49, .56)),
+        ("Slate", (-2.69, .51, .58), (-2.42, .52, .58)),
+        ("Slate", (-1.19, .63, .76), (-.97, .65, .76)))
+    foot = part(side+"boot", shin, (0, 0, -2.95),
+        ("Slate", (-.7, .63, 1.19, 0, -.49), (-.49, .68, 1.25, 0, -.49)),
+        ("Charcoal", (-.51, .68, 1.26, 0, -.49), (-.16, .65, 1.18, 0, -.46),
+         (.12, .57, .8, 0, -.17), (.49, .5, .57)))
+    return arm, elbow, wrist, thigh, shin, foot
+
+
+def rotate(obj, pitch=0, roll=0, yaw=0):
+    obj.rotation_euler = tuple(map(radians, (pitch, roll, yaw)))
+
+
+# Shoulder pitch, spread, yaw, elbow flexion and wrist pitch, in degrees.
+# Three-angle poses carry the blades low, alongside the legs.
+REST = (6, -8, 12, (10, 12, 28), (1, 13, 32), 19, 23, 5, 16)
+
+
+def pose(body, left, right, lead, bend, trail, flex):
+    return (*body, left, right, lead, bend, trail, flex)
+
+
+def key(frame, stance, bank, shift, flick, delays):
+    pitch, twist, wind, left, right, *legs = stance
+    rotate(chest, pitch, bank, twist)
+    rotate(head, -pitch*.86-21, -bank*.7, -twist*.74)
+    rotate(scarf, min(wind, 58-pitch), -bank+9, -twist*.85+12)
+    rotate(tail, flick*.72, bank*.8+8, -twist*.55)
+    heights = []
+    for i, (s, angles) in enumerate(((-1, left), (1, right))):
+        arm, elbow, wrist, thigh, shin, foot = limbs[i]
+        if len(angles) == 2:
+            azimuth, elevation = angles
+            aim = Euler((radians(-90-elevation), 0, radians(azimuth))).to_matrix()
+            arm.rotation_euler = (chest.rotation_euler.to_matrix().transposed() @ aim).to_euler()
+            rotate(elbow)
+            # Counter the fang's curved tip so it continues the forearm line.
+            rotate(wrist, 0, s*19)
+        elif len(angles) == 3:
+            swing, spread, curl = angles
+            rotate(arm, swing, -s*spread)
+            rotate(elbow, -curl)
+            # Keep the long, curved tips beside the shins, pitched forward
+            # enough to clear the floor as the shoulders roll.
+            forearm = (chest.rotation_euler.to_matrix() @ arm.rotation_euler.to_matrix()
+                       @ elbow.rotation_euler.to_matrix())
+            # Keep each blade in the sagittal plane, edge-on from the front.
+            carry = (Euler((radians(-57), 0, 0)).to_matrix()
+                     @ Euler((0, 0, radians(-s*90))).to_matrix()
+                     @ Euler((0, radians(s*19), 0)).to_matrix())
+            # Stay on the same side of the Euler seam as the torso twists.
+            reference = Euler((0, 0, radians(-s*90)))
+            wrist.rotation_euler = (forearm.transposed() @ carry).to_euler("XYZ", reference)
+        else:
+            swing, spread, yaw, curl, blade = angles
+            rotate(arm, swing, -s*spread, yaw)
+            rotate(elbow, -curl)
+            rotate(wrist, blade, -s*27)
+        hip, knee = legs[2*i:2*i+2]
+        # Shift the hips over the supporting leg, countering at the ankle.
+        abduction = -s*9 + shift*9
+        rotate(thigh, -hip, abduction)
+        rotate(shin, knee)
+        foot.rotation_euler = (thigh.rotation_euler.to_matrix() @
+                               shin.rotation_euler.to_matrix()).transposed().to_euler()
+        heights.append(.7 + cos(radians(abduction)) * (
+            3.09*cos(radians(hip)) + 2.95*cos(radians(knee-hip))))
+    root.location = (shift, 0, max(heights))
+    for obj in joints:
+        obj.keyframe_insert(data_path="location" if obj == root else "rotation_euler",
+                            frame=frame + delays.get(obj, 0))
+
+
+def clip(name, keys, lag=1):
+    # Auto-clamped Bezier handles ease through breakdowns without overshooting
+    # joint limits. Lead with the core, then catch up at the blade and cloth.
+    delays = {scarf: lag, tail: 2*lag}
+    for _, elbow, wrist, *_ in limbs:
+        delays[elbow] = lag*.5
+        delays[wrist] = lag*.35
+    for obj in joints:
+        obj.animation_data_create()
+        obj.animation_data.action = bpy.data.actions.new(name+" "+obj.name)
+    for frame, stance, bank, shift, flick in keys:
+        key(frame, stance, bank, shift, flick, delays if 0 < frame < keys[-1][0] else {})
+    for obj in joints:
+        anim = obj.animation_data
+        action = anim.action
+        anim.action = None
+        track = anim.nla_tracks.new()
+        track.name = name
+        track.strips.new(name, 0, action)
+        track.mute = True
+
+
+# Keys carry a pose, torso bank, lateral weight shift and scarf-tip bend.
+START = (0, REST, -3, .12, -9)
+END = (60, *START[1:])
+
+
+def locomotion():
+    inhale = pose((4, -10, 15), (9, 13, 29), (0, 14, 33), 17, 20, 4, 14)
+    settle = pose((7, -7, 10), (11, 12, 28), (2, 13, 31), 20, 25, 6, 18)
+    clip("Idle", [START, (46, inhale, -1, .19, 3), (92, settle, -3, .09, -11),
+                  (120, *START[1:])], lag=5)
+
+    # A quiet upper body over low steps, with a small opposing arm swing.
+    front, back = (-8, 13, 32), (21, 12, 23)
+    stride = pose((8, -8, 18), back, front, 28, 12, -16, 15)
+    down = pose((10, -6, 21), (19, 12, 24), (-6, 13, 33), 29, 37, -12, 36)
+    passing = pose((8, 1, 17), (8, 13, 27), (4, 13, 30), 9, 18, 14, 47)
+    rise = pose((7, 6, 15), front, back, -9, 9, 30, 34)
+
+    def mirror(p):
+        pitch, twist, wind, left, right, a, b, c, d = p
+        return pose((pitch, -twist, wind), right, left, c, d, a, b)
+
+    half = [(0, stride, 1, -.04, 3), (4, down, -2, -.14, -6),
+            (9, passing, -2, -.21, 0), (14, rise, 0, -.12, 6)]
+    clip("Walk", half + [(f+18, mirror(p), -b, -x, flick) for f, p, b, x, flick in half]
+         + [(36, *half[0][1:])])
+
+
+def extended(side, azimuth, elevation=0):
+    # Aim in character space so leaning into a strike doesn't dip the blade.
+    return (side*azimuth, elevation)
+
+
+def melee():
+    # Negative azimuth reaches across the body. The torso leads the release
+    # through frame 20, then the shoulder takes the blade beyond the flank.
+    for side, name in ((1, "Slash"), (-1, "Return"), (0, "Cross")):
+        def sweep(frame, angle, twist, lean, bank, shift, legs, wind, flick):
+            arms = []
+            for hand in (-1, 1):
+                if side == 0:
+                    arms.append(extended(hand, angle, hand*12))
+                elif hand == side:
+                    arms.append(extended(hand, angle, 3*hand))
+                else:
+                    arms.append((16, 24, 47))
+            if side < 0:
+                legs = (*legs[2:], *legs[:2])
+            return (frame, pose((lean, side*twist, wind), *arms, *legs),
+                    bank*side, shift*side, flick)
+
+        load, plant = (22, 56, 49, 68), (53, 65, 8, 46)
+        clip(name, [START,
+            sweep(10, -69, -40, 23, -8, -.46, load, 19, -23),
+            sweep(17, -69, -40, 23, -8, -.46, load, 24, -14),
+            sweep(20, -38, -16, 25, -3, -.14, (39, 64, 28, 55), 42, 4),
+            sweep(23, 6, 9, 21, 3, .18, plant, 51, 15),
+            sweep(28, 90, 36, 20, 9, .47, plant, 55, 24),
+            sweep(31, 104, 42, 21, 11, .54, plant, 48, 11),
+            sweep(42, 104, 42, 21, 11, .54, plant, 32, -8),
+            (52, pose((16, side*13, 24), (8, 36, -21, 38, -7),
+                      (8, 36, 21, 38, -7), 31, 42, 16, 34), 2*side, .16, -17), END])
+
+
+def acrobatics():
+    crouch = (32, 0, 34, extended(-1, 36, -21), extended(1, 36, -21), 57, 78, 42, 76)
+    wide = (extended(-1, 90), extended(1, 90))
+    # Lift the knees inside the spinning blades. Land left foot forward,
+    # right knee down, right hand low and the other arm trailing behind.
+    landing = pose((53, -24, 8), (36, 44, -33, 18, 5), (-51, 22, 12, 14, -85),
+                   82, 98, 2, 102)
+    clip("Flip", [START, (2.4, crouch, -6, -.28, -18),
+        (5, pose((9, -15, 36), *wide, 42, 55, -12, 38), -4, 0, -26),
+        (11, pose((13, 0, 52), *wide, 94, 129, 58, 112), 0, 0, 21),
+        (16, pose((9, 12, 48), *wide, 78, 105, 33, 96), 3, 0, 11),
+        (20, pose((33, -14, 25), (22, 52, -38, 21, -6), (-44, 27, 8, 20, -53),
+                  68, 84, 9, 81), 9, -.15, 22),
+        (24, landing, 9, -.38, 31), (34, landing, 8, -.36, -14),
+        (42, pose((36, -21, 15), (26, 48, -19, 29, 4), (-24, 25, 7, 34, -22),
+                  64, 81, 18, 68), 7, -.19, -22),
+        (54, pose((8, -14, 7), (-12, 27, 62), (-12, 27, 62), 25, 28, 11, 19), -2, .1, -8), END], lag=.5)
+
+    # Stay planted while coiling. The root only travels on frames 20–36
+    # (EaseFunction::Dash). Hold the cut while the scarf catches up.
+    load = pose((34, -42, 12), extended(-1, -38, -3), extended(1, -61, -2), 71, 94, 35, 91)
+    launch = pose((57, -14, 6), extended(-1, 4, -10), extended(1, 12, 4), 72, 96, -31, 22)
+    release = pose((32, 31, 25), extended(-1, 68, -14), extended(1, 112, 6), 8, 60, 67, 49)
+    clip("Dash", [START, (11, load, -9, -.46, -26), (20, load, -9, -.46, -12),
+        (27, launch, -5, -.18, 15), (36, release, 9, .47, 28),
+        (41, release, 9, .47, 8), (50, release, 9, .47, -16),
+        (53, pose((21, 14, 23), extended(-1, 41, -21), extended(1, 48, -17),
+                  16, 43, 42, 47), 5, .28, -15),
+        (56, pose((16, 8, 20), (-16, 23, 60), (-16, 23, 60), 20, 33, 31, 43),
+         3, .23, -14), END], lag=1)
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.save_version = 0
+scene = bpy.context.scene
+scene.render.fps = 60
+scene.frame_start = 0
+scene.frame_end = 120
+palette = material_palette()
+root = bpy.data.objects.new("Rogue", None)
+bpy.context.collection.objects.link(root)
+chest, head, scarf, tail = build_body(root)
+limbs = [build_limbs(root, chest, s) for s in (-1, 1)]
+joints = list(scene.objects)
+locomotion()
+melee()
+acrobatics()
+for obj in joints:
+    obj.animation_data.nla_tracks["Idle"].mute = False
+scene.frame_set(0)
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        if area.type == "VIEW_3D":
+            space = area.spaces.active
+            space.shading.color_type = "MATERIAL"
+            space.shading.show_specular_highlight = False
+            space.overlay.show_overlays = False
+            view = space.region_3d
+            view.view_perspective = "ORTHO"
+            view.view_rotation = Vector((0.55, -1, 0.82)).to_track_quat("Z", "Y")
+            view.view_location = (0, 0, 8.25)
+            view.view_distance = 26
+bpy.ops.wm.save_as_mainfile(filepath=str(OUTPUT / "dual_dagger_rogue.blend"))
+for obj in joints:
+    for track in obj.animation_data.nla_tracks:
+        track.mute = False
+bpy.ops.export_scene.gltf(
+    filepath=str(OUTPUT / "dual_dagger_rogue.glb"), export_format="GLB",
+    export_animation_mode="NLA_TRACKS", export_yup=True, export_texcoords=False)

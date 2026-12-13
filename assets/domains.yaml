@@ -1,35 +1,86 @@
-domains:
-  - name: "Entrance"
-    floors: [1, 5]
+# Per regular spawn. Count forward from arrival and backward from the
+# last non-boss floor before the next region, respectively.
+previous_region_percent: [40, 20, 8]
+next_region_percent: [5, 2]
+max_previews: 2
 
-    rooms: [2, 3]
-    room_size: [3, 4]
-    enemies_count: [10, 16]
-
-    boss: "Demon Slime"
-
+# Visitors keep their home palette and species weights.
+enemy_regions:
+  - start: 1
+    palette: Keep
     enemies:
       - [4, "Maw Crawler"]
       - [1, "Flying Eye"]
       - [1, "Sporeling"]
-
-
-  - name: "Dungeon"
-    floors: [6, 20]
-
-    rooms: [3, 6]
-    room_size: [4, 6]
-    enemies_count: [20, 44]
-
-    boss: "Demon Slime"
-
+      - [1, "Belfry Gargoyle"]
+  - start: 6
+    palette: Choir
     enemies:
       - [2, "Maw Crawler"]
       - [2, "Flying Eye"]
       - [1, "Sporeling"]
-#      - name: "Maw Crawler"
-#        weight: 2
-#      - name: "Flying Eye"
-#        weight: 2
-#      - name: "Sporeling"
-#        weight: 1
+  - start: 11
+    palette: Kiln
+    enemies:
+      - [4, "Maw Crawler"]
+      - [2, "Sporeling"]
+      - [1, "Belfry Gargoyle"]
+  - start: 16
+    palette: Crown
+    enemies:
+      - [2, "Flying Eye"]
+      - [2, "Maw Crawler"]
+      - [1, "Belfry Gargoyle"]
+
+# Rooms and enemies_per_room are targets at the first and last regular
+# floor of each stage. Other pairs are inclusive ranges in tiles.
+generation_profiles:
+  courtyard:
+    rooms: [2, 4]
+    room_radius: [3, 5]
+    bridge_width: [3, 4]
+    bridge_length: [3, 5]
+    turn_percent: 15
+    narrow_percent: 0
+    enemies_per_room: [6, 6]
+  galleries:
+    rooms: [4, 5]
+    room_radius: [4, 6]
+    bridge_width: [2, 4]
+    bridge_length: [4, 7]
+    turn_percent: 40
+    narrow_percent: 0
+    enemies_per_room: [6, 7]
+  foundry:
+    rooms: [5, 6]
+    room_radius: [4, 7]
+    bridge_width: [2, 3]
+    bridge_length: [4, 8]
+    turn_percent: 55
+    narrow_percent: 5
+    enemies_per_room: [7, 7]
+  ramparts:
+    rooms: [6, 7]
+    room_radius: [5, 7]
+    bridge_width: [2, 4]
+    bridge_length: [5, 9]
+    turn_percent: 65
+    narrow_percent: 10
+    enemies_per_room: [7, 8]
+
+domains:
+  - name: "Entrance"
+    floors: [1, 5]
+    elites: [[4, "Belfry Gargoyle"]]
+    generation:
+      - { start: 1, profile: courtyard }
+    boss: "Demon Slime"
+
+  - name: "Dungeon"
+    floors: [6, 20]
+    elites: [[9, "Flying Eye"], [14, "Maw Crawler"], [19, "Belfry Gargoyle"]]
+    generation:
+      - { start: 6, profile: galleries }
+      - { start: 11, profile: foundry }
+      - { start: 16, profile: ramparts, curve: EaseIn }
+    boss: "Demon Slime"

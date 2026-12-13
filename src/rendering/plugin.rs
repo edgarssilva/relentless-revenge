@@ -13,16 +13,17 @@ use bevy::{
     ecs::{
         change_detection::{DetectChanges, Ref},
         component::Component,
+        entity::Entity,
         hierarchy::ChildOf,
         message::MessageReader,
         query::{With, Without},
         resource::Resource,
         schedule::IntoScheduleConfigs,
-        system::{Commands, Query, Res, ResMut},
+        system::{Commands, Local, Query, Res, ResMut},
     },
     image::{Image, ImageSampler},
     input::{keyboard::KeyCode, ButtonInput},
-    math::{UVec2, Vec2, Vec3, Vec4},
+    math::{UVec2, Vec2, Vec3, Vec4, Vec4Swizzles},
     mesh::{Mesh, Mesh2d},
     pbr::MaterialPlugin,
     render::{
@@ -45,9 +46,13 @@ use crate::{
     enemy::Knockup,
     floor::{FloorResource, SpawnFloorEntitiesMessage},
     pickup::setup_pickups,
-    helper::IsometricCameraFollow,
+    helper::{IsometricCameraFollow, Shake},
     layers::world_z,
-    player::RogueAsset,
+    manifest::floor::{DomainManifest, EnemyPalette},
+    map::generation::{GroundPatch, MapResource, MAP_HEIGHT, TILE_SIZE},
+    player::{Player, RogueAsset},
+    state::State,
+    stats::Revenge,
     rendering::pipeline::{
         init_post_process_pipeline, pixel_post_process_system, PixelPostProcessSettings,
     },
@@ -63,16 +68,16 @@ use super::{
 
 // The first preset is used at startup. F3 cycles in this order.
 const PIXEL_RESOLUTIONS: [UVec2; 3] = [
-    UVec2::new(854, 480),
+    UVec2::new(640, 360),
+    UVec2::new(960, 540),
     UVec2::new(480, 270),
-    UVec2::new(576, 324),
 ];
-const VIEW_WIDTH: f32 = 192.0;
+pub(super) const VIEW_WIDTH: f32 = 192.0;
 const CAMERA_NEAR: f32 = -1000.0;
 const CAMERA_FAR: f32 = 1000.0;
 
 #[derive(Component, Default)]
-struct PixelWorldCamera {
+pub(super) struct PixelWorldCamera {
     unsnapped_translation: Option<Vec3>,
 }
 
@@ -90,7 +95,7 @@ impl PixelCamera {
 }
 
 #[derive(Component)]
-struct PixelCanvasQuad;
+pub(super) struct PixelCanvasQuad;
 
 pub struct PixelRenderPlugin;
 
@@ -98,10 +103,19 @@ impl Plugin for PixelRenderPlugin {
     fn build(&self, app: &mut App) {
         load_shader_library!(app, "shaders/palette.wesl");
         load_shader_library!(app, "shaders/exit_light.wesl");
+        load_shader_library!(app, "shaders/electricity.wesl");
         load_shader_library!(app, "shaders/entrance_ruins.wesl");
         embedded_asset!(app, "shaders/post_processing.wesl");
         embedded_asset!(app, "shaders/canvas.wesl");
         load_shader_library!(app, "shaders/toon_ramp.wesl");
+        load_shader_library!(app, "shaders/stone_surface.wesl");
+        load_shader_library!(app, "shaders/scene.wesl");
+        load_shader_library!(app, "shaders/pixel_lights.wesl");
+        load_shader_library!(app, "shaders/liquid.wesl");
+        load_shader_library!(app, "shaders/inverted_crown.wesl");
+        load_shader_library!(app, "shaders/outlines.wesl");
+        load_shader_library!(app, "shaders/ambient_occlusion.wesl");
+        load_shader_library!(app, "shaders/contact_shadows.wesl");
         embedded_asset!(app, "shaders/toon.wesl");
         embedded_asset!(app, "shaders/pickup_orb.wesl");
         embedded_asset!(app, "shaders/toon_prepass.wesl");
@@ -117,17 +131,26 @@ impl Plugin for PixelRenderPlugin {
             (
                 snap_camera_and_update_canvas.before(AssetEventSystems),
                 snap_visual_children,
-                update_floor_rendering,
+                (update_floor_rendering, super::lights::spawn_particles, super::lights::drift).chain(),
             )
                 .before(TransformSystems::Propagate),
         )
         .add_systems(
             PostUpdate,
-            update_player_shadow.after(TransformSystems::Propagate),
+            (update_player_effects, super::lights::collect).after(TransformSystems::Propagate),
         )
         .add_systems(Update, (toggle_pixel_density, fit_pixel_canvas).chain())
         .add_systems(Update, toggle_pixel_style)
+        .add_systems(
+            Update,
+            (super::health_bars::spawn_bars, super::health_bars::update_bars)
+                .chain()
+                .after(fit_pixel_canvas)
+                .after(crate::game_states::ingame::InGameSet::Post),
+        )
         .add_plugins((
+            super::contact_shadows::ContactShadowPlugin,
+            super::swoosh::SwooshPlugin,
             Material2dPlugin::<PixelCanvas>::default(),
             MaterialPlugin::<ToonMaterial>::default(),
             MaterialPlugin::<super::OrbMaterial>::default(),
@@ -168,6 +191,7 @@ fn setup_pixel_camera(
         RenderTarget::Image(image_handle.clone().into()),
         pixel_camera.world_layer.clone(),
         PixelWorldCamera::default(),
+        Shake::default(),
         DepthPrepass,
         NormalPrepass,
         Msaa::Off,
@@ -188,10 +212,20 @@ fn setup_pixel_camera(
             highlight_strength: 0.12,
             shadow_strength: 0.10,
             enabled: 1,
+            guard_texels: GUARD_TEXELS as f32,
+            entrance_floor: 0,
             edge_light: KEY_LIGHT_POSITION.normalize(),
+            abyss: 0,
+            kiln_heat: 0.0,
+            tide: 0.0,
+            ripples: [Vec4::ZERO; 2],
             exit_light: Vec4::ZERO,
             ruins: Vec4::ZERO,
             player_shadow: Vec4::ZERO,
+            electricity: Vec2::ZERO,
+            ground_strike: Vec4::ZERO,
+            light_count: 0,
+            lights: default(),
             palette: prepare_palette(),
         },
     ));
@@ -312,11 +346,12 @@ fn restore_camera_translation(mut camera: Query<(&mut Transform, &mut PixelWorld
 }
 
 fn snap_camera_and_update_canvas(
-    mut camera: Query<(&mut Transform, &Projection, &mut PixelWorldCamera)>,
+    time: Res<Time>,
+    mut camera: Query<(&mut Transform, &Projection, &mut PixelWorldCamera, &mut Shake)>,
     canvas: Query<&MeshMaterial2d<PixelCanvas>, With<PixelCanvasQuad>>,
     mut materials: ResMut<Assets<PixelCanvas>>,
 ) {
-    let (Ok((mut transform, projection, mut camera)), Ok(canvas)) =
+    let (Ok((mut transform, projection, mut camera, mut shake)), Ok(canvas)) =
         (camera.single_mut(), canvas.single())
     else {
         return;
@@ -325,9 +360,11 @@ fn snap_camera_and_update_canvas(
         return;
     };
 
-    // Camera follow and shake work in continuous space. Snap only the pose sent to rendering.
+    // Restore the unshaken follow position next frame so impacts never cause drift.
     let translation = transform.translation;
-    let (snapped, offset) = snap_translation(translation, transform.rotation, projection.scale);
+    let shaken = translation + transform.rotation * shake.offset().extend(0.0);
+    shake.advance(time.delta_secs());
+    let (snapped, offset) = snap_translation(shaken, transform.rotation, projection.scale);
     camera.unsnapped_translation = Some(translation);
     transform.translation = snapped;
 
@@ -339,7 +376,7 @@ fn snap_camera_and_update_canvas(
     }
 }
 
-fn snap_visual_children(
+pub(super) fn snap_visual_children(
     camera: Query<(&Transform, &Projection), (With<PixelWorldCamera>, Without<PixelSnappedVisual>)>,
     parents: Query<(&Transform, Option<&Knockup>), Without<PixelSnappedVisual>>,
     mut visuals: Query<(&ChildOf, &mut Transform), With<PixelSnappedVisual>>,
@@ -366,6 +403,7 @@ fn snap_visual_children(
 fn update_floor_rendering(
     mut floors: MessageReader<SpawnFloorEntitiesMessage>,
     floor: Res<FloorResource>,
+    domains: Option<Res<DomainManifest>>,
     time: Res<Time>,
     mut camera: Query<&mut PixelPostProcessSettings, With<PixelWorldCamera>>,
 ) {
@@ -374,26 +412,219 @@ fn update_floor_rendering(
     };
     if let Some(spawn) = floors.read().last() {
         style.exit_light = spawn.portal_pos.extend(world_z::MAP).extend(1.0);
-        style.ruins = floor
+        style.entrance_floor = floor.floor;
+        style.kiln_heat = spawn.kiln_heat;
+        style.tide = domains
+            .as_ref()
+            .and_then(|domains| domains.spawn_mix(floor.floor))
+            .map_or(0.0, |mix| floor.floor.saturating_sub(mix.current.start).min(4) as f32 * 0.25);
+        style.ripples = [spawn.player_pos.extend(0.0).extend(0.0); 2];
+        style.abyss = match spawn.palette {
+            EnemyPalette::Keep => 0,
+            EnemyPalette::Choir => 1,
+            EnemyPalette::Kiln => 2,
+            EnemyPalette::Crown => 3,
+        };
+        let entrance = floor
             .domain
             .as_ref()
-            .filter(|domain| domain.name == "Entrance")
-            .map_or(Vec4::ZERO, |_| spawn.player_pos.extend(world_z::MAP).extend(1.0));
+            .is_some_and(|domain| domain.name == "Entrance");
+        style.ruins = spawn
+            .player_pos
+            .extend(world_z::MAP)
+            .extend(if entrance { 1.0 } else { 0.0 });
     }
     if style.ruins.w > 0.0 {
         style.ruins.w = time.elapsed_secs() + 1.0;
     }
 }
 
-fn update_player_shadow(
+#[derive(Default, Clone, Copy)]
+enum AuraMode {
+    #[default]
+    Reactive,
+    Sustained,
+    Off,
+}
+
+impl AuraMode {
+    fn intensity(self, seconds: f32, charged: bool) -> f32 {
+        match self {
+            Self::Off => 0.0,
+            _ if charged => 1.0,
+            Self::Sustained => 0.85,
+            Self::Reactive => {
+                // Short clusters with a soft attack and a longer afterglow.
+                let t = seconds % 3.2;
+                (t / 0.10).min((0.85 - t) / 0.32).clamp(0.0, 1.0) * 0.72
+            }
+        }
+    }
+}
+
+// Keep the contact fixed in world space while the stroke redraws above it.
+const STRIKE_DURATION: f32 = 0.30;
+
+fn strike_target(map: &MapResource, origin: Vec2, right: Vec2, beat: u32) -> Option<Vec2> {
+    let toward = Vec2::new(right.y, -right.x);
+    let side = if beat % 2 == 0 { -1.0 } else { 1.0 };
+    let reach = 6.0 + (beat.wrapping_mul(7) % 11) as f32 * 0.24;
+    for distance in [reach, 4.0] {
+        for sign in [side, -side] {
+            for forward in [3.8, -2.0] {
+                let point = origin + right * (sign * distance) + toward * forward;
+                if map.get_tile_at_world_pos(&point).is_some_and(|tile| tile.walkable)
+                    && map.clip_player_move(origin, point) == point
+                {
+                    return Some(point);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn advance_ripples(ripples: &mut [Vec4; 2], feet: Vec4, delta: f32) {
+    for ring in ripples.iter_mut() {
+        ring.z = (ring.z + delta).min(0.8);
+    }
+    if feet.w == 0.0 || feet.w > 1.56 {
+        return;
+    }
+    let distance = feet.xy().distance(ripples[0].xy());
+    if distance >= 2.4 && ripples[0].z >= 0.12 {
+        ripples[1] = ripples[0];
+        ripples[0] = feet.xy().extend(0.0).extend(1.0);
+    }
+}
+
+fn update_player_effects(
+    mut mode: Local<AuraMode>,
+    mut contact_patch: Local<Option<Entity>>,
+    keys: Res<ButtonInput<KeyCode>>,
+    time: Res<Time>,
+    map: Res<MapResource>,
+    patches: Query<(Entity, &GlobalTransform), With<GroundPatch>>,
+    actions: Query<(&State, &Revenge), With<Player>>,
     player: Query<&GlobalTransform, With<RogueAsset>>,
-    mut camera: Query<&mut PixelPostProcessSettings, With<PixelWorldCamera>>,
+    mut camera: Query<(&Transform, &mut PixelPostProcessSettings), With<PixelWorldCamera>>,
 ) {
-    if let Ok(mut style) = camera.single_mut() {
+    if keys.just_pressed(KeyCode::F4) {
+        *mode = match *mode {
+            AuraMode::Reactive => AuraMode::Sustained,
+            AuraMode::Sustained => AuraMode::Off,
+            AuraMode::Off => AuraMode::Reactive,
+        };
+    }
+    if let Ok((camera, mut style)) = camera.single_mut() {
+        let charged = actions.single().is_ok_and(|(state, revenge)| {
+            revenge.active || *state == State::Dashing
+        });
+        let seconds = (time.elapsed_secs_f64() % 1024.0) as f32;
+        style.electricity = Vec2::new(seconds, mode.intensity(seconds, charged));
         style.player_shadow = player.single().map_or(Vec4::ZERO, |model| {
             let position = model.translation();
             let lift = (position.z - world_z::MAP).max(0.0);
             position.truncate().extend(world_z::MAP).extend(1.0 + lift)
         });
+        if style.abyss == 1 {
+            let feet = style.player_shadow;
+            advance_ripples(&mut style.ripples, feet, time.delta_secs());
+        }
+        if style.enabled == 0 || style.electricity.y == 0.0 || style.player_shadow.w == 0.0 {
+            style.ground_strike = Vec4::ZERO;
+            return;
+        }
+
+        let origin = style.player_shadow.xy();
+        let mut point = style.ground_strike.xy();
+        let mut age = style.ground_strike.w + time.delta_secs();
+        if style.ground_strike.w == 0.0 || age >= STRIKE_DURATION || map.is_changed()
+            || origin.distance_squared(point) > 14.0 * 14.0
+        {
+            let right = (camera.rotation * Vec3::X).truncate().normalize_or_zero();
+            let beat = (seconds / STRIKE_DURATION) as u32;
+            let Some(target) = strike_target(&map, origin, right, beat) else {
+                style.ground_strike = Vec4::ZERO;
+                return;
+            };
+            point = target;
+            age = f32::EPSILON;
+            // Find the slab once per strike, then follow its shockwave displacement.
+            *contact_patch = patches.iter().find_map(|(entity, patch)| {
+                let offset = patch.translation().truncate() - point;
+                (offset.abs().max_element() <= TILE_SIZE * 0.25).then_some(entity)
+            });
+        }
+        // Portal tiles have no movable patches.
+        let z = contact_patch
+            .and_then(|entity| patches.get(entity).ok())
+            .map_or(world_z::MAP, |(_, patch)| patch.translation().z + MAP_HEIGHT * 0.5);
+        style.ground_strike = point.extend(z).extend(age);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ripples_stay_at_footfalls_and_expire_while_idle() {
+        let mut rings = [Vec4::ZERO; 2];
+        let feet = Vec4::new(4.0, 0.0, 0.0, 1.0);
+        advance_ripples(&mut rings, feet, 0.2);
+        assert_eq!(rings[0], feet);
+        advance_ripples(&mut rings, feet + Vec4::X * 4.0 + Vec4::W, 0.2);
+        assert_eq!(rings[0].xy(), feet.xy());
+        advance_ripples(&mut rings, feet + Vec4::X * 4.0, 0.2);
+        assert_eq!(rings[1].xy(), feet.xy());
+        advance_ripples(&mut rings, feet + Vec4::X * 4.0, 1.0);
+        assert!(rings.iter().all(|ring| ring.z == 0.8));
+    }
+
+    #[test]
+    fn strikes_choose_solid_ground_at_a_ledge_and_skip_empty_space() {
+        use crate::map::map::{Map, Room};
+        use bevy::math::IVec2;
+
+        let edge = Vec2::new(54.0, 0.0);
+        let map = MapResource::new(Map {
+            rooms: vec![Room::new(IVec2::ZERO, 5)],
+            bridges: Vec::new(),
+        });
+        let point = strike_target(&map, edge, Vec2::X, 1).unwrap();
+        assert!(point.x < edge.x);
+        assert!(map.get_tile_at_world_pos(&point).unwrap().walkable);
+        assert_eq!(strike_target(&MapResource::default(), edge, Vec2::X, 1), None);
+    }
+
+    #[test]
+    fn aura_bursts_leave_quiet_intervals_and_respect_the_override() {
+        assert!(AuraMode::Reactive.intensity(0.25, false) > 0.0);
+        assert_eq!(AuraMode::Reactive.intensity(2.0, false), 0.0);
+        assert_eq!(AuraMode::Reactive.intensity(2.0, true), 1.0);
+        assert!(AuraMode::Sustained.intensity(2.0, false) > 0.0);
+        assert_eq!(AuraMode::Off.intensity(0.25, true), 0.0);
+    }
+
+    #[test]
+    fn presets_fit_full_hd_and_default_fits_qhd_at_integer_scale() {
+        for resolution in PIXEL_RESOLUTIONS {
+            let scale = 1920 / resolution.x;
+            assert_eq!(resolution * scale, UVec2::new(1920, 1080));
+        }
+        assert_eq!(PIXEL_RESOLUTIONS[0] * 4, UVec2::new(2560, 1440));
+    }
+
+    #[test]
+    fn fractional_crop_leaves_room_for_two_texel_outlines_at_every_density() {
+        for resolution in PIXEL_RESOLUTIONS {
+            let padded = pixel_target(resolution).size();
+            let guard = (padded - resolution) / 2;
+            assert!(guard.min_element() >= 3);
+            let visible = padded - UVec2::splat(2 * GUARD_TEXELS);
+            let framing = visible.as_vec2() * world_units_per_texel(resolution);
+            assert!(framing.abs_diff_eq(Vec2::new(VIEW_WIDTH, VIEW_WIDTH * 9.0 / 16.0), 1e-4));
+        }
     }
 }

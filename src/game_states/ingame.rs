@@ -32,7 +32,7 @@ use crate::{
     controller::{attack_ability, dash_ability, finish_dash, move_player},
     enemy::EnemyBehaviourPlugin,
     floor::FloorPlugin,
-    helper::{follow_player_camera, helper_camera_controller, shake_system, IsometricCameraFollow},
+    helper::{follow_player_camera, helper_camera_controller, IsometricCameraFollow},
     movement::movement::MovementPlugin,
     player::PlayerActions,
     statistics::{auto_save, statistics, Statistics},
@@ -51,6 +51,7 @@ pub(crate) enum InGameSet {
 
 impl Plugin for InGamePlugin {
     fn build(&self, app: &mut App) {
+        crate::progression::register(app);
         app.add_message::<PlayerHit>()
             .add_message::<PlayerLevelUp>()
             .add_plugins(InputManagerPlugin::<PlayerActions>::default())
@@ -94,7 +95,6 @@ impl Plugin for InGamePlugin {
                         attack_ability,
                     )
                         .chain(),
-                    shake_system,
                     lifetimes,
                     projectile_break,
                     collect_pickups.before(level_up),
@@ -145,6 +145,7 @@ fn setup_game(
 ) {
     if !playtest.0 {
         let dir = dirs::data_dir().unwrap().join("relentless_revenge");
+        crate::progression::setup(&mut commands, &dir);
         commands.insert_resource(
             Persistent::<Statistics>::builder()
                 .name("statistics")

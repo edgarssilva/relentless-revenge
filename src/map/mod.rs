@@ -1,3 +1,6 @@
+mod lamps;
+mod foundations;
+mod debris;
 pub mod debug;
 pub mod generation;
 pub mod map;

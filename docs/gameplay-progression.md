@@ -2,6 +2,8 @@
 
 Relentless Revenge is a roguelike about becoming powerful enough to tear through crowds. The opening should already feel fast. The player runs, dashes, and chains three dagger strikes against small packs. Later, the same inputs hit more enemies and create new ways to move through a fight.
 
+See [Floor generation](floor-generation.md) for playable layout profiles and encounter budgets. See [The Descent](the-descent.md) for the proposed 20-floor route, enemy introductions, palettes and room interactions.
+
 ## First playable progression
 
 | Beat | What the player gets | What to look for |
@@ -13,7 +15,7 @@ Relentless Revenge is a roguelike about becoming powerful enough to tear through
 
 Use a fixed encounter and quick retry for this slice. Procedural floors can vary geometry and enemy groups while run structure controls when major rewards arrive. Give the player a suitable encounter immediately after each boss reward, and let them experience the power gain before raising enemy durability. A lingering damaging trail is a later variant that rewards placing a hazard where enemies will move.
 
-Start with powers resetting on death. Persistent milestones can unlock more powers for future reward pools. For example, a lifetime dash milestone could unlock the trail as an eligible reward. The player still earns it during a run. Permanent stat bonuses and the exact death cost remain open.
+See [What survives a run](unlocks.md) for playable upgrades, controls and further proposals. The proposal reserves damaging trail for the Brickmaker on floor 15 and gives lifetime dash milestones their own movement variants.
 
 ## Upgrades and evolutions
 
@@ -21,6 +23,7 @@ Start with powers resetting on death. Persistent milestones can unlock more powe
 | --- | --- | --- |
 | **Flip finisher** | Playable. Unlocks at level 6. | Adds a fourth combo hit. The player flips in place and lands with a circular strike that hits enemies around them. |
 | **Damaging dash** | Playable. Defeat Demon Slime on floor 5. | Damages each enemy once when the dash passes through or over them. Line up a pack to hit several enemies in one move. |
+| **Chain Hook** | Playable. Defeat Bell Keeper on floor 5. | Dash, then attack toward a distant target to pull it into dagger range. Against a boss, pull yourself toward it. |
 | **Flight** | Planned. Candidate for a later boss reward that evolves the dash. | Tap Space for the quick dash. Hold Space to flip into brief, steerable flight. The damaging dash upgrade carries over, so enemies you fly over also take damage. |
 | **Damaging trail** | Later idea. | Leaves a short-lived hazard along the route, rewarding the player for leading enemies through the trail. It could also work with flight. |
 
@@ -41,7 +44,7 @@ The current player has a Bevy ECS action state, combo timer, attack phase compon
 | Action in progress | Player component, cleared on action end or run reset | Active action and phase, phase timer, combo position, buffered input and expiry, locked aim, and action-specific timing such as dash recharge. |
 | Lifetime progress | Existing persistent statistics, plus an unlock record when needed | Lifetime counters and earned unlock IDs. Award each unlock once and persist it when granted. |
 
-An attack or dash takes a snapshot of its resolved parameters at startup. An upgrade earned during a swing applies from the next action. A new run starts from base combat settings and an empty run build, while the profile controls what can appear as a reward.
+An attack or dash takes a snapshot of its resolved parameters at startup. An upgrade earned during a swing applies from the next action. A new run starts with an empty run build. The profile applies purchased ranks and the equipped dash style to the base settings before resolving run rewards.
 
 Keep Bevy's app states for loading, menus, and gameplay. Use a typed ECS enum for the player action and its phase, moving phase timers into that runtime as the slice is implemented. Write explicit transitions for windup, active frames, recovery, dash, and return to movement. Give one system ownership of the action transition, including priority when dash and attack are pressed together. Keep the existing enemy state machines. The slice needs no new state-machine dependency.
 
@@ -54,7 +57,7 @@ Use separate attack and dash timings. Buffer one upcoming attack during the comb
 3. Sweep the upgraded dash over its actual movement after terrain clipping. Send hits through the existing damage path or a shared hit resolver extracted from it. Track targets for the whole dash so a dash can hit multiple enemies and each enemy takes damage once per dash. A lingering trail would need its own lifetime and repeat-hit rules.
 4. Once tuning benefits from editing data separately, add ability definitions to the existing YAML manifest loading flow. Use tagged, typed effect definitions with stable reward IDs and validate referenced combo steps, effects, and asset IDs on load. YAML can configure damage, timing, swing shape, trail lifetime, and other supported behavior. A mechanic such as projectile reflection requires a new typed behavior and gameplay code.
 
-A grant should go through one path whether it comes from XP, a boss, or a test room. That path checks eligibility and stacking, updates the run build, and rebuilds the resolved settings. Boss defeat should have an explicit completion path that grants the reward once and gates the exit on the encounter objective. Currently the floor clear check is driven by the regular enemy list, and a boss reaching zero health can fall through to generic despawn.
+A grant should go through one path whether it comes from XP, a boss, or a test room. That path checks eligibility and stacking, updates the run build, and rebuilds the resolved settings. Boss defeat has a separate completion path that grants the stolen power and XP once, then unlocks the exit.
 
 ## What to track and what the visuals read
 
@@ -77,7 +80,7 @@ Keep effect cues separate from damage rules. The fourth attack uses the attack p
 
 Run `cargo run -- --combat-playtest` for the fixed Maw Crawler, Flying Eye, and Sporeling encounter. Use WASD to move, J or left click to attack, and Space to dash. F5 retries with the base loadout, even after defeat. F6 grants the fourth attack for the current attempt. In a normal run, the finisher unlocks at level 6. For a comparison, play one attempt with the three-hit combo, then retry and press F6 before engaging. The practice room uses fixed spawns and disables random crits and lifetime statistics. The Flying Eye aims and fires a straight shot, the Sporeling closes for body contact, and the Maw Crawler commits to a lunge.
 
-The first slice implements the fixed encounter, buffered combo, independent dash timing, and fourth swing. The first boss grants damaging dash and opens the exit. Persistent ability unlocks are a follow-up step.
+The first slice implements the fixed encounter, buffered combo, independent dash timing, and fourth swing. For the persistent profile, rotating floor 5 boss and relic choices, play a normal run using the [progression controls](unlocks.md#playable-now).
 
 ## Enemy catalog
 

@@ -1,6 +1,13 @@
 use std::f32::consts::FRAC_PI_2;
 
-use bevy::{gltf::GltfAssetLabel, prelude::*};
+use bevy::{
+    gltf::GltfAssetLabel,
+    mesh::{
+        morph::{MeshMorphWeights, MorphWeights},
+        MeshTag,
+    },
+    prelude::*,
+};
 use bevy_rapier2d::prelude::{
     ActiveCollisionTypes, ActiveEvents, Collider, CollisionGroups, RigidBody,
 };
@@ -16,24 +23,26 @@ use crate::{
     map::generation::MapResource,
     movement::easing::EaseTo,
     player::{Player, PlayerHit},
-    rendering::{actor_material, ActorOutline, PixelSnappedVisual, ToonMaterial, ToonRamp},
+    rendering::{actor_material, enemy_material, ActorOutline, PixelSnappedVisual, ToonMaterial, ToonRamp},
     stats::{Cooldown, Damage, Health, Money, MovementSpeed, StatsBundle, XP},
     GameState,
 };
 
+mod animation;
 mod eye;
+mod gargoyle;
 mod state_machine;
 mod wander;
 
 use wander::{wander, Wander};
 
 pub(crate) use eye::EyeBolt;
-use eye::{aim_and_shoot, attach_bolt_visuals, update_bolts, update_eye_pose, EyeAttack, EyePose};
+use eye::{aim_and_shoot, attach_bolt_visuals, update_bolts, EyeAttack};
 
+use state_machine::update_maw;
 pub(crate) use state_machine::{closest_point_on_segment, MawState};
-use state_machine::{update_maw, update_maw_pose, MawPose};
 
-const NOTICE_DISTANCE: f32 = 46.0;
+pub(crate) const NOTICE_DISTANCE: f32 = 46.0;
 const CONTACT_DISTANCE: f32 = 7.5;
 const PLAYER_BODY_RADIUS: f32 = 3.5;
 const CONTACT_RECOVERY: f32 = 0.55;
@@ -78,6 +87,7 @@ impl Plugin for EnemyBehaviourPlugin {
                     tick_knockup,
                     chase_player,
                     update_maw,
+                    gargoyle::cast,
                     update_slime.after(resolve_boss_defeat),
                     aim_and_shoot,
                     wander,
@@ -87,10 +97,11 @@ impl Plugin for EnemyBehaviourPlugin {
                 )
                     .chain()
                     .after(damageable_collision),
-                update_eye_pose.after(aim_and_shoot),
-                update_maw_pose.after(update_maw),
+                animation::animate.after(wander),
+                gargoyle::show_eruption.after(gargoyle::cast),
                 update_slime_visuals.after(update_slime),
                 update_hit_flash.after(damageable_collision),
+                update_outlines.after(aim_and_shoot),
             )
                 .in_set(InGameSet::Post)
                 .run_if(in_state(GameState::InGame)),
@@ -101,16 +112,18 @@ impl Plugin for EnemyBehaviourPlugin {
 #[derive(Component)]
 pub struct Enemy;
 
-#[derive(Clone, Copy)]
+#[derive(Component, Clone, Copy)]
 pub(crate) enum EnemyKind {
     Maw,
     Eye,
     Sporeling,
+    Gargoyle,
 }
 
 impl EnemyKind {
     pub(crate) fn from_name(name: &str) -> Option<Self> {
         match name {
+            "Belfry Gargoyle" => Some(Self::Gargoyle),
             "Maw Crawler" => Some(Self::Maw),
             "Flying Eye" => Some(Self::Eye),
             "Sporeling" => Some(Self::Sporeling),
@@ -122,9 +135,13 @@ impl EnemyKind {
         use ToonRamp::*;
         // Slots follow the material order emitted by build_enemies.py.
         match self {
+            Self::Gargoyle => (
+                "models/enemies/belfry_gargoyle.glb",
+                &[Slate, Charcoal, Ivory, Moss, Crimson],
+            ),
             Self::Maw => (
                 "models/enemies/maw_crawler.glb",
-                &[Rust, Charcoal, Crimson, Ivory],
+                &[Rust, Ivory, Charcoal, Crimson],
             ),
             Self::Eye => (
                 "models/enemies/flying_eye.glb",
@@ -134,10 +151,22 @@ impl EnemyKind {
         }
     }
 
+    fn scale(self, elite: bool) -> f32 {
+        match (self, elite) {
+            (Self::Sporeling, false) => 0.84,
+            (Self::Eye, false) => 0.90,
+            (Self::Maw | Self::Gargoyle, false) => 1.0,
+            (Self::Maw, true) => 1.85,
+            (_, true) => 1.65,
+        }
+    }
+
     pub(crate) fn load(
         self,
         assets: &AssetServer,
         materials: &mut Assets<ToonMaterial>,
+        palette: crate::manifest::floor::EnemyPalette,
+        elite: bool,
     ) -> EnemyModel {
         let (path, ramps) = self.model();
         let meshes = ramps
@@ -147,13 +176,13 @@ impl EnemyKind {
                 let label = GltfAssetLabel::Primitive { mesh: 0, primitive };
                 (
                     assets.load(label.from_asset(path)),
-                    materials.add(actor_material(ramp, ActorOutline::Enemy)),
+                    materials.add(enemy_material(ramp, palette, elite)),
                 )
             })
             .collect();
 
         let radius = match self {
-            Self::Maw => 4.5,
+            Self::Maw | Self::Gargoyle => 4.5,
             Self::Eye => 3.7,
             Self::Sporeling => 4.0,
         };
@@ -161,7 +190,8 @@ impl EnemyKind {
             meshes,
             normal_flash: materials.add(actor_material(ToonRamp::Ivory, ActorOutline::Enemy)),
             crit_flash: materials.add(actor_material(ToonRamp::Violet, ActorOutline::Enemy)),
-            radius,
+            radius: radius * self.scale(elite),
+            elite,
             kind: self,
         }
     }
@@ -173,6 +203,7 @@ pub(crate) struct EnemyModel {
     crit_flash: Handle<ToonMaterial>,
     radius: f32,
     kind: EnemyKind,
+    elite: bool,
 }
 
 impl EnemyModel {
@@ -183,21 +214,24 @@ impl EnemyModel {
         position: Vec2,
         player: Vec2,
     ) -> Entity {
+        let vitality = if self.elite { 3 } else { 1 };
+        let reward = if self.elite { 2 } else { 1 };
         let enemy = commands
             .spawn((
                 Name::new(data.name.clone()),
                 Enemy,
+                self.kind,
                 Visibility::default(),
                 Transform::from_translation(position.extend(world_z::MAP))
                     .with_rotation(facing(player - position)),
                 StatsBundle {
-                    health: Health::new(data.health),
+                    health: Health::new(data.health * vitality),
                     damage: Damage::new(data.damage),
                     speed: MovementSpeed::new(data.speed),
-                    xp: XP::new(data.xp),
-                    cooldown: Cooldown::new(data.cooldown),
+                    xp: XP::new(data.xp * reward),
+                    cooldown: Cooldown::new(if self.elite { data.cooldown * 3 / 4 } else { data.cooldown }),
                 },
-                Money(data.money),
+                Money(data.money * reward),
                 BodyContact::new(self.radius, data.contact_damage),
                 Wander::new(position),
                 Damageable,
@@ -208,6 +242,9 @@ impl EnemyModel {
                 ActiveCollisionTypes::all(),
             ))
             .id();
+        if self.elite {
+            commands.entity(enemy).insert(Elite);
+        }
         let pivot = commands
             .spawn((
                 ChildOf(enemy),
@@ -216,16 +253,32 @@ impl EnemyModel {
                 Transform::from_rotation(Quat::from_rotation_x(FRAC_PI_2)),
             ))
             .id();
+        let pose_count = match self.kind {
+            EnemyKind::Gargoyle => 2,
+            EnemyKind::Maw => 5,
+            EnemyKind::Eye | EnemyKind::Sporeling => 3,
+        };
         let model = commands
-            .spawn((ChildOf(pivot), Transform::default(), Visibility::default()))
+            .spawn((
+                ChildOf(pivot),
+                Transform::from_scale(Vec3::splat(self.kind.scale(self.elite))),
+                Visibility::default(),
+                animation::Motion::new(enemy, position),
+                MorphWeights::new(
+                    vec![0.0; pose_count],
+                    Some(self.meshes[0].0.clone()),
+                )
+                .expect("enemy pose count fits Bevy's morph limit"),
+            ))
             .id();
         match self.kind {
+            EnemyKind::Gargoyle => {
+                commands.entity(enemy).remove::<Wander>().insert(gargoyle::Gargoyle::new(&data.attack));
+            }
             EnemyKind::Eye => {
-                commands.entity(model).insert(EyePose(enemy));
                 commands.entity(enemy).insert(EyeAttack::new(&data.attack));
             }
             EnemyKind::Maw => {
-                commands.entity(model).insert(MawPose(enemy));
                 commands.entity(enemy).insert(MawState::default());
             }
             EnemyKind::Sporeling => {
@@ -236,9 +289,10 @@ impl EnemyModel {
             commands.spawn((
                 ChildOf(model),
                 Mesh3d(mesh.clone()),
+                MeshMorphWeights::Reference(model),
                 MeshMaterial3d(material.clone()),
+                EnemyPrimitive(enemy),
                 FlashMaterials {
-                    enemy,
                     original: material.clone(),
                     normal: self.normal_flash.clone(),
                     critical: self.crit_flash.clone(),
@@ -399,9 +453,52 @@ pub(crate) struct HitFlash {
     pub critical: bool,
 }
 
+// Keep the outline on the mesh so shared materials and hit flashes never change it.
+#[derive(Component)]
+#[require(MeshTag)]
+pub(crate) struct EnemyPrimitive(pub Entity);
+
+/// Optional visual rank. Attack telegraphs take priority over the elite rim.
+#[derive(Component)]
+pub(crate) struct Elite;
+
+fn update_outlines(
+    owners: Query<(
+        Option<&MawState>,
+        Option<&EyeAttack>,
+        Option<&gargoyle::Gargoyle>,
+        Option<&SlimeAttack>,
+        Has<Elite>,
+    )>,
+    mut meshes: Query<(&EnemyPrimitive, &mut MeshTag)>,
+    mut tags: Local<bevy::ecs::entity::EntityHashMap<u32>>,
+) {
+    // IDs only need to match within this frame. Assign one per owner so the
+    // first 64 actors never collide, even when their entity indices repeat.
+    tags.clear();
+    for (owner, mut tag) in &mut meshes {
+        let id = tags.len() as u32 & 63;
+        let value = *tags.entry(owner.0).or_insert_with(|| {
+            let Ok((maw, eye, gargoyle, slime, elite)) = owners.get(owner.0) else {
+                return id << 3;
+            };
+            let attacking = maw.is_some_and(MawState::is_committed)
+                || eye.is_some_and(EyeAttack::is_aiming)
+                || gargoyle.is_some_and(gargoyle::Gargoyle::is_marking)
+                || slime.is_some_and(SlimeAttack::is_winding_up);
+            (id << 3)
+                | (u32::from(elite) << 2)
+                | (u32::from(slime.is_some()) << 1)
+                | u32::from(attacking)
+        });
+        if tag.value != value {
+            tag.value = value;
+        }
+    }
+}
+
 #[derive(Component)]
 struct FlashMaterials {
-    enemy: Entity,
     original: Handle<ToonMaterial>,
     normal: Handle<ToonMaterial>,
     critical: Handle<ToonMaterial>,
@@ -411,7 +508,7 @@ fn update_hit_flash(
     time: Res<Time>,
     mut commands: Commands,
     mut flashes: Query<(Entity, &mut HitFlash)>,
-    mut meshes: Query<(&FlashMaterials, &mut MeshMaterial3d<ToonMaterial>)>,
+    mut meshes: Query<(&EnemyPrimitive, &FlashMaterials, &mut MeshMaterial3d<ToonMaterial>)>,
 ) {
     for (entity, mut flash) in &mut flashes {
         flash.timer.tick(time.delta());
@@ -420,8 +517,8 @@ fn update_hit_flash(
         }
     }
 
-    for (materials, mut current) in &mut meshes {
-        let desired = match flashes.get(materials.enemy) {
+    for (owner, materials, mut current) in &mut meshes {
+        let desired = match flashes.get(owner.0) {
             Ok((_, flash)) if !flash.timer.is_finished() => {
                 if flash.critical {
                     &materials.critical
@@ -443,6 +540,55 @@ mod tests {
 
     use super::*;
     use crate::map::map::{Map, Room};
+
+    #[test]
+    fn overlapping_pack_has_distinct_outline_ids() {
+        let mut app = App::new();
+        app.add_systems(Update, update_outlines);
+        let mut parts = Vec::new();
+        for _ in 0..64 {
+            let owner = app.world_mut().spawn_empty().id();
+            parts.push(app.world_mut().spawn(EnemyPrimitive(owner)).id());
+        }
+        app.update();
+        let mut mask = 0u64;
+        for part in parts {
+            let tag = app.world().get::<MeshTag>(part).unwrap().value;
+            mask |= 1u64 << (tag >> 3);
+        }
+        assert_eq!(mask, u64::MAX);
+    }
+
+    #[test]
+    fn outline_tracks_attack_without_changing_the_shared_mesh_identity() {
+        let mut app = App::new();
+        app.add_systems(Update, update_outlines);
+        let enemy = app.world_mut().spawn(MawState::Pursuit).id();
+        let body = app.world_mut().spawn(EnemyPrimitive(enemy)).id();
+        let jaws = app.world_mut().spawn(EnemyPrimitive(enemy)).id();
+        let tag = |app: &App, part| app.world().get::<MeshTag>(part).unwrap().value;
+
+        app.update();
+        let idle = tag(&app, body);
+        assert_eq!(idle & 7, 0);
+        assert_eq!(tag(&app, jaws), idle);
+
+        app.world_mut().entity_mut(enemy).insert(MawState::Windup {
+            remaining: 0.3,
+            direction: Vec2::X,
+        });
+        app.update();
+        assert_eq!(tag(&app, body), idle | 1);
+        assert_eq!(tag(&app, jaws), idle | 1);
+
+        app.world_mut().entity_mut(enemy).insert(MawState::Pursuit);
+        app.update();
+        assert_eq!(tag(&app, jaws), idle);
+
+        app.world_mut().entity_mut(enemy).insert(Elite);
+        app.update();
+        assert_eq!(tag(&app, jaws), idle | 4);
+    }
 
     #[test]
     fn knockup_reaches_its_apex_and_expires_without_moving_the_body() {

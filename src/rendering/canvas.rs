@@ -2,7 +2,8 @@ use bevy::{
     prelude::*, render::render_resource::AsBindGroup, shader::ShaderRef, sprite_render::Material2d,
 };
 
-pub(super) const GUARD_TEXELS: u32 = 1;
+// Two texels for the outline kernel, plus one exposed by the fractional crop.
+pub(super) const GUARD_TEXELS: u32 = 3;
 
 /// A render-only child of a grounded actor whose origin is snapped in screen space.
 #[derive(Component)]

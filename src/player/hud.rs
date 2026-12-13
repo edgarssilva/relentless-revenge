@@ -13,9 +13,6 @@ use crate::{
 };
 
 #[derive(Component)]
-pub(crate) struct PlayerHud;
-
-#[derive(Component)]
 pub(crate) struct DamageFrame;
 
 #[derive(Component)]
@@ -24,27 +21,123 @@ pub(crate) struct DamageText;
 #[derive(Component)]
 pub(crate) struct ProgressToast;
 
-pub(crate) fn spawn_player_hud(mut commands: Commands) {
-    commands
-        .spawn((
-            Node {
-                position_type: PositionType::Absolute,
-                top: px(16),
-                left: px(16),
-                padding: UiRect::axes(px(14), px(10)),
-                ..default()
-            },
-            BackgroundColor(Color::srgba(0.06, 0.07, 0.10, 0.88)),
-        ))
-        .with_child((
-            PlayerHud,
-            Text::default(),
-            TextFont {
-                font_size: FontSize::Px(16.0),
-                ..default()
-            },
-        ));
+#[derive(Clone, Copy)]
+pub(crate) enum Meter {
+    Health,
+    Rage,
+    Experience,
+}
 
+#[derive(Component)]
+pub(crate) struct Fill {
+    meter: Meter,
+    fraction: Option<f32>,
+}
+
+#[derive(Component)]
+pub(crate) enum Readout {
+    Meter(Meter),
+    Actions,
+    Objective,
+    Details,
+}
+
+fn pixel_font(font: &Handle<Font>) -> TextFont {
+    TextFont {
+        font: font.clone().into(),
+        font_size: FontSize::Px(32.0),
+        font_smoothing: bevy::text::FontSmoothing::None,
+        ..default()
+    }
+}
+
+pub(crate) fn spawn_player_hud(
+    mut commands: Commands,
+    assets: Res<AssetServer>,
+    game: Res<crate::game_states::loading::GameAssets>,
+) {
+    let font = pixel_font(&game.font);
+    commands
+        .spawn(Node {
+            position_type: PositionType::Absolute,
+            left: px(16),
+            top: px(16),
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Start,
+            ..default()
+        })
+        .with_children(|hud| {
+            for (meter, path, base, light, shade) in [
+                (Meter::Health, "ui/hp.png", 0xea3b42, 0xff7770, 0x9c2633),
+                (Meter::Rage, "ui/rage.png", 0xf06530, 0xffb945, 0xa5312b),
+                (Meter::Experience, "ui/xp.png", 0x3f5cb3, 0x9cb6f4, 0x293f7e),
+            ] {
+                // The 154 x 19 frames are drawn at 2x, with a 125 x 10 inset.
+                hud.spawn((
+                    ImageNode::new(assets.load(path)),
+                    Node {
+                        width: px(308),
+                        height: px(38),
+                        ..default()
+                    },
+                ))
+                .with_children(|row| {
+                    row.spawn((
+                        Fill {
+                            meter,
+                            fraction: None,
+                        },
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: px(40),
+                            top: px(10),
+                            width: px(0),
+                            height: px(20),
+                            border: UiRect::vertical(px(2)),
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgb_u32(base)),
+                        BorderColor {
+                            top: Color::srgb_u32(light),
+                            bottom: Color::srgb_u32(shade),
+                            ..default()
+                        },
+                    ));
+                    row.spawn((
+                        Readout::Meter(meter),
+                        Text::default(),
+                        font.clone(),
+                        TextShadow {
+                            offset: Vec2::splat(2.),
+                            color: Color::BLACK,
+                        },
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: px(48),
+                            top: px(-2),
+                            ..default()
+                        },
+                    ));
+                });
+            }
+            for label in [Readout::Actions, Readout::Objective, Readout::Details] {
+                hud.spawn((
+                    label,
+                    Text::default(),
+                    font.clone(),
+                    Node {
+                        margin: UiRect::top(px(4)),
+                        padding: UiRect::horizontal(px(8)),
+                        ..default()
+                    },
+                    BackgroundColor(Color::srgba(0.06, 0.05, 0.11, 0.9)),
+                ));
+            }
+        });
+    spawn_feedback(&mut commands, font);
+}
+
+fn spawn_feedback(commands: &mut Commands, font: TextFont) {
     commands
         .spawn((
             DamageFrame,
@@ -75,10 +168,7 @@ pub(crate) fn spawn_player_hud(mut commands: Commands) {
                     DamageText,
                     Text::default(),
                     TextColor(Color::srgb(1.0, 0.68, 0.65)),
-                    TextFont {
-                        font_size: FontSize::Px(20.0),
-                        ..default()
-                    },
+                    font.clone(),
                 ));
         });
 
@@ -98,10 +188,7 @@ pub(crate) fn spawn_player_hud(mut commands: Commands) {
             },
             Text::default(),
             TextColor(Color::srgb(0.85, 0.96, 1.0)),
-            TextFont {
-                font_size: FontSize::Px(20.0),
-                ..default()
-            },
+            font.clone(),
             BackgroundColor(Color::srgba(0.07, 0.13, 0.22, 0.94)),
             Visibility::Hidden,
         ));
@@ -129,115 +216,189 @@ pub(crate) fn update_player_hud(
     playtest: Res<CombatPlaytest>,
     floor: Res<FloorResource>,
     portal: Res<PortalProgress>,
-    bosses: Query<&Health, With<Boss>>,
-    mut hud: Query<&mut Text, With<PlayerHud>>,
+    bosses: Query<(&Health, &Name), With<Boss>>,
+    save: Option<Res<crate::progression::Save>>,
+    time: Res<Time>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut fills: Query<(&mut Fill, &mut Node)>,
+    mut labels: Query<(&Readout, &mut Text, &mut Node), Without<Fill>>,
 ) {
-    let Ok(mut text) = hud.single_mut() else {
-        return;
-    };
+    let player = player.single().ok();
+    let mut targets = [0.; 3];
+    let mut messages = [String::new(), String::new(), String::new()];
+    let mut actions = "DEFEATED".to_owned();
+    let mut objective = String::new();
+    let mut details = String::new();
 
-    let mut status = match player.single() {
-        Ok((
-            health,
-            rage,
-            damage,
-            crit,
-            speed,
-            level,
-            xp,
-            progression,
-            money,
-            combat,
-            dash,
-            state,
-            transform,
-        )) => {
-            let rage_status = if rage.active { "  •  REVENGE" } else { "" };
-            let multiplier = rage.multiplier();
-            let dash_status = if dash.is_ready() {
-                "Ready".to_owned()
-            } else {
-                format!("{:.1}s", dash.timer.remaining_secs())
-            };
-            let dash_upgrade = if combat.has_damaging_dash() {
-                " · Damaging dash"
-            } else {
-                ""
-            };
-            let combo_status = if matches!(state, State::Attacking(3)) {
-                "4 / 4 · Flip finisher".to_owned()
-            } else if combat.has_finisher() {
-                "4 hits · Flip finisher unlocked".to_owned()
-            } else {
-                format!(
-                    "3 hits · Flip finisher at level {}",
-                    PlayerCombat::FINISHER_LEVEL
-                )
-            };
-            let exit_status = if playtest.0 {
-                String::new()
-            } else {
-                let position = transform.translation.truncate();
-                let exit = match portal.destination {
-                    _ if portal.boss_locked => floor
-                        .boss
-                        .and_then(|boss| bosses.get(boss).ok())
-                        .map_or_else(
-                            || "Defeat Demon Slime to descend".to_owned(),
-                            |hp| format!("Demon Slime  {} / {} · Exit locked", hp.current, hp.max),
-                        ),
-                    Some(_) if portal.fraction() >= 1.0 => "Descending…".to_owned(),
-                    Some(_) if portal.fraction() > 0.0 => {
-                        format!("Descending  {:.0}%", portal.fraction() * 100.0)
-                    }
-                    Some(destination) if position.distance(destination) <= TILE_SIZE * 2.0 => {
-                        "Stand on the exit ring".to_owned()
-                    }
-                    Some(destination) => {
-                        let offset = destination - position;
-                        format!(
-                            "Exit {}  {:.0} tiles",
-                            exit_arrow(offset),
-                            (offset.length() / TILE_SIZE).ceil()
-                        )
-                    }
-                    None => "Final floor".to_owned(),
-                };
-                format!("\nFloor {}  ·  {}", floor.floor, exit)
-            };
-            format!(
-                "Health  {} / {}\nRage  {:.0} / {:.0}{}\nDamage  {:.0}   Speed  {:.0}\nCrit  {:.0}% ×{}\nLevel  {}   XP  {} / {}\nMoney  {}\nDash  {dash_status}{dash_upgrade}\nCombo  {combo_status}{exit_status}",
-                health.current,
-                health.max,
-                rage.amount.floor(),
-                rage.total,
-                rage_status,
-                (damage.amount as f32 * multiplier).round(),
-                speed.speed as f32 * multiplier,
-                crit.chance * 100.0,
-                crit.multiplier,
-                level.level,
-                xp.amount,
-                progression.xp_to_level_up(level.level),
-                money.0,
-            )
+    if let Some((
+        health,
+        rage,
+        damage,
+        crit,
+        speed,
+        level,
+        xp,
+        progression,
+        money,
+        combat,
+        dash,
+        state,
+        transform,
+    )) = player
+    {
+        let (earned, needed) = level_progress(level.level, xp.amount, progression);
+        targets = [
+            health.current as f32 / health.max.max(1) as f32,
+            rage.amount / rage.total.max(1.),
+            earned as f32 / needed.max(1) as f32,
+        ];
+        let mode = if rage.active { "REVENGE" } else { "RAGE" };
+        messages = [
+            format!("HP   {} / {}", health.current, health.max),
+            format!("{mode}   {:.0} / {:.0}", rage.amount.floor(), rage.total),
+            format!("LV {}  {}/{} XP", level.level, earned, needed),
+        ];
+        let dash_status = if dash.is_ready() {
+            "READY".to_owned()
+        } else {
+            format!("{:.1}s", dash.timer.remaining_secs())
+        };
+        let upgrade = if combat.has_damaging_dash() { "+" } else { "" };
+        actions = format!("DASH{upgrade} {dash_status}   {} G   [TAB]", money.0);
+        if matches!(state, State::Attacking(3)) {
+            actions = "FLIP FINISHER   4 / 4".to_owned();
         }
-        Err(_) => "Defeated".to_owned(),
-    };
-
+        if keys.pressed(KeyCode::Tab) {
+            let multiplier = rage.multiplier();
+            let combo = if combat.has_finisher() {
+                "4 hits - Flip finisher".to_owned()
+            } else {
+                format!("3 hits - Flip at LV {}", PlayerCombat::FINISHER_LEVEL)
+            };
+            details = format!(
+                "DMG {:.0}   SPD {:.0}   CRIT {:.0}% x{}\n{combo}",
+                damage.amount as f32 * multiplier,
+                speed.speed as f32 * multiplier,
+                crit.chance * 100.,
+                crit.multiplier
+            );
+            if combat.has_damaging_dash() {
+                details.push_str("\nDamaging dash");
+            }
+            if combat.has(super::combat::RunUpgrade::ChainHook) {
+                details.push_str("\nChain Hook - dash then attack");
+            }
+            details.push_str(&crate::progression::relics(combat));
+            if let Some(save) = &save {
+                details.push_str(&format!(
+                    "\n{:?}   {} combat dashes",
+                    save.style, save.combat_dashes
+                ));
+            }
+        }
+        if !playtest.0 {
+            let position = transform.translation.truncate();
+            let exit = match portal.destination {
+                _ if portal.boss_locked => floor
+                    .boss
+                    .and_then(|boss| bosses.get(boss).ok())
+                    .map_or_else(
+                        || "Defeat the boss to descend".to_owned(),
+                        |(hp, name)| format!("{name}  {} / {} - Exit locked", hp.current, hp.max),
+                    ),
+                Some(_) if portal.fraction() >= 1.0 => "Descending...".to_owned(),
+                Some(_) if portal.fraction() > 0.0 => {
+                    format!("Descending  {:.0}%", portal.fraction() * 100.0)
+                }
+                Some(destination) if position.distance(destination) <= TILE_SIZE * 2.0 => {
+                    "Stand on the exit ring".to_owned()
+                }
+                Some(destination) => {
+                    let offset = destination - position;
+                    format!(
+                        "Exit {}  {:.0} tiles",
+                        exit_direction(offset),
+                        (offset.length() / TILE_SIZE).ceil()
+                    )
+                }
+                None => "Final floor".to_owned(),
+            };
+            objective = format!("F{}  {exit}", floor.floor);
+            if matches!(floor.floor, 3 | 4) {
+                objective.push_str(&format!("\nFloor 5 boss - {}", floor.opening_boss.name()));
+            }
+            if floor.pending_relics > 0 && !keys.pressed(KeyCode::Tab) {
+                details = crate::progression::relic_menu(&floor.relic_offer);
+            }
+        }
+    }
     if playtest.0 {
-        status.push_str("\nF5  Retry room   F6  Unlock flip finisher");
+        objective = "F5 Retry   F6 Unlock flip".to_owned();
+    } else if let Some(save) = &save {
+        let won = crate::progression::won(&floor, &portal);
+        if player.is_none() || won {
+            actions = if won { "VICTORY" } else { "DEFEATED" }.to_owned();
+            objective = format!("Reached floor {}", floor.floor);
+            details = save.shop();
+        }
     }
 
-    if text.0 != status {
-        text.0 = status;
+    for (mut fill, mut node) in &mut fills {
+        let target = player.map(|_| targets[fill.meter as usize]);
+        let width = px(fill.advance(target, time.delta_secs()));
+        if node.width != width {
+            node.width = width;
+        }
+    }
+    for (label, mut text, mut node) in &mut labels {
+        let value = match label {
+            Readout::Meter(meter) => &messages[*meter as usize],
+            Readout::Actions => &actions,
+            Readout::Objective => &objective,
+            Readout::Details => &details,
+        };
+        let display = if value.is_empty() {
+            Display::None
+        } else {
+            Display::Flex
+        };
+        if node.display != display {
+            node.display = display;
+        }
+        if text.0 != *value {
+            text.0.clone_from(value);
+        }
     }
 }
 
-fn exit_arrow(offset: Vec2) -> &'static str {
+impl Fill {
+    fn advance(&mut self, target: Option<f32>, dt: f32) -> f32 {
+        // Keep subpixel progress during slow rage decay. Ease 99% of a change in 150 ms.
+        self.fraction = target.map(|value| {
+            let end = value.clamp(0., 1.);
+            let start = self.fraction.unwrap_or(end);
+            end + (start - end) * (-31. * dt).exp()
+        });
+        (125. * self.fraction.unwrap_or_default()).round() * 2.
+    }
+}
+
+fn level_progress(level: i32, xp: u32, progression: &Progression) -> (u32, u32) {
+    let start = if level > 1 {
+        progression.xp_to_level_up(level - 1)
+    } else {
+        0
+    };
+    (
+        xp.saturating_sub(start),
+        progression.xp_to_level_up(level).saturating_sub(start),
+    )
+}
+
+fn exit_direction(offset: Vec2) -> &'static str {
     // Match the world axes to the isometric view used by the movement controls.
     let screen = Vec2::new(offset.x + offset.y, offset.y - offset.x);
-    let arrows = ["→", "↗", "↑", "↖", "←", "↙", "↓", "↘"];
+    let arrows = ["E", "NE", "N", "NW", "W", "SW", "S", "SE"];
     let sector = (screen.to_angle() / std::f32::consts::FRAC_PI_4).round() as i32;
     arrows[sector.rem_euclid(8) as usize]
 }
@@ -260,17 +421,21 @@ pub(crate) fn update_progress_toast(
     };
 
     let notice = match (boss, level, entered_floor) {
-        (Some(boss), _, _) if boss.unlocked_dash => {
-            Some("Demon Slime defeated · Damaging dash unlocked".to_owned())
+        (Some(boss), _, _) => {
+            let reward = match (boss.unlocked, boss.kind) {
+                (false, _) => "",
+                (true, crate::boss::BossKind::DemonSlime) => " - Damaging dash unlocked",
+                (true, crate::boss::BossKind::BellKeeper) => " - Chain Hook: dash then attack",
+            };
+            Some(format!("{} defeated{reward}", boss.kind.name()))
         }
-        (Some(_), _, _) => Some("Demon Slime defeated".to_owned()),
-        (None, _, false) if *remaining > 0.0 && text.0.starts_with("Demon Slime defeated") => None,
+        (None, _, false) if *remaining > 0.0 && text.0.contains(" defeated") => None,
         (None, Some(level), _) if level.unlocked_finisher => {
-            Some(format!("LEVEL {}  ·  Flip finisher unlocked", level.level))
+            Some(format!("LEVEL {}  -  Flip finisher unlocked", level.level))
         }
-        (None, Some(level), _) => Some(format!("LEVEL {}  ·  Health restored", level.level)),
+        (None, Some(level), _) => Some(format!("LEVEL {}  -  Health restored", level.level)),
         (None, None, true) => Some(match &floor.domain {
-            Some(domain) => format!("FLOOR {}  ·  {}", floor.floor, domain.name),
+            Some(domain) => format!("FLOOR {}  -  {}", floor.floor, domain.name),
             None => format!("FLOOR {}", floor.floor),
         }),
         (None, None, false) => None,
@@ -335,6 +500,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn experience_resets_at_each_threshold_and_keeps_overflow() {
+        let progression = Progression::new(100, 1.5);
+        assert_eq!(level_progress(1, 0, &progression), (0, 150));
+        assert_eq!(level_progress(2, 150, &progression), (0, 75));
+        assert_eq!(level_progress(2, 166, &progression), (16, 75));
+    }
+
+    #[test]
+    fn meters_ease_both_ways_and_snap_on_respawn() {
+        let mut fill = Fill {
+            meter: Meter::Rage,
+            fraction: None,
+        };
+        assert_eq!(fill.advance(Some(0.), 0.), 0.);
+        let rising = fill.advance(Some(1.), 0.016);
+        assert!(rising > 0. && rising < 250.);
+        assert_eq!(rising % 2., 0.);
+        assert_eq!(fill.advance(Some(1.2), 0.2), 250.);
+        assert!(fill.advance(Some(0.), 0.016) < 250.);
+        assert_eq!(fill.advance(None, 0.), 0.);
+        assert_eq!(fill.advance(Some(1.), 0.), 250.);
+    }
+
+    #[test]
     fn progression_toast_distinguishes_floors_and_the_flip_unlock() {
         let mut app = App::new();
         app.add_message::<GenerateFloorMessage>()
@@ -346,7 +535,9 @@ mod tests {
                 ..default()
             })
             .insert_resource(Time::<()>::default())
-            .add_systems(Startup, spawn_player_hud)
+            .add_systems(Startup, |mut commands: Commands| {
+                spawn_feedback(&mut commands, default())
+            })
             .add_systems(Update, update_progress_toast);
         app.world_mut()
             .write_message(GenerateFloorMessage { seed: 1 });
@@ -364,7 +555,7 @@ mod tests {
         app.update();
         assert_eq!(
             toast.single(app.world()).unwrap().0 .0,
-            "LEVEL 6  ·  Flip finisher unlocked"
+            "LEVEL 6  -  Flip finisher unlocked"
         );
 
         app.world_mut()
@@ -379,7 +570,9 @@ mod tests {
         let mut app = App::new();
         app.add_message::<PlayerHit>()
             .insert_resource(Time::<()>::default())
-            .add_systems(Startup, spawn_player_hud)
+            .add_systems(Startup, |mut commands: Commands| {
+                spawn_feedback(&mut commands, default())
+            })
             .add_systems(Update, update_player_hit_feedback);
         app.update();
 

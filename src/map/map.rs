@@ -5,7 +5,7 @@ use bevy::{
 use turborand::{rng::Rng, SeededCore, TurboRand};
 
 use crate::{
-    manifest::floor::DomainData, map::generation::TILE_SIZE, movement::direction::Direction,
+    manifest::floor::FloorPlan, map::generation::TILE_SIZE, movement::direction::Direction,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -89,26 +89,31 @@ impl Map {
             }
         }
 
-        for bridge in &self.bridges {
-            for pos in &bridge.pos {
-                tiles.entry(*pos * TILE_SIZE as i32).and_modify(|tile| {
-                    if !tile.is_center {
+        // Keep the approaches free of pillars, debris and spawns without
+        // widening a non-spawnable strip through the entire room.
+        for pair in self.rooms.windows(2) {
+            let dir = (pair[1].pos - pair[0].pos).signum();
+            for (room, step) in [(&pair[0], dir), (&pair[1], -dir)] {
+                for distance in 1..=room.radius {
+                    let pos = (room.pos + step * distance) * TILE_SIZE as i32;
+                    if let Some(tile) = tiles.get_mut(&pos) {
                         tile.variant = TileVariant::Accented;
+                        tile.spawnable = false;
                     }
-                    tile.spawnable = false;
-                }).or_insert_with(||
-                    Tile {
-                        pos: *pos,
-                        walkable: true,
-                        is_center: false,
-                        empty_neighbors: Vec::new(),
-                        variant: TileVariant::Accented,
-                        spawnable: false, //TODO: Should be fine to make the bridges spawnable
-                        firt_room: false,
-                        last_room: false,
-                    }
-                );
+                }
             }
+        }
+        for &pos in self.bridges.iter().flat_map(|bridge| &bridge.pos) {
+            tiles.entry(pos * TILE_SIZE as i32).or_insert_with(|| Tile {
+                pos,
+                walkable: true,
+                is_center: false,
+                empty_neighbors: Vec::new(),
+                variant: TileVariant::Accented,
+                spawnable: false,
+                firt_room: false,
+                last_room: false,
+            });
         }
 
         let existing_positions: HashSet<IVec2> = tiles.keys().cloned().collect();
@@ -132,108 +137,181 @@ impl Map {
     }
 }
 
-pub fn generate_map(domain: &DomainData, seed: u64) -> Map {
-    let rand = Rng::with_seed(seed);
-    let room_count = rand.u32(domain.rooms.0..=domain.rooms.1).max(1);
-    let radius = || rand.u32(domain.room_size.0..=domain.room_size.1).max(1) as i32;
+pub fn generate_map(plan: &FloorPlan, seed: u64) -> Map {
+    let rng = Rng::with_seed(seed);
+    let p = plan.profile;
+    let count = plan.rooms.floor() as usize + usize::from(rng.f32() < plan.rooms.fract());
+    let radius = || rng.i32(p.room_radius.0..=p.room_radius.1);
+    let directions = [IVec2::X, IVec2::Y, IVec2::NEG_X, IVec2::NEG_Y];
+    let mut forward = directions[rng.usize(..4)];
     let mut rooms = vec![Room::new(IVec2::new(8, 8), radius())];
     let mut bridges = Vec::new();
-
-    let directions = [IVec2::X, IVec2::Y, IVec2::NEG_X, IVec2::NEG_Y];
-    let forward = directions[rand.usize(..directions.len())];
-    let lateral = IVec2::new(-forward.y, forward.x);
-    for _ in 1..room_count {
-        let previous = rooms.last().unwrap();
+    for index in 1..count {
+        let previous = &rooms[index - 1];
         let next_radius = radius();
-        let gap = rand.i32(2..=4);
-        let separation = previous.radius + next_radius + gap;
-        let sideways = rand.i32(-next_radius..=next_radius);
-        let next = previous.pos + forward * separation + lateral * sideways;
-
-        bridges.push(generate_bridge(previous.pos, next, forward, lateral, sideways, &rand));
-        rooms.push(Room::new(next, next_radius));
+        let length = rng.i32(p.bridge_length.0..=p.bridge_length.1);
+        let width = if rng.u8(0..100) < p.narrow_percent {
+            1
+        } else {
+            rng.i32(p.bridge_width.0..=p.bridge_width.1)
+        };
+        let side = IVec2::new(-forward.y, forward.x) * if rng.bool() { 1 } else { -1 };
+        let choices = if index > 1 && rng.u8(0..100) < p.turn_percent {
+            [side, -side, forward]
+        } else {
+            [forward, side, -side]
+        };
+        let separation = previous.radius + next_radius + length + 1;
+        let candidate = choices.into_iter().find_map(|dir| {
+            let next = Room::new(previous.pos + dir * separation, next_radius);
+            let bridge = generate_bridge(previous, dir, length, width);
+            clear_of_layout(&rooms[..index - 1], &bridges, &next, &bridge)
+                .then_some((dir, next, bridge))
+        });
+        let Some((dir, next, bridge)) = candidate else {
+            // A spiral can box in its exit. A straight layout always fits.
+            let mut straight = *plan;
+            straight.profile.turn_percent = 0;
+            return generate_map(&straight, seed);
+        };
+        forward = dir;
+        bridges.push(bridge);
+        rooms.push(next);
     }
-
     Map { rooms, bridges }
 }
 
-fn generate_bridge(
-    from: IVec2,
-    to: IVec2,
-    forward: IVec2,
-    lateral: IVec2,
-    sideways: i32,
-    rand: &Rng,
-) -> Bridge {
-    let mut path = Vec::new();
-    let mut current = from;
-    let lateral_step = lateral * sideways.signum();
-    while current != to {
-        let remaining = to - current;
-        let can_step_forward = remaining.dot(forward) > 0;
-        let can_step_sideways = remaining.dot(lateral_step) > 0;
-        current += if can_step_sideways && (!can_step_forward || rand.bool()) {
-            lateral_step
-        } else {
-            forward
-        };
-        path.push(current);
+fn clear_of_layout(rooms: &[Room], bridges: &[Bridge], next: &Room, bridge: &Bridge) -> bool {
+    // Leave at least one empty tile between unrelated pieces, including corners.
+    let near = |a: IVec2, b: IVec2, radius: i32| (a - b).abs().max_element() <= radius + 1;
+    !rooms.iter().any(|room| {
+        near(room.pos, next.pos, room.radius + next.radius)
+            || bridge
+                .pos
+                .iter()
+                .any(|&pos| near(room.pos, pos, room.radius))
+    }) && !bridges.iter().flat_map(|b| &b.pos).any(|&pos| {
+        near(pos, next.pos, next.radius) || bridge.pos.iter().any(|&other| near(pos, other, 0))
+    })
+}
+
+fn generate_bridge(from: &Room, dir: IVec2, length: i32, width: i32) -> Bridge {
+    let side = IVec2::new(-dir.y, dir.x);
+    let mut tiles = Vec::new();
+    for step in 1..=length {
+        let center = from.pos + dir * (from.radius + step);
+        for lane in 0..width {
+            tiles.push(center + side * (lane - width / 2));
+        }
     }
-    Bridge::new(path)
+    Bridge::new(tiles)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn entrance() -> DomainData {
-        DomainData {
-            name: "Entrance".into(),
-            floors: (1, 5),
-            rooms: (2, 3),
-            room_size: (3, 4),
-            boss: String::new(),
-            enemies_count: (0, 0),
-            enemies: Vec::new(),
-        }
-    }
+    use crate::manifest::floor::shipped_manifest;
 
     #[test]
     fn seeded_layouts_preserve_a_walkable_route_and_portal() {
-        let domain = entrance();
-        let tile_size = TILE_SIZE as i32;
-        for seed in 0..32 {
-            let map = generate_map(&domain, seed);
-            let tiles = map.generate_tiles();
-            let start = map.rooms.first().unwrap().pos * tile_size;
-            let exit = map.rooms.last().unwrap().pos * tile_size;
-            assert!(tiles[&start].is_center && tiles[&start].firt_room);
-            assert!(tiles[&exit].is_center && tiles[&exit].last_room);
-
-            let mut visited = HashSet::from([start]);
-            let mut frontier = vec![start];
-            while let Some(tile) = frontier.pop() {
-                for step in [IVec2::X, IVec2::Y, IVec2::NEG_X, IVec2::NEG_Y] {
-                    let neighbor = tile + step * tile_size;
-                    if tiles.get(&neighbor).is_some_and(|tile| tile.walkable)
-                        && visited.insert(neighbor)
-                    {
-                        frontier.push(neighbor);
-                    }
+        let manifest = shipped_manifest();
+        for domain in manifest.domains.values() {
+            for depth in domain.floors.0..domain.floors.1 {
+                let plan = manifest.floor_plan(domain, depth);
+                for seed in 0..64 {
+                    let map = generate_map(&plan, seed);
+                    assert!((map.rooms.len() as f32 - plan.rooms).abs() < 1.0);
+                    check_layout(&map, &plan, seed);
                 }
             }
-            assert_eq!(visited.len(), tiles.len(), "disconnected floor for seed {seed}");
         }
+    }
+
+    fn check_layout(map: &Map, plan: &FloorPlan, seed: u64) {
+        let tile_size = TILE_SIZE as i32;
+        let p = plan.profile;
+        let mut expected = 0;
+        for room in &map.rooms {
+            assert!((p.room_radius.0..=p.room_radius.1).contains(&room.radius));
+            expected += ((room.radius * 2 + 1).pow(2) - 4) as usize;
+        }
+        assert_eq!(map.bridges.len() + 1, map.rooms.len());
+        for (pair, bridge) in map.rooms.windows(2).zip(&map.bridges) {
+            let delta = pair[1].pos - pair[0].pos;
+            let length = delta.abs().max_element() - pair[0].radius - pair[1].radius - 1;
+            assert!((p.bridge_length.0..=p.bridge_length.1).contains(&length));
+            let width = bridge.pos.len() as i32 / length;
+            assert!(
+                (p.bridge_width.0..=p.bridge_width.1).contains(&width)
+                    || (p.narrow_percent > 0 && width == 1)
+            );
+            for step in 1..=length {
+                let row = bridge.pos.iter().filter(|&&pos| {
+                    (pos - pair[0].pos).dot(delta.signum()) == pair[0].radius + step
+                });
+                assert_eq!(row.count(), width as usize);
+            }
+            expected += bridge.pos.len();
+        }
+        let tiles = map.generate_tiles();
+        assert_eq!(tiles.len(), expected, "overlap for seed {seed}");
+        for pos in map.bridges.iter().flat_map(|b| &b.pos) {
+            assert!(!tiles[&(*pos * tile_size)].spawnable);
+        }
+        let start = map.rooms.first().unwrap().pos * tile_size;
+        let exit = map.rooms.last().unwrap().pos * tile_size;
+        assert!(tiles[&start].is_center && tiles[&start].firt_room);
+        assert!(tiles[&exit].is_center && tiles[&exit].last_room);
+
+        let mut visited = HashSet::from([start]);
+        let mut frontier = vec![start];
+        while let Some(tile) = frontier.pop() {
+            for step in [IVec2::X, IVec2::Y, IVec2::NEG_X, IVec2::NEG_Y] {
+                let neighbor = tile + step * tile_size;
+                if tiles.get(&neighbor).is_some_and(|tile| tile.walkable)
+                    && visited.insert(neighbor)
+                {
+                    frontier.push(neighbor);
+                }
+            }
+        }
+        assert_eq!(
+            visited.len(),
+            tiles.len(),
+            "disconnected floor for seed {seed}"
+        );
+    }
+
+    #[test]
+    fn turn_and_chokepoint_settings_control_the_route() {
+        let manifest = shipped_manifest();
+        let domain = manifest.domains.values().find(|d| d.floors.0 == 1).unwrap();
+        let mut plan = manifest.floor_plan(domain, 4);
+        plan.profile.turn_percent = 100;
+        plan.profile.narrow_percent = 100;
+        let map = generate_map(&plan, 42);
+        let rooms = &map.rooms;
+        assert_eq!(
+            (rooms[1].pos - rooms[0].pos).dot(rooms[2].pos - rooms[1].pos),
+            0
+        );
+        assert!(map.bridges.iter().all(|b| b.pos.len() <= 5));
     }
 
     #[test]
     fn seed_reproduces_rooms_and_bridges() {
-        let domain = entrance();
+        let manifest = shipped_manifest();
+        let domain = manifest.domains.values().find(|d| d.floors.0 == 1).unwrap();
+        let domain = manifest.floor_plan(domain, 4);
         let first = generate_map(&domain, 42);
         let same = generate_map(&domain, 42);
         let different = generate_map(&domain, 43);
         assert_eq!(first.rooms, same.rooms);
-        assert!(first.bridges.iter().zip(&same.bridges).all(|(left, right)| left.pos == right.pos));
+        assert!(first
+            .bridges
+            .iter()
+            .zip(&same.bridges)
+            .all(|(left, right)| left.pos == right.pos));
         assert_ne!(first.rooms, different.rooms);
     }
 }
