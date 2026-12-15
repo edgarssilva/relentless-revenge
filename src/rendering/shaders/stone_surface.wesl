@@ -1,5 +1,10 @@
 import super::toon_ramp::ramp;
-import bevy_pbr::render::mesh_view_bindings::globals;
+import bevy_pbr::render::mesh_view_bindings::{globals, lights};
+
+// Height above the mortar in world units. This only changes fragment shading.
+const BRICK_RELIEF: f32 = 0.46;
+// Higher thresholds leave longer gaps between bevels.
+const RELIEF_THRESHOLD: f32 = 0.62;
 
 fn hash01(key: u32) -> f32 {
     var hash = key;
@@ -50,7 +55,7 @@ fn stone_surface(world_xy: vec2<f32>, band: u32, seed: u32) -> vec4<f32> {
     let dy = min(distances.z, distances.w);
     let depth = min(dx, dy);
 
-    return masonry(world_xy, world_xy, depth, band, seed, false);
+    return masonry(world_xy, world_xy, depth, band, seed, vec3(0.0, 0.0, 1.0));
 }
 
 // Unfold the top over each ledge so damp patches and grit wrap around the corner.
@@ -61,12 +66,44 @@ fn stone_side(world: vec2<f32>, z: f32, normal: vec3<f32>, band: u32) -> vec4<f3
     // Shorter wall courses keep more than one row visible at gameplay scale.
     let plane = world + normal.xy * (drop * 1.35);
     let course = select(plane, plane.yx, abs(normal.x) > 0.5);
-    return masonry(course, unfolded, drop, band, ramp.stone.y, true);
+    return masonry(course, unfolded, drop, band, ramp.stone.y, normal);
+}
+
+// Evaluate the height and analytic slope of the same worn brick in one pass.
+// A smoothstep profile flattens at both the mortar bed and the top of the stone.
+fn brick_relief(
+    xy: vec2<f32>, extent: vec2<f32>, edge: vec2<f32>, chip_distance: f32,
+    grit: f32, wear: f32, normal: vec3<f32>,
+) -> vec2<f32> {
+    let joint = min(edge.x, edge.y);
+    let distance = min(joint, chip_distance);
+    let bevel = 0.72 + 0.36 * grit;
+    let t = clamp((distance - 0.09) / bevel, 0.0, 1.0);
+    let height = t * t * (3.0 - 2.0 * t);
+    let slope = BRICK_RELIEF * (1.15 - 0.42 * wear) * 6.0 * t * (1.0 - t) / bevel;
+
+    // Point outwards from the closest edge, including the diagonal chip.
+    let axis = select(vec2(1.0, 0.0), vec2(0.0, 1.0), edge.y < edge.x);
+    let outward = sign(xy - extent * 0.5) * select(axis, normalize(vec2(1.0, 1.3)), chip_distance < joint);
+    var tangent = vec3(outward, 0.0);
+    if normal.z < 0.9 {
+        // Wall courses run horizontally. Their second coordinate follows the
+        // signed drop from the deck, compressed by the wall course scale.
+        tangent = vec3(abs(normal.yx) * outward.x, -(normal.x + normal.y) * 1.35 * outward.y);
+    }
+    var change = 0.0;
+    if lights.n_directional_lights > 0u {
+        let light = lights.directional_lights[0].direction_to_light;
+        let bumped = normalize(normal + tangent * slope);
+        change = dot(bumped - normal, light);
+    }
+    return vec2(height, change);
 }
 
 fn masonry(
-    coord: vec2<f32>, weather: vec2<f32>, depth: f32, band: u32, seed: u32, wall: bool,
+    coord: vec2<f32>, weather: vec2<f32>, depth: f32, band: u32, seed: u32, normal: vec3<f32>,
 ) -> vec4<f32> {
+    let wall = normal.z < 0.9;
     // Stagger the courses and split each pair at a different point.
     let grit = value_noise(weather / 1.15, seed ^ 71u);
     let erosion = value_noise(weather / 7.5, seed ^ 29u);
@@ -151,7 +188,8 @@ fn masonry(
     // A diagonal chip exposes the recess beneath a damaged corner.
     let chip = edge.x + edge.y * 1.3;
     let damage = wear + erosion * 0.78 + grit * 0.31;
-    if chip < 2.8 * (damage - 0.81) || (joint < 0.25 && damage > 1.28) {
+    let chip_distance = (chip - 2.8 * (damage - 0.81)) / length(vec2(1.0, 1.3));
+    if chip_distance < 0.0 || (joint < 0.25 && damage > 1.28) {
         return recess;
     }
     // Short fractures taper out. A few continue through the entire block.
@@ -169,6 +207,23 @@ fn masonry(
         }
     }
 
+    // Keep the gaps in the original mortar. The weather field crosses both
+    // sides of a joint, pairing a short lit lip with its recessed neighbour.
+    if min(joint, chip_distance) < 1.2 && damage > 0.77 {
+        let exposed = value_noise(weather / 2.6, seed ^ 631u) + 0.16 * (grit - 0.5);
+        if exposed > RELIEF_THRESHOLD {
+            let relief = brick_relief(xy, extent, edge, chip_distance, grit, wear, normal);
+            if relief.x < 0.045 || relief.y < -0.46 {
+                return recess;
+            }
+            if relief.y < -0.075 {
+                return shade;
+            }
+            if relief.y > 0.085 && band == 2u {
+                return select(ramp.stone_rim, ramp.midtone, basalt);
+            }
+        }
+    }
     let facing = select(xy.x > width * 0.5, xy.y < 2.6, edge.y < edge.x);
     if (!wall && depth < 0.35 + grit * 0.4) || damage > 1.56 || (joint < 0.18 && damage > 0.85) {
         return shade;
