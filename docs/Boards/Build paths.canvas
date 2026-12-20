@@ -1,0 +1,391 @@
+{
+  "nodes": [
+    {
+      "id": "b771c80b6c85bd0a",
+      "type": "group",
+      "x": 0,
+      "y": 208,
+      "width": 392,
+      "height": 343,
+      "label": "01    /    First encounter",
+      "color": "#729ce9"
+    },
+    {
+      "id": "2366f24ddd45357e",
+      "type": "group",
+      "x": 494,
+      "y": 208,
+      "width": 392,
+      "height": 343,
+      "label": "02    /    Level 6",
+      "color": "#729ce9"
+    },
+    {
+      "id": "e6c2f14239af5b36",
+      "type": "group",
+      "x": 988,
+      "y": 208,
+      "width": 392,
+      "height": 343,
+      "label": "03    /    Optional relic",
+      "color": "#d9a64a"
+    },
+    {
+      "id": "466747e02f7fa499",
+      "type": "group",
+      "x": 1480,
+      "y": 208,
+      "width": 392,
+      "height": 343,
+      "label": "04    /    Optional evolution",
+      "color": "#d9a64a"
+    },
+    {
+      "id": "2ece6a9fad4ce76c",
+      "type": "group",
+      "x": 0,
+      "y": 628,
+      "width": 1872,
+      "height": 366,
+      "label": "BOSS POWERS    /    Floor 5 and beyond",
+      "color": "#a785de"
+    },
+    {
+      "id": "19cb26582014ba64",
+      "type": "group",
+      "x": 0,
+      "y": 1066,
+      "width": 1872,
+      "height": 235,
+      "label": "PROFILE    /    Across runs",
+      "color": "#4daf99"
+    },
+    {
+      "id": "27c43e747d7e81f2",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 1011,
+      "height": 132,
+      "text": "# BUILD PATHS\n\nRead each lane from left to right. Boss powers and relics expire on restart.",
+      "color": "#d9a64a"
+    },
+    {
+      "id": "d1170a4f130766c3",
+      "type": "text",
+      "x": 1039,
+      "y": 0,
+      "width": 833,
+      "height": 132,
+      "text": "### [[Game Bible.canvas|Game Bible]]　 /　 [[00 Start here|Index]]\n\n[[Run loop]]　·　[[Relics]]　·　[[Profile]]　·　[[Practice rooms]]　·　[[Progression ideas]]"
+    },
+    {
+      "id": "64de496f5c146c06",
+      "type": "file",
+      "x": 20,
+      "y": 234,
+      "width": 352,
+      "height": 198,
+      "file": "Media/Combat/First.png"
+    },
+    {
+      "id": "ef659446ddc7ae2d",
+      "type": "text",
+      "x": 20,
+      "y": 451,
+      "width": 352,
+      "height": 84,
+      "text": "**[[Dagger combo]]** · Three strikes  \n[[Dash]] to reposition.",
+      "color": "#729ce9"
+    },
+    {
+      "id": "f38ae3aa5ba2b810",
+      "type": "file",
+      "x": 514,
+      "y": 234,
+      "width": 352,
+      "height": 198,
+      "file": "Media/Combat/Landing.png"
+    },
+    {
+      "id": "fcb3c03dab7dc861",
+      "type": "text",
+      "x": 514,
+      "y": 451,
+      "width": 352,
+      "height": 84,
+      "text": "**[[Flip finisher]]** · 759 total XP  \nA fourth hit lands in a circle.",
+      "color": "#729ce9"
+    },
+    {
+      "id": "3097cff87adddcd1",
+      "type": "file",
+      "x": 1008,
+      "y": 234,
+      "width": 352,
+      "height": 198,
+      "file": "Media/Combat/Flip.png"
+    },
+    {
+      "id": "a7b963076e377685",
+      "type": "text",
+      "x": 1008,
+      "y": 451,
+      "width": 352,
+      "height": 84,
+      "text": "**[[Relics|Heavy Landing]]**  \nGather the pack during windup.",
+      "color": "#d9a64a"
+    },
+    {
+      "id": "f09346f93e9519f0",
+      "type": "file",
+      "x": 1500,
+      "y": 234,
+      "width": 352,
+      "height": 198,
+      "file": "Media/Combat/Bell Choir burst.png"
+    },
+    {
+      "id": "f06265a357b43e6e",
+      "type": "text",
+      "x": 1500,
+      "y": 451,
+      "width": 352,
+      "height": 84,
+      "text": "**[[Bell Choir]]**  \nBackblast + Split Bell chain kills.",
+      "color": "#d9a64a"
+    },
+    {
+      "id": "762f814515ee604e",
+      "type": "text",
+      "x": 22,
+      "y": 715,
+      "width": 305,
+      "height": 196,
+      "text": "### [[Boss rotation]]\n\nCheck the HUD on 3–4.\n\nFirst fight is Slime. Later runs can draw either boss.",
+      "color": "#a785de"
+    },
+    {
+      "id": "e3ae1fcc4721ddba",
+      "type": "file",
+      "x": 422,
+      "y": 656,
+      "width": 250,
+      "height": 140,
+      "file": "Media/Portraits/Demon Slime portrait.png"
+    },
+    {
+      "id": "034c09b4d7143e5e",
+      "type": "text",
+      "x": 740,
+      "y": 656,
+      "width": 390,
+      "height": 140,
+      "text": "### [[Demon Slime]] → [[Damaging Dash]]\n\nCross a pack. Hit each enemy once.",
+      "color": "#a785de"
+    },
+    {
+      "id": "fa6a9cc71ecd08ac",
+      "type": "text",
+      "x": 1240,
+      "y": 656,
+      "width": 602,
+      "height": 140,
+      "text": "### [[Drowned Choir|Floor 6]]\n\nUse the entrance lane to cut through Sporelings. Dash damage does not trigger [[Bell Choir]].",
+      "color": "#4daf99"
+    },
+    {
+      "id": "70f362631f381e5f",
+      "type": "file",
+      "x": 422,
+      "y": 818,
+      "width": 250,
+      "height": 140,
+      "file": "Media/Portraits/Bell Keeper portrait.png"
+    },
+    {
+      "id": "886ce41161ac774d",
+      "type": "text",
+      "x": 740,
+      "y": 818,
+      "width": 390,
+      "height": 140,
+      "text": "### [[Bell Keeper]] → [[Chain Hook]]\n\nDash and swing to reel a target in.",
+      "color": "#729ce9"
+    },
+    {
+      "id": "b1a7400fd3d4d460",
+      "type": "text",
+      "x": 1240,
+      "y": 818,
+      "width": 602,
+      "height": 140,
+      "text": "### [[Inverted Crown|Floor 20]]\n\nDefeat Slime with the hook equipped to gain both powers. Further Slime kills do not stack the effect.",
+      "color": "#4daf99"
+    },
+    {
+      "id": "a999435488c7a154",
+      "type": "text",
+      "x": 22,
+      "y": 1092,
+      "width": 433,
+      "height": 181,
+      "text": "### [[XP and pickups|Coins]]\n\nCollect drops before you leave. Gold banks immediately.",
+      "color": "#4daf99"
+    },
+    {
+      "id": "6198f228f139a982",
+      "type": "text",
+      "x": 487,
+      "y": 1092,
+      "width": 433,
+      "height": 181,
+      "text": "### [[Profile|Permanent ranks]]\n\nBuy damage or health on results. Each has five ranks.",
+      "color": "#4daf99"
+    },
+    {
+      "id": "72aa6a156c642f46",
+      "type": "text",
+      "x": 952,
+      "y": 1092,
+      "width": 433,
+      "height": 181,
+      "text": "### [[Dash|Footwork]]\n\n50 combat dashes unlock Sidestep and Long Stride.",
+      "color": "#4daf99"
+    },
+    {
+      "id": "979ab09fe566b5f5",
+      "type": "text",
+      "x": 1417,
+      "y": 1092,
+      "width": 433,
+      "height": 181,
+      "text": "### [[Run loop|New run]]\n\nPress F5 on results. Keep your purchases, style and unspent coins.",
+      "color": "#4daf99"
+    },
+    {
+      "id": "27ad7c6c3da69135",
+      "type": "text",
+      "x": 0,
+      "y": 1338,
+      "width": 920,
+      "height": 136,
+      "text": "### [[Relics|Relic picks]]    /    Floors 2, 4 and 7\n\nPick one of three unowned relics. Offers carry forward. Heavy Landing requires the flip.",
+      "color": "#d9a64a"
+    },
+    {
+      "id": "56cc8d245b958a90",
+      "type": "text",
+      "x": 949,
+      "y": 1338,
+      "width": 923,
+      "height": 136,
+      "text": "### [[Ideas|Concepts]]    /    Future builds\n\n[[Flight and trail]]　·　[[Style missions]]　·　[[Relic ideas]]　·　[[Boss concepts]]",
+      "color": "#8c9cb3"
+    }
+  ],
+  "edges": [
+    {
+      "id": "d6f4410648b4d6c8",
+      "fromNode": "b771c80b6c85bd0a",
+      "fromSide": "right",
+      "toNode": "2366f24ddd45357e",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "XP",
+      "color": "#729ce9"
+    },
+    {
+      "id": "662102502b1d77fb",
+      "fromNode": "2366f24ddd45357e",
+      "fromSide": "right",
+      "toNode": "e6c2f14239af5b36",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "Eligible",
+      "color": "#d9a64a"
+    },
+    {
+      "id": "77c8c18c02cbfee0",
+      "fromNode": "e6c2f14239af5b36",
+      "fromSide": "right",
+      "toNode": "466747e02f7fa499",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "Pairs with",
+      "color": "#d9a64a"
+    },
+    {
+      "id": "b0d140939c09937e",
+      "fromNode": "762f814515ee604e",
+      "fromSide": "right",
+      "toNode": "e3ae1fcc4721ddba",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#a785de"
+    },
+    {
+      "id": "abc6117ea15d1096",
+      "fromNode": "e3ae1fcc4721ddba",
+      "fromSide": "right",
+      "toNode": "034c09b4d7143e5e",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#a785de"
+    },
+    {
+      "id": "17a343a7ee0a2920",
+      "fromNode": "034c09b4d7143e5e",
+      "fromSide": "right",
+      "toNode": "fa6a9cc71ecd08ac",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#4daf99"
+    },
+    {
+      "id": "7d884d76ddbb083c",
+      "fromNode": "762f814515ee604e",
+      "fromSide": "right",
+      "toNode": "70f362631f381e5f",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#a785de"
+    },
+    {
+      "id": "f09339ca2291abc4",
+      "fromNode": "70f362631f381e5f",
+      "fromSide": "right",
+      "toNode": "886ce41161ac774d",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#a785de"
+    },
+    {
+      "id": "7e45dd52da7c570e",
+      "fromNode": "886ce41161ac774d",
+      "fromSide": "right",
+      "toNode": "b1a7400fd3d4d460",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#4daf99"
+    },
+    {
+      "id": "0e67550b76f577e1",
+      "fromNode": "a999435488c7a154",
+      "fromSide": "right",
+      "toNode": "6198f228f139a982",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#4daf99"
+    },
+    {
+      "id": "7fe97deeb14681df",
+      "fromNode": "72aa6a156c642f46",
+      "fromSide": "right",
+      "toNode": "979ab09fe566b5f5",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#4daf99"
+    }
+  ]
+}

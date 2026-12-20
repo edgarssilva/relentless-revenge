@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="878" height="112" viewBox="0 0 878 112">
+<title>Rogue study</title>
+<rect width="878" height="112" rx="14" fill="#121522"/>
+<g fill="#e1e6f4" font-family="DejaVu Sans, sans-serif">
+<rect x="18" y="18" width="116" height="48" rx="5" fill="#21182E" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="76" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#21182E</text>
+<rect x="139" y="18" width="116" height="48" rx="5" fill="#272B3B" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="197" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#272B3B</text>
+<rect x="260" y="18" width="116" height="48" rx="5" fill="#383E50" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="318" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#383E50</text>
+<rect x="381" y="18" width="116" height="48" rx="5" fill="#4A5365" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="439" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#4A5365</text>
+<rect x="502" y="18" width="116" height="48" rx="5" fill="#A2ACB0" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="560" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#A2ACB0</text>
+<rect x="623" y="18" width="116" height="48" rx="5" fill="#59333B" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="681" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#59333B</text>
+<rect x="744" y="18" width="116" height="48" rx="5" fill="#D1DFFF" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="802" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#D1DFFF</text>
+</g>
+</svg>

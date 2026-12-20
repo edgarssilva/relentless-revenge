@@ -1,5 +1,8 @@
 # Player visual studies
 
+> [!info] [[00 Start here|Game Bible]] · Short guides
+> [[Character studio.canvas|Character studio]] · [[Character direction]] · [[Weapon references]]
+
 [Preferred lineup](references/preferred-lineup.png) · [Prompt for other models](prompt.md)
 
 Use the supplied lineup as the primary guide for anatomy, clothing and shading. All three outfits remain candidates. The game still uses the animated 3D rogue.

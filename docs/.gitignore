@@ -1,0 +1,5 @@
+# Per-device Obsidian state
+/.obsidian/workspace*.json
+/.obsidian/cache/
+/.obsidian/plugins/
+/.trash/

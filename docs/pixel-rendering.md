@@ -1,6 +1,9 @@
 # Pixel rendering
 
-Run `cargo run -- --combat-playtest` for the repeatable Entrance encounter. F5 resets the encounter. F3 cycles 640×360, 960×540 and 480×270 without changing the visible world width. F1 toggles outlines, palette mapping, contact shadows and the exit shaft. The Entrance backdrop and dust remain visible. Other floors bypass the fullscreen pass when F1 disables styling.
+> [!info] [[00 Start here|Game Bible]] · Short guides
+> [[Art direction]] · [[Palette library]] · [[Visual controls]]
+
+Run `cargo run -- --combat-playtest` for the repeatable Entrance encounter. F5 resets the encounter. F3 cycles 640×360, 960×540, 480×270 and 1920×1080 without changing the visible world width. F1 toggles outlines, palette mapping, contact shadows and the exit shaft. The Entrance backdrop and dust remain visible. Other floors bypass the fullscreen pass when F1 disables styling.
 
 ## Character poses
 
@@ -41,7 +44,7 @@ The Drowned Choir has two water levels. Shallow pools cover more paving with eac
 
 In `src/rendering/shaders/liquid.wesl`, `choir_water` chooses the level, pool boundary, foam and footfalls. To add another liquid, supply a world-space surface point and height, the thickness to the visible object underneath, its shaded color and a `Liquid` to `liquid_surface`. Choose deep, tint and crest colors, RGB transmission, absorption per world unit and reflectivity. A high absorption hides the bottom quickly. Use a separate mask for the new liquid's placement.
 
-The orthographic camera makes reflections a search up a screen column. The shader compares the sample height against the mirrored ray and fades distant hits. Only visible geometry can reflect. Refraction rejects samples above the waterline to avoid dragging nearby silhouettes into the pool. Check a pillar, the player's feet and an exposed edge at all three F3 resolutions when tuning.
+The orthographic camera makes reflections a search up a screen column. The shader compares the sample height against the mirrored ray and fades distant hits. Only visible geometry can reflect. Refraction rejects samples above the waterline to avoid dragging nearby silhouettes into the pool. Check a pillar, the player's feet and an exposed edge at all four F3 resolutions when tuning.
 
 Technique references include [Lettier’s screen-space reflection guide](https://lettier.github.io/3d-game-shaders-for-beginners/screen-space-reflection.html) and [Catlike Coding on depth, fog and refraction](https://catlikecoding.com/unity/tutorials/flow/looking-through-water/).
 

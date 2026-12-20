@@ -1,6 +1,8 @@
 # Relentless Revenge
 
-This is a modified Markdown file of my notion notes.
+Open `docs` as a vault in Obsidian. Start with the [Game Bible](docs/Game%20Bible.canvas) or the [linked index](docs/00%20Start%20here.md).
+
+The original theme and reference notes below came from Notion.
 
 See [Gameplay and progression](docs/gameplay-progression.md) for the current design direction and implementation plan.
 

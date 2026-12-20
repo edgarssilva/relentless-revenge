@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="515" height="112" viewBox="0 0 515 112">
+<title>Cathedral colours</title>
+<rect width="515" height="112" rx="14" fill="#121522"/>
+<g fill="#e1e6f4" font-family="DejaVu Sans, sans-serif">
+<rect x="18" y="18" width="116" height="48" rx="5" fill="#9C2633" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="76" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#9C2633</text>
+<rect x="139" y="18" width="116" height="48" rx="5" fill="#EA3B42" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="197" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#EA3B42</text>
+<rect x="260" y="18" width="116" height="48" rx="5" fill="#FF7770" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="318" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#FF7770</text>
+<rect x="381" y="18" width="116" height="48" rx="5" fill="#D5D3BF" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="439" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#D5D3BF</text>
+</g>
+</svg>

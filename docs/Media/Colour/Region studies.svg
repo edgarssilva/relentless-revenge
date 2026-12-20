@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="367" viewBox="0 0 550 367">
+<title>Region studies</title>
+<rect width="550" height="367" rx="14" fill="#121522"/>
+<g fill="#e1e6f4" font-family="DejaVu Sans, sans-serif">
+<text x="20" y="57" font-size="18" font-weight="bold">Keep</text>
+<rect x="174" y="18" width="116" height="48" rx="5" fill="#252B3B" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="232" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#252B3B</text>
+<rect x="295" y="18" width="116" height="48" rx="5" fill="#766C70" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="353" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#766C70</text>
+<rect x="416" y="18" width="116" height="48" rx="5" fill="#BD6850" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="474" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#BD6850</text>
+<text x="20" y="142" font-size="18" font-weight="bold">Choir</text>
+<rect x="174" y="103" width="116" height="48" rx="5" fill="#102637" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="232" y="173" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#102637</text>
+<rect x="295" y="103" width="116" height="48" rx="5" fill="#286968" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="353" y="173" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#286968</text>
+<rect x="416" y="103" width="116" height="48" rx="5" fill="#93DFBF" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="474" y="173" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#93DFBF</text>
+<text x="20" y="227" font-size="18" font-weight="bold">Kiln</text>
+<rect x="174" y="188" width="116" height="48" rx="5" fill="#211C2B" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="232" y="258" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#211C2B</text>
+<rect x="295" y="188" width="116" height="48" rx="5" fill="#784044" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="353" y="258" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#784044</text>
+<rect x="416" y="188" width="116" height="48" rx="5" fill="#FFB343" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="474" y="258" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#FFB343</text>
+<text x="20" y="312" font-size="18" font-weight="bold">Crown</text>
+<rect x="174" y="273" width="116" height="48" rx="5" fill="#160F2C" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="232" y="343" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#160F2C</text>
+<rect x="295" y="273" width="116" height="48" rx="5" fill="#684399" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="353" y="343" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#684399</text>
+<rect x="416" y="273" width="116" height="48" rx="5" fill="#F38CCB" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="474" y="343" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#F38CCB</text>
+</g>
+</svg>

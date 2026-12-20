@@ -1,0 +1,375 @@
+{
+  "nodes": [
+    {
+      "id": "19c88aae93600b88",
+      "type": "group",
+      "x": 0,
+      "y": 212,
+      "width": 432,
+      "height": 500,
+      "label": "01 – 05    /    The Fallen Keep",
+      "color": "#8c9cb3"
+    },
+    {
+      "id": "78cf2738ee6b5fb0",
+      "type": "group",
+      "x": 500,
+      "y": 212,
+      "width": 432,
+      "height": 500,
+      "label": "06 – 10    /    The Drowned Choir",
+      "color": "#4daf99"
+    },
+    {
+      "id": "d6fa8f09926b63d7",
+      "type": "group",
+      "x": 1000,
+      "y": 212,
+      "width": 432,
+      "height": 500,
+      "label": "11 – 15    /    The Kiln",
+      "color": "#e1834b"
+    },
+    {
+      "id": "fb85b8314d8a496a",
+      "type": "group",
+      "x": 1500,
+      "y": 212,
+      "width": 432,
+      "height": 500,
+      "label": "16 – 20    /    The Inverted Crown",
+      "color": "#a785de"
+    },
+    {
+      "id": "b68a88d6c38a787d",
+      "type": "group",
+      "x": 1500,
+      "y": 795,
+      "width": 432,
+      "height": 500,
+      "label": "21 – 25    /    The Bleeding Cathedral",
+      "color": "#dc6573"
+    },
+    {
+      "id": "67f9f34ff331932c",
+      "type": "group",
+      "x": 1000,
+      "y": 795,
+      "width": 432,
+      "height": 500,
+      "label": "26 – 30    /    The Frozen Crypt",
+      "color": "#729ce9"
+    },
+    {
+      "id": "3a1fdea3339d3cd8",
+      "type": "group",
+      "x": 500,
+      "y": 795,
+      "width": 432,
+      "height": 500,
+      "label": "31 – 35    /    The Rotten Garden",
+      "color": "#83ae5b"
+    },
+    {
+      "id": "19ed6092fbe3e9b3",
+      "type": "group",
+      "x": 0,
+      "y": 795,
+      "width": 432,
+      "height": 500,
+      "label": "CONCEPTS    /    Separate from play",
+      "color": "#8c9cb3"
+    },
+    {
+      "id": "83874be269ce7f7d",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 1043,
+      "height": 132,
+      "text": "# THE DESCENT\n\nFollow the arrows through the playable run. The Dungeon spans floors 6–20.",
+      "color": "#4daf99"
+    },
+    {
+      "id": "79f4a605fab5e601",
+      "type": "text",
+      "x": 1071,
+      "y": 0,
+      "width": 861,
+      "height": 132,
+      "text": "### [[Game Bible.canvas|Game Bible]]　 /　 [[00 Start here|Index]]\n\n[[Floor atlas]]　·　[[Room generation]]　·　[[Regional palettes]]　·　[[Story route]]"
+    },
+    {
+      "id": "31033f123652a99f",
+      "type": "file",
+      "x": 20,
+      "y": 238,
+      "width": 392,
+      "height": 220,
+      "file": "Media/Places/Fallen Keep view.png"
+    },
+    {
+      "id": "95018298217ebd5e",
+      "type": "file",
+      "x": 20,
+      "y": 481,
+      "width": 392,
+      "height": 85,
+      "file": "Media/Colour/Keep colours.svg"
+    },
+    {
+      "id": "d6be28d566b97565",
+      "type": "text",
+      "x": 20,
+      "y": 582,
+      "width": 392,
+      "height": 114,
+      "text": "### [[Fallen Keep]]\n4 · Elite [[Belfry Gargoyle]]  \n5 · [[Demon Slime]] or [[Bell Keeper]]",
+      "color": "#8c9cb3"
+    },
+    {
+      "id": "486c6a9993c871f9",
+      "type": "file",
+      "x": 520,
+      "y": 238,
+      "width": 392,
+      "height": 220,
+      "file": "Media/Places/Drowned Choir view.png"
+    },
+    {
+      "id": "3da22fffbf044da3",
+      "type": "file",
+      "x": 520,
+      "y": 481,
+      "width": 392,
+      "height": 85,
+      "file": "Media/Colour/Choir colours.svg"
+    },
+    {
+      "id": "308744763c9ee50b",
+      "type": "text",
+      "x": 520,
+      "y": 582,
+      "width": 392,
+      "height": 114,
+      "text": "### [[Drowned Choir]]\n7 · Last [[Relics|relic offer]]  \n9 · Elite [[Echo Conch]]",
+      "color": "#4daf99"
+    },
+    {
+      "id": "b20ca4b84e5699f8",
+      "type": "file",
+      "x": 1020,
+      "y": 238,
+      "width": 392,
+      "height": 220,
+      "file": "Media/Places/Kiln view.png"
+    },
+    {
+      "id": "7b7160e118a1f8bc",
+      "type": "file",
+      "x": 1020,
+      "y": 481,
+      "width": 392,
+      "height": 85,
+      "file": "Media/Colour/Kiln colours.svg"
+    },
+    {
+      "id": "b254c52aae4e9934",
+      "type": "text",
+      "x": 1020,
+      "y": 582,
+      "width": 392,
+      "height": 114,
+      "text": "### [[Kiln]]\n14 · Elite [[Cinder Imp]]  \n15 · Full heat. Regular floor.",
+      "color": "#e1834b"
+    },
+    {
+      "id": "4bee7b8092eaae9a",
+      "type": "file",
+      "x": 1520,
+      "y": 238,
+      "width": 392,
+      "height": 220,
+      "file": "Media/Places/Inverted Crown view.png"
+    },
+    {
+      "id": "a32a63c86c532ac9",
+      "type": "file",
+      "x": 1520,
+      "y": 481,
+      "width": 392,
+      "height": 85,
+      "file": "Media/Colour/Crown colours.svg"
+    },
+    {
+      "id": "090cfb3f3431c648",
+      "type": "text",
+      "x": 1520,
+      "y": 582,
+      "width": 392,
+      "height": 114,
+      "text": "### [[Inverted Crown]]\n19 · Elite [[Veil Moth]]  \n20 · [[Demon Slime]] opens the nave.",
+      "color": "#a785de"
+    },
+    {
+      "id": "0b9298f883e015b1",
+      "type": "file",
+      "x": 1520,
+      "y": 821,
+      "width": 392,
+      "height": 220,
+      "file": "Media/Places/Bleeding Cathedral view.png"
+    },
+    {
+      "id": "b57bae8333b93996",
+      "type": "file",
+      "x": 1520,
+      "y": 1064,
+      "width": 392,
+      "height": 85,
+      "file": "Media/Colour/Cathedral colours.svg"
+    },
+    {
+      "id": "384738f2027d4b36",
+      "type": "text",
+      "x": 1520,
+      "y": 1165,
+      "width": 392,
+      "height": 114,
+      "text": "### [[Bleeding Cathedral]]\n24 · Elite [[Thorn Deacon]]  \n25 · [[Demon Slime]] opens the Crypt.",
+      "color": "#dc6573"
+    },
+    {
+      "id": "ae36b09170697406",
+      "type": "file",
+      "x": 1020,
+      "y": 821,
+      "width": 392,
+      "height": 220,
+      "file": "Media/Places/Frozen Crypt view.png"
+    },
+    {
+      "id": "46a18980c8899188",
+      "type": "file",
+      "x": 1020,
+      "y": 1064,
+      "width": 392,
+      "height": 85,
+      "file": "Media/Colour/Crypt colours.svg"
+    },
+    {
+      "id": "c6cb8854bfaddbfa",
+      "type": "text",
+      "x": 1020,
+      "y": 1165,
+      "width": 392,
+      "height": 114,
+      "text": "### [[Frozen Crypt]]\n29 · Elite [[Shard Lynx]]  \n30 · [[Demon Slime]] opens the Garden.",
+      "color": "#729ce9"
+    },
+    {
+      "id": "ca0ae39f70e2f800",
+      "type": "file",
+      "x": 520,
+      "y": 821,
+      "width": 392,
+      "height": 220,
+      "file": "Media/Places/Rotten Garden view.png"
+    },
+    {
+      "id": "30db84049aa4e34f",
+      "type": "file",
+      "x": 520,
+      "y": 1064,
+      "width": 392,
+      "height": 85,
+      "file": "Media/Colour/Garden colours.svg"
+    },
+    {
+      "id": "d88d7eccd519b2a8",
+      "type": "text",
+      "x": 520,
+      "y": 1165,
+      "width": 392,
+      "height": 114,
+      "text": "### [[Rotten Garden]]\n34 · Elite [[Pod Archer]]  \n35 · [[Demon Slime]] ends the run.",
+      "color": "#83ae5b"
+    },
+    {
+      "id": "6ec7154340233a2c",
+      "type": "text",
+      "x": 20,
+      "y": 820,
+      "width": 392,
+      "height": 192,
+      "text": "### [[Story and ideas.canvas|The four-act story →]]\n\nThe draft returns to Bell Yard for [[The Jailer]] on 20. The playable route keeps going to 35.\n\n[[Boss concepts]] · [[Creature ideas]]",
+      "color": "#a785de"
+    },
+    {
+      "id": "d53251af3487914b",
+      "type": "text",
+      "x": 20,
+      "y": 1035,
+      "width": 392,
+      "height": 238,
+      "text": "### [[Beyond floor 35|Extension studies]]\n\n**36–40**　Golden Prison  \n**41–45**　Bone Abyss  \n**46–50**　Heart of Hell\n\n[[Open questions]] · [[Ideas]]",
+      "color": "#8c9cb3"
+    }
+  ],
+  "edges": [
+    {
+      "id": "90df43ff3a267c84",
+      "fromNode": "19c88aae93600b88",
+      "fromSide": "right",
+      "toNode": "78cf2738ee6b5fb0",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#4daf99"
+    },
+    {
+      "id": "e0746fefd2cca923",
+      "fromNode": "78cf2738ee6b5fb0",
+      "fromSide": "right",
+      "toNode": "d6fa8f09926b63d7",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#e1834b"
+    },
+    {
+      "id": "f6f6775f1540738c",
+      "fromNode": "d6fa8f09926b63d7",
+      "fromSide": "right",
+      "toNode": "fb85b8314d8a496a",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "color": "#a785de"
+    },
+    {
+      "id": "7db3e6d4ced3c215",
+      "fromNode": "fb85b8314d8a496a",
+      "fromSide": "right",
+      "toNode": "b68a88d6c38a787d",
+      "toSide": "right",
+      "toEnd": "arrow",
+      "color": "#dc6573"
+    },
+    {
+      "id": "0e2193ee2502e376",
+      "fromNode": "b68a88d6c38a787d",
+      "fromSide": "left",
+      "toNode": "67f9f34ff331932c",
+      "toSide": "right",
+      "toEnd": "arrow",
+      "color": "#729ce9"
+    },
+    {
+      "id": "da0ff411ab01d5d6",
+      "fromNode": "67f9f34ff331932c",
+      "fromSide": "left",
+      "toNode": "3a1fdea3339d3cd8",
+      "toSide": "right",
+      "toEnd": "arrow",
+      "color": "#83ae5b"
+    }
+  ]
+}

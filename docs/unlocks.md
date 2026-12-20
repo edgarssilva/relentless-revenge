@@ -1,5 +1,8 @@
 # What survives a run
 
+> [!info] [[00 Start here|Game Bible]] · Short guides
+> [[Profile]] · [[Relics]] · [[Boss rotation]] · [[Progression ideas]]
+
 ## Playable now
 
 Start a normal game with `cargo run`. The fixed `--combat-playtest` room skips all profile changes and relic offers.
@@ -7,7 +10,7 @@ Start a normal game with `cargo run`. The fixed `--combat-playtest` room skips a
 - **Floors 2, 4 and 7** offer three unowned relics. Press **1**, **2** or **3** to take one. The game keeps moving and unused offers carry forward. Hold **Tab** to inspect your build. Long Blades extends reach, Quick Hands shortens windup and recovery, Cleave widens strike three, Ambush doubles the first swing after a dash and Blood Price boosts dagger damage below half health.
 - **Floors 3 and 4** reveal the floor 5 boss on the HUD. Demon Slime always appears until its first defeat. After that, each new run has an equal chance of either boss. Demon Slime grants damaging dash. The ice-colored Bell Keeper uses the slime model and replaces the projectile spread with a pull. Its Chain Hook pulls the closest enemy in front of you on the first swing after dashing. Against bosses it pulls you instead. A miss spends the hook.
 - **After defeat or victory**, press **1** for damage or **2** for health. Each stat has five ranks costing 80, 160, 320, 640 and 1,280 coins. At 50 combat dashes, **3** cycles between Standard, Sidestep and Long Stride. Both styles unlock together in this prototype. Dashes count once at startup within a living enemy’s notice range.
-- **F5** starts over from the results screen with your purchases, style and unspent coins. Relics and stolen powers expire. The game stores the profile in `relentless_revenge/progression.json` in the OS data directory, beside the legacy statistics file. The current final encounter remains Demon Slime on floor 20.
+- **F5** starts over from the results screen with your purchases, style and unspent coins. Relics and stolen powers expire. The game stores the profile in `relentless_revenge/progression.json` in the OS data directory, beside the legacy statistics file. The current final encounter is Demon Slime on floor 35.
 
 ## Design proposals
 

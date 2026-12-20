@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="515" height="112" viewBox="0 0 515 112">
+<title>Choir colours</title>
+<rect width="515" height="112" rx="14" fill="#121522"/>
+<g fill="#e1e6f4" font-family="DejaVu Sans, sans-serif">
+<rect x="18" y="18" width="116" height="48" rx="5" fill="#102637" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="76" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#102637</text>
+<rect x="139" y="18" width="116" height="48" rx="5" fill="#287A78" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="197" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#287A78</text>
+<rect x="260" y="18" width="116" height="48" rx="5" fill="#93DFBF" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="318" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#93DFBF</text>
+<rect x="381" y="18" width="116" height="48" rx="5" fill="#93DFBF" stroke="#ffffff" stroke-opacity="0.13"/>
+<text x="439" y="88" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="17">#93DFBF</text>
+</g>
+</svg>

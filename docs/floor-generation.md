@@ -1,5 +1,8 @@
 # Extending the descent
 
+> [!info] [[00 Start here|Game Bible]] · Short guides
+> [[Room generation]] · [[Floor atlas]]
+
 Edit [domains.yaml](../assets/domains.yaml) to add floors. A domain owns a range of depths and reserves its last floor for a boss. Its generation stages choose the layout and encounter budget. Enemy regions set the roster and palette independently.
 
 ## Add a domain

@@ -1,5 +1,8 @@
 # The Descent
 
+> [!info] [[00 Start here|Game Bible]] · Short guides
+> [[Floor atlas|Playable floors]] · [[Story route|Story draft]] · [[World map.canvas|World map]]
+
 A proposed 20-floor run for Relentless Revenge. Keep the Entrance and its floor 5 reward. Split the current Dungeon into three more domains, each ending in a boss. The floor numbers below refer to depth, independent of the player's XP level.
 
 The jailer keeps dropping you through the foundations of his prison. At first you see where the bricks fell. Then you find the reservoir that flooded the cells, the furnace that fired the bricks, and finally the thing holding the whole prison in the air. By the end he's throwing entire floors at you.

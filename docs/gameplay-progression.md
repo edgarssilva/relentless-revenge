@@ -1,5 +1,8 @@
 # Gameplay and progression
 
+> [!info] [[00 Start here|Game Bible]] · Short guides
+> [[Run loop]] · [[Dagger combo]] · [[Bestiary]]
+
 Relentless Revenge is a roguelike about becoming powerful enough to tear through crowds. The opening should already feel fast. The player runs, dashes, and chains three dagger strikes against small packs. Later, the same inputs hit more enemies and create new ways to move through a fight.
 
 See [Floor generation](floor-generation.md) for playable layout profiles and encounter budgets. See [The Descent](the-descent.md) for the proposed 20-floor route, enemy introductions, palettes and room interactions.
@@ -35,7 +38,7 @@ Test the upgrade on a wider gap and an encounter with a Flying Eye behind a mele
 
 ## How to represent the player
 
-The current player has a Bevy ECS action state, combo timer, attack phase components, and a cooldown shared by attack and dash. The combo advances an index, while swing shape and phase timings are currently set in code. The player model already reads the attack phase to drive its pose. The persistent statistics structure already has a dash count, but its current update system tracks play time.
+The player has an action state, combo timer, attack phases and a separate dash cooldown. Swing geometry and timings live in Rust. The model reads the attack phase for its pose. Combat dashes now count toward Footwork in the persistent profile. The table below describes the design plan.
 
 | Data | Lifetime and owner | What it contains |
 | --- | --- | --- |
