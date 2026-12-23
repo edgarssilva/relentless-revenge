@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kest and Veyr · Earlier study</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --background: #10141e;
+        --foreground: #edf1fb;
+        --muted-foreground: #b2bdd6;
+        --secondary: #293553;
+        --accent: #303b54;
+        --accent-foreground: #fff;
+        --border: #394760;
+        --ring: #bacbff;
+        --radius: 10px;
+        --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      html {
+        background: var(--background);
+        padding: clamp(12px, 3vw, 32px);
+      }
+      body > main {
+        max-width: 1080px;
+        margin-inline: auto;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      header {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-bottom: 8px;
+      }
+      header p {
+        font-size: 12px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+        margin: 0 0 3px;
+      }
+      h1 {
+        font-size: clamp(23px, 3.8vw, 36px);
+        line-height: 1.16;
+        letter-spacing: -0.03em;
+        margin: 0;
+      }
+      a {
+        font-size: 13px;
+        color: var(--muted-foreground);
+        text-underline-offset: 4px;
+        text-decoration-color: var(--border);
+      }
+      a:hover,
+      a:focus-visible {
+        color: var(--foreground);
+        text-decoration-color: currentColor;
+      }
+      .assets {
+        display: flex;
+        gap: 16px;
+        padding-bottom: 4px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--foreground);
+        font: 14px/1.35 var(--font-sans);
+      }
+      main {
+        display: grid;
+        gap: 12px;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button {
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) * 0.85);
+        background: transparent;
+        padding: 7px 12px;
+        font-size: 13px;
+        font-weight: 545;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      button:hover {
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      button[aria-pressed="true"] {
+        color: var(--foreground);
+        background: var(--secondary);
+        border-color: var(--muted-foreground);
+      }
+      nav {
+        display: flex;
+        flex-flow: row wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      nav button {
+        flex: auto;
+      }
+      figure {
+        margin: 0;
+        display: grid;
+        gap: 9px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      figure > img,
+      video,
+      .poster {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: var(--radius);
+      }
+      .studio {
+        display: grid;
+        position: relative;
+        overflow: hidden;
+        border-radius: var(--radius);
+      }
+      .studio > * {
+        grid-area: 1 / 1;
+      }
+      video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+      }
+      video.canplay {
+        opacity: 1;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      #toggle {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 89px;
+        justify-content: center;
+      }
+      #toggle svg {
+        width: 14px;
+        height: 14px;
+        fill: currentColor;
+      }
+      input {
+        flex: 1;
+        min-width: 45px;
+        accent-color: var(--foreground);
+        height: 22px;
+        margin: 0;
+      }
+      output {
+        font: 13px var(--font-mono);
+        width: 38px;
+        text-align: right;
+      }
+      small {
+        font-size: 13px;
+        color: var(--muted-foreground);
+      }
+      figcaption {
+        font-size: 13px;
+        color: var(--muted-foreground);
+        text-wrap: pretty;
+      }
+      strong {
+        color: var(--foreground);
+        font-weight: 600;
+      }
+      .switch {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        justify-content: center;
+      }
+      .camera {
+        display: grid;
+        place-items: center;
+        gap: 12px;
+      }
+      .camera img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border-radius: var(--radius);
+      }
+      .mantle {
+        overflow: hidden;
+        position: relative;
+        border-radius: var(--radius);
+        width: 100%;
+        aspect-ratio: 640/535;
+      }
+      .mantle img {
+        position: absolute;
+        height: auto;
+        left: 0;
+        top: 0;
+        width: 300%;
+        max-width: none;
+        transform: translateX(0);
+      }
+      #pal {
+        display: flex;
+        gap: 6px;
+      }
+      #pal button {
+        flex: 1;
+      }
+      #pal i {
+        height: 11px;
+        width: 11px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+      }
+      @media (max-width: 500px) {
+        button {
+          padding: 7px 6px;
+          font-size: 12px;
+        }
+        nav button {
+          min-width: 27%;
+        }
+        #toggle {
+          min-width: 70px;
+        }
+        main {
+          gap: 9px;
+        }
+        figcaption {
+          font-size: 12px;
+        }
+        .controls {
+          gap: 9px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p>Relentless Revenge · Earlier character studies</p>
+          <h1>Kest and Veyr</h1>
+        </div>
+        <div class="assets">
+          <a href="Media/Kest%20and%20Veyr/Kest%20and%20Veyr%20turntable.mp4" download>Turntable MP4</a>
+          <a href="Media/Kest%20and%20Veyr/The%20thief%20and%20the%20Storm%20King.blend" download
+            >Blender file</a
+          >
+        </div>
+      </header>
+      <nav aria-label="Character studies">
+        <button aria-pressed="true">Turntable</button><button>Player</button><button>Storm King</button
+        ><button>Colors</button><button>Game scale</button><button>Garden</button>
+      </nav>
+      <figure>
+        <div class="studio">
+          <img
+            class="poster"
+            src="Media/Kest%20and%20Veyr/The%20pair%20in%20Blender.png"
+            alt="Kest with Bloodthorn and Ashen beside Veyr’s open glass hand."
+          /><video
+            id="vid"
+            muted
+            preload="auto"
+            playsinline
+            loop
+            aria-label="Five-second turntable of the pair"
+            src="Media/Kest%20and%20Veyr/Kest%20and%20Veyr%20turntable.mp4"
+          ></video>
+        </div>
+        <div class="controls">
+          <button id="toggle">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1L15 8L3 15Z" /></svg
+            ><span>Rotate</span></button
+          ><input
+            id="spin"
+            aria-label="Rotation in degrees"
+            min="0"
+            max="357"
+            step="3"
+            type="range"
+            value="0"
+          /><output id="deg" for="spin" aria-live="off">0°</output>
+        </div>
+      </figure>
+      <figure data-sheet="1" hidden>
+        <img
+          src="Media/Kest%20and%20Veyr/Kest%20-%20three%20guards.png"
+          alt="Kest in three outfits with three dash silhouettes."
+        /><img
+          hidden
+          src="Media/Kest%20and%20Veyr/Kest%20-%20stolen%20motion.png"
+          alt="Kest moving from his exhausted idle to a rush and landing."
+        />
+        <div role="group" aria-label="Study" class="switch">
+          <button>Outfits</button><button>Movement</button>
+        </div>
+        <figcaption><strong>From left</strong>　Rooftop thief · Runner · Stolen power</figcaption>
+        <figcaption hidden><strong>Four poses</strong>　Breathing · Theft · Rush · Landing</figcaption>
+      </figure>
+      <figure data-sheet="2" hidden>
+        <img
+          src="Media/Kest%20and%20Veyr/Veyr%20-%20three%20kings.png"
+          alt="Veyr with a pointed collar, a fortress mantle and an exposed arm."
+        /><img
+          hidden
+          src="Media/Kest%20and%20Veyr/Veyr%20-%20the%20last%20reach.png"
+          alt="The king shedding a plate with each phase."
+        /><img
+          hidden
+          src="Media/Kest%20and%20Veyr/Fist%20finger%20palm.png"
+          alt="The three hand shapes modeled in Blender as the shoulder plates fall away."
+        />
+        <div role="group" aria-label="Study" class="switch">
+          <button>Silhouettes</button><button>Attacks</button><button>3D poses</button>
+        </div>
+        <figcaption><strong>From left</strong>　Court king · Fortress · Usurper</figcaption>
+        <figcaption hidden><strong>Three signals</strong>　Fist · Raised finger · Open palm</figcaption>
+        <figcaption hidden><strong>Veyr in Blender</strong>　Rush · Lightning · Grab</figcaption>
+      </figure>
+      <figure hidden>
+        <div class="mantle">
+          <img
+            id="ms"
+            src="Media/Kest%20and%20Veyr/Three%20mantles.png"
+            alt="Compare the same pair with three different mantle colors."
+          />
+        </div>
+        <div id="pal" role="group" aria-label="Choose a mantle">
+          <button aria-pressed="true"><i style="background: #8055ad"></i>Violet</button
+          ><button><i style="background: #287a78"></i>Tide</button
+          ><button><i style="background: #a2acb0"></i>Ash</button>
+        </div>
+      </figure>
+      <figure hidden>
+        <div class="camera">
+          <img
+            src="Media/Kest%20and%20Veyr/The%20duel%20at%20640.png"
+            alt="Veyr's rush, lightning call and grab above Kest's idle, dash and landing at 640 by 360."
+          /><img
+            hidden
+            src="Media/Kest%20and%20Veyr/The%20duel%20at%20480.png"
+            alt="The same study at 480 by 270."
+          /><img
+            hidden
+            src="Media/Kest%20and%20Veyr/The%20duel%20in%20silhouette.png"
+            alt="The same six poses without color or lighting."
+          />
+        </div>
+        <div
+          id="size"
+          role="group"
+          aria-label="Camera study"
+          style="display: flex; gap: 6px; justify-content: center"
+        >
+          <button aria-pressed="true">640 × 360</button><button>480 × 270</button
+          ><button>Silhouettes</button>
+        </div>
+        <figcaption>
+          <strong>Blender pose study</strong>　Fist, raised finger and open palm above idle, dash and
+          landing.
+        </figcaption>
+      </figure>
+      <figure data-sheet="3" hidden>
+        <img
+          src="Media/Kest%20and%20Veyr/The%20first%20rush.png"
+          alt="A fistful of lightning on the stone in front of the throne."
+        /><img
+          hidden
+          src="Media/Kest%20and%20Veyr/The%20same%20hand.png"
+          alt="The rooftop throw and the closing wrist catch."
+        />
+        <div role="group" aria-label="Study" class="switch">
+          <button>First rush</button><button>Last grab</button>
+        </div>
+        <figcaption><strong>The Rotten Garden</strong>　The instant before Veyr rushes Kest.</figcaption>
+        <figcaption hidden>
+          <strong>The same hand</strong>　A gesture from the rooftop returns on the last floor.
+        </figcaption>
+      </figure>
+    </main>
+    <script>
+      const v = document.querySelector("#vid"),
+        spin = document.querySelector("#spin"),
+        t = document.querySelector("#toggle"),
+        deg = document.querySelector("#deg");
+      let frame;
+      function draw() {
+        const n = Math.min(357, Math.round(v.currentTime * 24) * 3);
+        spin.value = n;
+        deg.textContent = n + "°";
+        if (!v.paused) frame = requestAnimationFrame(draw);
+      }
+      function group(key, handle) {
+        const buttons = document.querySelectorAll(key + " button");
+        buttons.forEach((b, i) => {
+          b.setAttribute("aria-pressed", String(i === 0));
+          b.onclick = () => {
+            buttons.forEach((a, j) => a.setAttribute("aria-pressed", String(j === i)));
+            handle(i);
+          };
+        });
+      }
+      group("nav", (i) => {
+        if (i !== 0) v.pause();
+        document.querySelectorAll("figure").forEach((a, j) => (a.hidden = i !== j));
+      });
+      group("#pal", (i) => {
+        document.querySelector("#ms").style.transform = "translateX(" + (-100 * i) / 3 + "%)";
+      });
+      group("#size", (i) => {
+        document.querySelectorAll(".camera img").forEach((a, j) => (a.hidden = i !== j));
+      });
+      for (const i of [1, 2, 3]) {
+        const id = '[data-sheet="' + i + '"]';
+        group(id, (k) => {
+          for (const which of ["img", "figcaption"])
+            document.querySelectorAll(id + " " + which).forEach((el, n) => (el.hidden = n !== k));
+        });
+      }
+      function fallback() {
+        document.querySelector(".controls").hidden = true;
+        v.hidden = true;
+      }
+      v.onloadeddata = () => {
+        v.classList.add("canplay");
+      };
+      if (v.readyState >= 2) v.onloadeddata();
+      v.onerror = fallback;
+      if (v.error) fallback();
+      v.onplay = () => {
+        t.querySelector("span").textContent = "Pause";
+        t.querySelector("path").setAttribute("d", "M3 2H7V14H3ZM9 2H13V14H9Z");
+        draw();
+      };
+      v.onpause = () => {
+        cancelAnimationFrame(frame);
+        t.querySelector("span").textContent = "Rotate";
+        t.querySelector("path").setAttribute("d", "M3 1L15 8L3 15Z");
+      };
+      t.onclick = () => (v.paused ? v.play().catch(fallback) : v.pause());
+      spin.addEventListener("input", () => {
+        v.pause();
+        v.currentTime = +spin.value / 72;
+        deg.textContent = spin.value + "°";
+      });
+    </script>
+  </body>
+</html>

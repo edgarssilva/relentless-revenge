@@ -1,0 +1,314 @@
+{
+	"nodes": [
+		{
+			"id": "0200000000000001",
+			"type": "text",
+			"text": "# PLAYER 02　 /　 MIXING YOUR PICKS\n\nDrag any card into **Keep**, **Maybe** or **Drop** on the right. Add a text card to say which part you mean.\n\n[[Player 02|Notes on each one]]　·　[[Player 01.canvas|Player 01 parts]]　·　[[Player references.canvas|125 references]]　 ·　 [[00 Start here|Home]]",
+			"x": 0,
+			"y": 0,
+			"width": 2140,
+			"height": 190
+		},
+		{
+			"id": "0200000000000002",
+			"type": "group",
+			"x": 0,
+			"y": 240,
+			"width": 2140,
+			"height": 968,
+			"label": "Mixes of references"
+		},
+		{
+			"id": "0200000000000003",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P13.png",
+			"x": 30,
+			"y": 270,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000004",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P14.png",
+			"x": 555,
+			"y": 270,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000005",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P15.png",
+			"x": 1080,
+			"y": 270,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000006",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P16.png",
+			"x": 1605,
+			"y": 270,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000007",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P17.png",
+			"x": 30,
+			"y": 734,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000008",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P18.png",
+			"x": 555,
+			"y": 734,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000009",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P19.png",
+			"x": 1080,
+			"y": 734,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000010",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P20.png",
+			"x": 1605,
+			"y": 734,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000011",
+			"type": "group",
+			"x": 0,
+			"y": 1268,
+			"width": 2140,
+			"height": 504,
+			"label": "My own ideas"
+		},
+		{
+			"id": "0200000000000012",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P21.png",
+			"x": 30,
+			"y": 1298,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000013",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P22.png",
+			"x": 555,
+			"y": 1298,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000014",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P23.png",
+			"x": 1080,
+			"y": 1298,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000015",
+			"type": "file",
+			"file": "Archive/Media/Player 02/P24.png",
+			"x": 1605,
+			"y": 1298,
+			"width": 505,
+			"height": 444
+		},
+		{
+			"id": "0200000000000016",
+			"type": "group",
+			"x": 0,
+			"y": 1832,
+			"width": 2140,
+			"height": 439,
+			"label": "Wind slash"
+		},
+		{
+			"id": "0200000000000017",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S1.png",
+			"x": 30,
+			"y": 1862,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000018",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S2.png",
+			"x": 555,
+			"y": 1862,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000019",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S3.png",
+			"x": 1080,
+			"y": 1862,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000020",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S4.png",
+			"x": 1605,
+			"y": 1862,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000021",
+			"type": "group",
+			"x": 0,
+			"y": 2331,
+			"width": 2140,
+			"height": 439,
+			"label": "Red slash"
+		},
+		{
+			"id": "0200000000000022",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S5.png",
+			"x": 30,
+			"y": 2361,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000023",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S6.png",
+			"x": 555,
+			"y": 2361,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000024",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S7.png",
+			"x": 1080,
+			"y": 2361,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000025",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S8.png",
+			"x": 1605,
+			"y": 2361,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000026",
+			"type": "group",
+			"x": 0,
+			"y": 2830,
+			"width": 2140,
+			"height": 439,
+			"label": "Together, and the red one growing"
+		},
+		{
+			"id": "0200000000000027",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S9.png",
+			"x": 30,
+			"y": 2860,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000028",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S10.png",
+			"x": 555,
+			"y": 2860,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000029",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S11.png",
+			"x": 1080,
+			"y": 2860,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000030",
+			"type": "file",
+			"file": "Archive/Media/Player 02/S12.png",
+			"x": 1605,
+			"y": 2860,
+			"width": 505,
+			"height": 379
+		},
+		{
+			"id": "0200000000000031",
+			"type": "group",
+			"x": 2260,
+			"y": 240,
+			"width": 1640,
+			"height": 940,
+			"label": "KEEP",
+			"color": "4"
+		},
+		{
+			"id": "0200000000000032",
+			"type": "group",
+			"x": 2260,
+			"y": 1240,
+			"width": 1640,
+			"height": 940,
+			"label": "MAYBE",
+			"color": "3"
+		},
+		{
+			"id": "0200000000000033",
+			"type": "group",
+			"x": 2260,
+			"y": 2240,
+			"width": 1640,
+			"height": 940,
+			"label": "DROP",
+			"color": "1"
+		},
+		{
+			"id": "0200000000000034",
+			"type": "file",
+			"file": "Archive/Media/Player 02/Game size.png",
+			"x": 2260,
+			"y": 3240,
+			"width": 1640,
+			"height": 932
+		}
+	],
+	"edges": []
+}

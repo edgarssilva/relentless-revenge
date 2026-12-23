@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="804" height="210" viewBox="0 0 804 210" role="img" aria-labelledby="title description">
+<title id="title">Inverted Crown · color options</title><desc id="description">Two studies by role. A is the working proposal. B is an alternate lighting mood.</desc>
+<rect width="804" height="210" rx="8" fill="#171c26"/>
+<g font-family="DejaVu Sans,sans-serif">
+<text x="18" y="26" text-anchor="start" font-size="12" fill="#97a8c0" font-weight="700" letter-spacing="1.6">STUDY</text>
+<text x="192" y="26" text-anchor="middle" font-size="14" fill="#a9b5c5" font-weight="400" letter-spacing="0">Depth</text>
+<text x="301" y="26" text-anchor="middle" font-size="14" fill="#a9b5c5" font-weight="400" letter-spacing="0">Joint</text>
+<text x="410" y="26" text-anchor="middle" font-size="14" fill="#a9b5c5" font-weight="400" letter-spacing="0">Paving</text>
+<text x="519" y="26" text-anchor="middle" font-size="14" fill="#a9b5c5" font-weight="400" letter-spacing="0">Socket</text>
+<text x="628" y="26" text-anchor="middle" font-size="14" fill="#a9b5c5" font-weight="400" letter-spacing="0">Inlay</text>
+<text x="737" y="26" text-anchor="middle" font-size="14" fill="#a9b5c5" font-weight="400" letter-spacing="0">Glass lip</text>
+<text x="18" y="57" text-anchor="start" font-size="11" fill="#e1b987" font-weight="700" letter-spacing="1.1">A  /  LEAD</text>
+<text x="18" y="81" text-anchor="start" font-size="14" fill="#e1e2de" font-weight="700" letter-spacing="0">Amethyst</text>
+<rect x="140" y="41" width="104" height="46" fill="#34284F" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="192" y="106" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#34284F</text>
+<rect x="249" y="41" width="104" height="46" fill="#383E50" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="301" y="106" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#383E50</text>
+<rect x="358" y="41" width="104" height="46" fill="#626E80" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="410" y="106" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#626E80</text>
+<rect x="467" y="41" width="104" height="46" fill="#774547" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="519" y="106" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#774547</text>
+<rect x="576" y="41" width="104" height="46" fill="#523772" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="628" y="106" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#523772</text>
+<rect x="685" y="41" width="104" height="46" fill="#B989E6" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="737" y="106" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#B989E6</text>
+<text x="18" y="140" text-anchor="start" font-size="11" fill="#96a4b9" font-weight="700" letter-spacing="1.1">B  /  ALT</text>
+<text x="18" y="164" text-anchor="start" font-size="14" fill="#e1e2de" font-weight="700" letter-spacing="0">Eclipse</text>
+<rect x="140" y="124" width="104" height="46" fill="#21182E" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="192" y="189" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#21182E</text>
+<rect x="249" y="124" width="104" height="46" fill="#272B3B" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="301" y="189" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#272B3B</text>
+<rect x="358" y="124" width="104" height="46" fill="#4A5365" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="410" y="189" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#4A5365</text>
+<rect x="467" y="124" width="104" height="46" fill="#59333B" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="519" y="189" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#59333B</text>
+<rect x="576" y="124" width="104" height="46" fill="#8055AD" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="628" y="189" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#8055AD</text>
+<rect x="685" y="124" width="104" height="46" fill="#D5D3BF" stroke="#fff" stroke-opacity=".14" rx="3"/>
+<text x="737" y="189" text-anchor="middle" font-size="14" fill="#ced4df" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">#D5D3BF</text>
+</g>
+</svg>

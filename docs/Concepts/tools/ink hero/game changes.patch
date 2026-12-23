@@ -1,0 +1,277 @@
+diff -ru a/src/game_states/ingame.rs src/game_states/ingame.rs
+--- a/src/game_states/ingame.rs	2026-12-19 17:55:26.829261943 +0000
++++ b/src/game_states/ingame.rs	2026-12-22 22:56:47.765594122 +0000
+@@ -188,6 +188,7 @@
+             shadow_maps_enabled: true,
+             ..Default::default()
+         },
++        bevy::camera::visibility::RenderLayers::from_layers(&[0, crate::rendering::hero::HERO_LAYER]),
+         Transform::from_translation(KEY_LIGHT_POSITION).looking_at(Vec3::ZERO, Vec3::Z),
+     ));
+ 
+diff -ru a/src/player/visual.rs src/player/visual.rs
+--- a/src/player/visual.rs	2026-12-20 18:05:47.504004685 +0000
++++ b/src/player/visual.rs	2026-12-22 22:56:47.765674623 +0000
+@@ -152,7 +152,7 @@
+             }
+         }
+         if meshes.contains(entity) {
+-            commands.entity(entity).insert(NotShadowCaster);
++            commands.entity(entity).insert((NotShadowCaster, bevy::camera::visibility::RenderLayers::layer(crate::rendering::hero::HERO_LAYER)));
+         }
+         let Ok(name) = material_names.get(entity) else {
+             continue;
+diff -ru a/src/rendering/mod.rs src/rendering/mod.rs
+--- a/src/rendering/mod.rs	2026-12-19 18:05:13.694514535 +0000
++++ b/src/rendering/mod.rs	2026-12-22 22:56:47.765236886 +0000
+@@ -3,6 +3,7 @@
+ pub(crate) mod cinematic;
+ mod contact_shadows;
+ mod health_bars;
++pub(crate) mod hero;
+ pub(crate) mod impact;
+ pub(crate) mod lights;
+ mod orb;
+diff -ru a/src/rendering/plugin.rs src/rendering/plugin.rs
+--- a/src/rendering/plugin.rs	2026-12-20 18:29:13.627137718 +0000
++++ b/src/rendering/plugin.rs	2026-12-22 23:02:22.197378941 +0000
+@@ -67,7 +67,8 @@
+ };
+ 
+ // The first preset is used at startup. F3 cycles in this order.
+-const PIXEL_RESOLUTIONS: [UVec2; 4] = [
++const PIXEL_RESOLUTIONS: [UVec2; 5] = [
++    UVec2::new(1280, 720),
+     UVec2::new(640, 360),
+     UVec2::new(960, 540),
+     UVec2::new(480, 270),
+@@ -112,6 +113,8 @@
+         embedded_asset!(app, "shaders/post_processing.wesl");
+         embedded_asset!(app, "shaders/canvas.wesl");
+         load_shader_library!(app, "shaders/toon_ramp.wesl");
++        load_shader_library!(app, "shaders/ink.wesl");
++        super::hero::register(app);
+         load_shader_library!(app, "shaders/stone_surface.wesl");
+         load_shader_library!(app, "shaders/scene.wesl");
+         load_shader_library!(app, "shaders/pixel_lights.wesl");
+@@ -149,7 +152,7 @@
+         )
+         .add_systems(
+             PostUpdate,
+-            (update_player_effects, super::lights::collect).after(TransformSystems::Propagate),
++            (update_player_effects, ink_hero, super::lights::collect).chain().after(TransformSystems::Propagate),
+         )
+         .add_systems(Update, (toggle_pixel_density, fit_pixel_canvas).chain())
+         .add_systems(Update, toggle_pixel_style)
+@@ -189,7 +192,17 @@
+     pixel_camera: Res<PixelCamera>,
+     mut meshes: ResMut<Assets<Mesh>>,
+     mut canvases: ResMut<Assets<PixelCanvas>>,
++    mut heroes: ResMut<Assets<super::hero::HeroCanvas>>,
+ ) {
++    let hero_size = UVec2::new(1920, 1080);
++    let hero = images.add(super::hero::target(hero_size));
++    commands.spawn(super::hero::camera(
++        hero.clone(),
++        hero_size,
++        Transform::from_xyz(100.0, -100.0, 100.0).looking_at(Vec3::ZERO, Vec3::Z),
++        CAMERA_NEAR,
++        CAMERA_FAR,
++    ));
+     let image_handle = images.add(pixel_target(pixel_camera.resolution()));
+ 
+     commands.spawn((
+@@ -253,15 +266,30 @@
+         },
+     ));
+ 
++    let quad = meshes.add(Rectangle::new(1.0, 1.0));
+     commands.spawn((
+         PixelCanvasQuad,
+-        Mesh2d(meshes.add(Rectangle::new(1.0, 1.0))),
++        Mesh2d(quad.clone()),
+         MeshMaterial2d(canvases.add(PixelCanvas {
+             crop: Vec3::new(0.0, 0.0, GUARD_TEXELS as f32),
+-            image: image_handle,
++            image: image_handle.clone(),
+         })),
+         Transform::default(),
++        bevy::prelude::Visibility::default(),
+         pixel_camera.camera_layer.clone(),
++        bevy::prelude::children![(
++            super::hero::HeroQuad,
++            Mesh2d(quad),
++            MeshMaterial2d(heroes.add(super::hero::HeroCanvas {
++                crop: Vec4::ZERO,
++                eye: Vec4::ZERO,
++                streak: Vec4::ZERO,
++                hero,
++                world: image_handle,
++            })),
++            Transform::from_xyz(0., 0., 0.01),
++            pixel_camera.camera_layer.clone(),
++        )],
+     ));
+ 
+     commands.spawn((
+@@ -294,6 +322,8 @@
+     canvas: Query<&MeshMaterial2d<PixelCanvas>, With<PixelCanvasQuad>>,
+     mut canvases: ResMut<Assets<PixelCanvas>>,
+     mut images: ResMut<Assets<Image>>,
++    hero: Query<&MeshMaterial2d<super::hero::HeroCanvas>>,
++    mut heroes: ResMut<Assets<super::hero::HeroCanvas>>,
+ ) {
+     if !keys.just_pressed(KeyCode::F3) {
+         return;
+@@ -313,6 +343,9 @@
+     let resolution = PIXEL_RESOLUTIONS[next_index];
+     let image = images.add(pixel_target(resolution));
+     *target = RenderTarget::Image(image.clone().into());
++    if let Some(mut material) = hero.single().ok().and_then(|h| heroes.get_mut(&h.0)) {
++        material.world = image.clone();
++    }
+     canvas.image = image;
+     projection.scale = world_units_per_texel(resolution);
+     pixel_camera.resolution_index = next_index;
+@@ -322,6 +355,10 @@
+     mut canvas: Query<&mut Transform, With<PixelCanvasQuad>>,
+     windows: Query<Ref<Window>, With<PrimaryWindow>>,
+     pixel_camera: Res<PixelCamera>,
++    mut images: ResMut<Assets<Image>>,
++    heroes: Res<Assets<super::hero::HeroCanvas>>,
++    quad: Query<&MeshMaterial2d<super::hero::HeroCanvas>>,
++    mut lens: Query<&mut Projection, With<super::hero::HeroCamera>>,
+ ) {
+     if let (Ok(window), Ok(mut canvas)) = (windows.single(), canvas.single_mut()) {
+         if !window.is_changed() && !pixel_camera.is_changed() {
+@@ -339,6 +376,9 @@
+         let fit = (viewport / target).min_element();
+         let scale = if fit >= 1.0 { fit.floor() } else { fit };
+         let size = target * scale;
++        if let (Ok(quad), Ok(mut lens)) = (quad.single(), lens.single_mut()) {
++            super::hero::fit(size.as_uvec2(), &mut images, &heroes, quad, &mut lens);
++        }
+         let logical_size = size / window.scale_factor();
+         canvas.scale = logical_size.extend(1.0);
+ 
+@@ -373,6 +413,7 @@
+     mut camera: Query<(&mut Transform, &Projection, &mut PixelWorldCamera, &mut Shake)>,
+     canvas: Query<&MeshMaterial2d<PixelCanvas>, With<PixelCanvasQuad>>,
+     mut materials: ResMut<Assets<PixelCanvas>>,
++    mut lens: Query<&mut Transform, (With<super::hero::HeroCamera>, Without<PixelWorldCamera>)>,
+ ) {
+     let (Ok((mut transform, projection, mut camera, mut shake)), Ok(canvas)) =
+         (camera.single_mut(), canvas.single())
+@@ -386,6 +427,10 @@
+     // Restore the unshaken follow position next frame so impacts never cause drift.
+     let translation = transform.translation;
+     let shaken = translation + transform.rotation * shake.offset().extend(0.0);
++    if let Ok(mut lens) = lens.single_mut() {
++        // The canvas scrolls by fractions of a texel, so he follows the exact camera.
++        *lens = Transform { translation: shaken, ..*transform };
++    }
+     shake.advance(time.delta_secs());
+     let (snapped, offset) = snap_translation(shaken, transform.rotation, projection.scale);
+     camera.unsnapped_translation = Some(translation);
+@@ -413,8 +458,12 @@
+             continue;
+         };
+         let lift = Vec3::Z * knockup.map_or(0.0, Knockup::height);
+-        let mut offset = lift
+-            + grounded_visual_offset(parent.translation + lift, camera.rotation, projection.scale);
++        // He is drawn at screen resolution and has no pixel grid to snap to.
++        let mut offset = if player {
++            lift
++        } else {
++            lift + grounded_visual_offset(parent.translation + lift, camera.rotation, projection.scale)
++        };
+         // Keep the rim in front of the diver, but don't let the sinking tiles
+         // cross the silhouette again. Orthographic depth leaves screen XY intact.
+         let underside = world_z::MAP - MAP_HEIGHT - 4.;
+@@ -737,3 +786,31 @@
+         }
+     }
+ }
++
++fn ink_hero(
++    time: Res<Time>,
++    mut style: Query<&mut PixelPostProcessSettings, With<PixelWorldCamera>>,
++    canvas: Query<&MeshMaterial2d<PixelCanvas>, With<PixelCanvasQuad>>,
++    canvases: Res<Assets<PixelCanvas>>,
++    lens: Query<(&Transform, &Projection), With<super::hero::HeroCamera>>,
++    quad: Query<&MeshMaterial2d<super::hero::HeroCanvas>>,
++    mut heroes: ResMut<Assets<super::hero::HeroCanvas>>,
++    player: Query<&Revenge, With<Player>>,
++) {
++    let (Ok(mut style), Ok(canvas), Ok((lens, Projection::Orthographic(projection))), Ok(quad)) =
++        (style.single_mut(), canvas.single(), lens.single(), quad.single())
++    else {
++        return;
++    };
++    let (Some(canvas), Some(mut hero)) = (canvases.get(&canvas.0), heroes.get_mut(&quad.0)) else {
++        return;
++    };
++    hero.crop = canvas.crop.extend(time.elapsed_secs());
++    let eye = lens.rotation.inverse() * (style.eye.truncate() - lens.translation) / projection.scale;
++    let half = Vec2::new(VIEW_WIDTH, VIEW_WIDTH * 9. / 16.) * 0.5 / projection.scale;
++    hero.eye = Vec4::new(half.x + eye.x, half.y - eye.y, style.eye.w / projection.scale, style.eye.w.signum() * style.eye_axis.w.max(0.));
++    let storm = if player.single().is_ok_and(|r| r.active) { 1. } else { 0. };
++    hero.streak = Vec4::new(style.eye_axis.x, -style.eye_axis.y, storm, 0.);
++    // His eye no longer belongs to the pixel picture.
++    style.eye = Vec4::ZERO;
++}
+diff -ru a/src/rendering/shaders/canvas.wesl src/rendering/shaders/canvas.wesl
+--- a/src/rendering/shaders/canvas.wesl	2026-12-10 16:05:49.243845117 +0000
++++ b/src/rendering/shaders/canvas.wesl	2026-12-22 22:56:47.765418114 +0000
+@@ -9,5 +9,5 @@
+     let size = vec2<f32>(textureDimensions(canvas));
+     let guard = vec2(crop.z);
+     let texel = guard + crop.xy + mesh.uv * (size - 2.0 * guard);
+-    return textureSample(canvas, nearest, texel / size);
++    return vec4(textureSample(canvas, nearest, texel / size).rgb, 1.0);
+ }
+diff -ru a/src/rendering/shaders/post_processing.wesl src/rendering/shaders/post_processing.wesl
+--- a/src/rendering/shaders/post_processing.wesl	2026-12-20 18:06:17.126341569 +0000
++++ b/src/rendering/shaders/post_processing.wesl	2026-12-22 22:56:47.765450034 +0000
+@@ -125,5 +125,9 @@
+     if style.shaft.x > 0.0 {
+         color = descent(pixel, size, color, depth > 0.0 && world.z >= -8.1);
+     }
+-    return vec4(color, sample.a);
++    // Alpha tells the hero pass what stands between him and the camera.
++    let feet = style.player_shadow;
++    let toward = normalize(view.world_from_view[2].xy);
++    let hides = depth > 0.0 && feet.w > 0.0 && world.z > feet.z + 0.7 && dot(world.xy - feet.xy, toward) > 1.2;
++    return vec4(color, select(1.0, 0.0, hides));
+ }
+diff -ru a/src/rendering/shaders/toon.wesl src/rendering/shaders/toon.wesl
+--- a/src/rendering/shaders/toon.wesl	2026-12-20 18:01:41.883243575 +0000
++++ b/src/rendering/shaders/toon.wesl	2026-12-22 22:58:53.166507692 +0000
+@@ -12,6 +12,7 @@
+ @if(VERTEX_UVS_A)
+ import bevy_pbr::render::pbr_bindings::base_color_texture;
+ 
++import super::ink::ink;
+ import super::stone_surface::{stone_surface, stone_side, ramp_color};
+ 
+ fn lighting_band(in: VertexOutput, front_facing: bool) -> u32 {
+@@ -103,6 +104,19 @@
+             // A missing texture binds the one-pixel fallback. Use the
+             // charcoal ramp below until all three rows are available.
+             if size.y == 3u {
++                let tone = textureLoad(base_color_texture, vec2<u32>(min(u32(in.uv.x * f32(size.x)), size.x - 1u), 1u), 0).rgb;
++                let surface = pbr_input_from_vertex_output(in, front_facing, false);
++                var open = 1.0;
++                var to_light = vec3(0.2, -0.5, 0.8);
++                if lights.n_directional_lights > 0u {
++                    to_light = lights.directional_lights[0].direction_to_light;
++                    let view_z = (view.view_from_world * surface.world_position).z;
++                    open = fetch_directional_shadow(0u, surface.world_position, surface.world_normal, view_z, in.position.xy);
++                }
++                // Screen left, up and a little toward the viewer.
++                to_light = normalize((view.world_from_view * vec4(-0.72, 0.62, 0.34, 0.0)).xyz);
++                let local = (get_local_from_world(in.instance_index) * in.world_position).xyz;
++                return vec4(ink(tone, surface.N, normalize(view.world_from_view[2].xyz), to_light, local, open), 1.0);
+                 let column = min(u32(in.uv.x * f32(size.x)), size.x - 1u);
+                 return textureLoad(base_color_texture, vec2<u32>(column, band), 0);
+             }

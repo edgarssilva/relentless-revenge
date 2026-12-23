@@ -1,0 +1,41 @@
+{
+	"nodes":[
+		{"id":"1ba2b0eba1b34d76","type":"group","x":0,"y":1045,"width":1433,"height":443,"color":"#dc6573","label":"THE JAILER    /    Three exchanges"},
+		{"id":"42dd517cdd791cc2","type":"group","x":0,"y":209,"width":432,"height":758,"color":"#8c9cb3","label":"I    /    Fallen Keep"},
+		{"id":"17292717c13ccf69","type":"group","x":500,"y":209,"width":432,"height":758,"color":"#4daf99","label":"II    /    Drowned Choir"},
+		{"id":"67bbf2731d766bc2","type":"group","x":1000,"y":209,"width":432,"height":758,"color":"#e1834b","label":"III    /    Kiln"},
+		{"id":"be81340b04642541","type":"group","x":1500,"y":209,"width":432,"height":758,"color":"#a785de","label":"IV    /    Inverted Crown"},
+		{"id":"ef6846faf7961387","type":"group","x":1500,"y":1045,"width":432,"height":443,"color":"#d9a64a","label":"ARCHIVE    /    Ending and alternatives"},
+		{"id":"c11b998e4b9b20ff","type":"text","text":"**[[Demon Slime]] → [[Damaging Dash]]**\n\nBreak the supports with the Slime’s own slam.","x":20,"y":824,"width":392,"height":124,"color":"#8c9cb3"},
+		{"id":"81b4efa9d5daa1d1","type":"text","text":"**16**　Rainfall in Reverse · loop the horde  \n**17**　Missing Steps · cut the thread  \n**18**　Hall of Seconds · mislead the copy  \n**19**　The Whole Prison · mix the rooms  \n**20**　Bell Yard, Again · ring the bell","x":1520,"y":648,"width":392,"height":161},
+		{"id":"6a7fdbcf7eafdb04","type":"text","text":"**[[the-descent#The last fight|The Jailer]] → The floor holds**\n\nTurn the prison and your own stolen outline against him.","x":1520,"y":824,"width":392,"height":124,"color":"#a785de"},
+		{"id":"fea931a313782797","type":"file","file":"Game/Media/Portraits/Maw Crawler portrait.png","x":24,"y":1073,"width":432,"height":243},
+		{"id":"ee1e8894f1be47db","type":"text","text":"### 01　Break the yard\n\nBait the [[Maw Crawler|familiar rush]] into the throne pillars. Each becomes a ramp.","x":24,"y":1338,"width":433,"height":130,"color":"#dc6573"},
+		{"id":"e27c1b8fc6b7bfeb","type":"file","file":"Game/Media/Travel/Open seal.png","x":500,"y":1073,"width":432,"height":243},
+		{"id":"7e7b668633afff03","type":"file","file":"Game/Media/Combat/Dash strike.png","x":976,"y":1073,"width":432,"height":243},
+		{"id":"573e289e992460f4","type":"text","text":"### [[Story route|The new ending →]]\n\nThe new pitch makes 20 a turning point. Kest fights [[The Jailer|Veyr]] on 35, in the Rotten Garden.","x":1520,"y":1073,"width":392,"height":190,"color":"#d9a64a"},
+		{"id":"9674f843c07f1a2a","type":"text","text":"### [[Ideas|Other directions]]\n\n[[Creature ideas]] · [[Boss concepts]]  \n[[Style missions]] · [[Relic ideas]]  \n[[Beyond floor 35]] · [[Combat tests]]","x":1520,"y":1283,"width":392,"height":181,"color":"#8c9cb3"},
+		{"id":"2b7b537a6d76d6cb","type":"text","text":"### 02　Ring the bell\n\nFly through the clapper over lava. Each toll knocks off one armor plate.","x":500,"y":1338,"width":433,"height":130,"color":"#dc6573"},
+		{"id":"cd9b6529e7740a52","type":"text","text":"### 03　Make him chase\n\nHis copy repeats your dash. Lead it through [[Flight and trail|the trail]] to stun him.","x":976,"y":1338,"width":433,"height":130,"color":"#dc6573"},
+		{"id":"cd96c02f6ef8a394","type":"text","text":"# ARCHIVE    /    EARLIER FOUR-ACT PITCH\n\nThe original 20-room draft is preserved here. Follow [[Into the Pit.canvas|Into the Pit]] for the current 35-floor story.","x":0,"y":0,"width":1043,"height":132,"color":"#a785de"},
+		{"id":"96398e4011bc186f","type":"file","file":"Game/Media/Places/Fallen Keep view.png","x":20,"y":238,"width":391,"height":220},
+		{"id":"112ab6ca7909f7e2","type":"file","file":"Game/Media/Places/Drowned Choir view.png","x":520,"y":238,"width":391,"height":220},
+		{"id":"d5a64da3d9aa8aeb","type":"text","text":"**06**　Spillway · repeat the gate fight  \n**07**　Shell Steps · drain a passage  \n**08**　Organ Pipes · redirect a jet  \n**09**　High Water · cross on the tide  \n**10**　Choir Loft · hear the silent gap","x":520,"y":648,"width":392,"height":161},
+		{"id":"79a0cb4c86a6439e","type":"text","text":"**[[Boss concepts|Cantor]] → [[Flight and trail|Flight]]**\n\nFollow the silent pipe, then strike the exposed ribs.","x":520,"y":824,"width":392,"height":124,"color":"#4daf99"},
+		{"id":"84b4bf2f81d6d607","type":"text","text":"### [[Keep rooms|The cracked bell]]\n\nA bell hangs crooked above the yard. Remember the split in its side.","x":20,"y":483,"width":392,"height":149,"color":"#8c9cb3"},
+		{"id":"2a5a6053afc3c70e","type":"text","text":"**01**　Bell Yard · break the wall  \n**02**　Blind Arcade · drop the arch  \n**03**　Leaning Hall · aim a pillar  \n**04**　The Breach · bait a lunge  \n**05**　Under the Bell · fall into water","x":20,"y":648,"width":392,"height":161},
+		{"id":"a09613521d0ae884","type":"text","text":"### [[Choir rooms|The flooded cells]]\n\nThe same arches return below the waterline. The sluices explain the flood.","x":520,"y":483,"width":392,"height":149,"color":"#4daf99"},
+		{"id":"2681ed3f0b338380","type":"file","file":"Game/Media/Places/Kiln view.png","x":1020,"y":238,"width":391,"height":220},
+		{"id":"5bc36e81b0a6a939","type":"text","text":"### [[Kiln rooms|The stamped bricks]]\n\nEvery fresh brick carries the Jailer’s hand. The next batch will bear your face.","x":1020,"y":483,"width":392,"height":149,"color":"#e1834b"},
+		{"id":"b352af35382ae808","type":"text","text":"### [[Game Bible.canvas|Game Bible]]　 /　 [[00 Start here|Index]]　 /　 [[Concept book]]\n\n[[the-descent|Earlier text]]　·　[[Story route|Current route]]　·　[[Project history]]　·　[[Floor atlas|Playable floors]]","x":1071,"y":0,"width":861,"height":132},
+		{"id":"83f77ca062aa049b","type":"text","text":"**11**　Cooling Racks · clear the channel  \n**12**　Slag Court · redirect the Ram  \n**13**　Casting Beds · cut the wire  \n**14**　Red River · shatter black glass  \n**15**　The Great Press · seize the joint","x":1020,"y":648,"width":392,"height":161},
+		{"id":"3c1d0361856880df","type":"text","text":"**[[Boss concepts|Brickmaker]] → [[Flight and trail|Trail]]**\n\nJam the press. Climb the arm to the furnace.","x":1020,"y":824,"width":392,"height":124,"color":"#e1834b"},
+		{"id":"ac05347d09362694","type":"file","file":"Game/Media/Places/Inverted Crown view.png","x":1520,"y":238,"width":391,"height":220},
+		{"id":"be092ae998d4eeb5","type":"text","text":"### [[Crown rooms|The yard returns]]\n\nThe fall stops. The Jailer is building the courtyard again, one brick at a time.","x":1520,"y":483,"width":392,"height":149,"color":"#a785de"}
+	],
+	"edges":[
+		{"id":"867ce788ecbee826","fromNode":"42dd517cdd791cc2","fromSide":"right","toNode":"17292717c13ccf69","toSide":"left","color":"#4daf99"},
+		{"id":"82be48482309cef2","fromNode":"17292717c13ccf69","fromSide":"right","toNode":"67bbf2731d766bc2","toSide":"left","color":"#e1834b"},
+		{"id":"d211350e7fa13f86","fromNode":"67bbf2731d766bc2","fromSide":"right","toNode":"be81340b04642541","toSide":"left","color":"#a785de"}
+	]
+}

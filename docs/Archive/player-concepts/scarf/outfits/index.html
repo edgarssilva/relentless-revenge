@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rogue outfits and dagger size</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:760px;color:var(--foreground,#ddd);font:13px/1.35 var(--font-sans,system-ui)}
+button,select{cursor:pointer;color:inherit;background:transparent;font:inherit;border:0;padding:0}
+button:focus-visible,select:focus-visible{outline:2px solid var(--ring,#9bdcff);outline-offset:3px}
+.bar,.seg,.choices,.caption,.shade,.head{display:flex;align-items:center}
+.bar,.head{justify-content:space-between;gap:8px}
+.seg{padding:3px;border-radius:var(--radius,8px);background:var(--secondary,#293043);gap:1px}
+.seg button,.shade{padding:6px 12px;border-radius:calc(var(--radius,8px) - 2px);font-weight:550;min-height:31px;color:var(--muted-foreground,#c5cada)}
+.seg button[aria-pressed=true],.shade[aria-pressed=true]{color:inherit;background:var(--background,#161722);box-shadow:0 1px 3px #0001,inset 0 0 0 1px var(--border,#565c71)}
+.seg button:hover,.shade:hover{color:inherit}
+.choices{gap:2px;justify-content:space-between;margin:9px 0 13px}
+.shade{gap:6px;padding:6px 8px;justify-content:center;white-space:nowrap;font-size:12px}
+.dot{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+#rack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 10px}
+.look{min-width:0;text-align:left;border-radius:var(--radius,8px)}
+.stage{display:flex;align-items:center;justify-content:center;background:#555b6d;border-radius:var(--radius,8px);overflow:hidden}
+.look:hover .stage,.look[aria-pressed=true] .stage{outline:2px solid var(--ring,#9bdcff);outline-offset:2px}
+.look[aria-pressed=true] .caption{font-weight:680}
+canvas{image-rendering:pixelated;width:100%;display:block}
+.caption{margin-top:7px;gap:7px;font-weight:550}
+.num{font:12px var(--font-mono,monospace);color:var(--muted-foreground,#c5cada)}
+.head{margin:20px 0 9px;border-top:1px solid var(--border,#495065);padding-top:14px}
+h2{font-size:14px;font-weight:600;margin:0}
+.hint{font-size:12px;color:var(--muted-foreground,#c5cada);margin:8px 0 0}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select{background:var(--background,#161722);border:1px solid var(--border,#555c73);border-radius:var(--radius,8px);width:100%;padding:7px 9px;margin-bottom:8px}
+.stage+select{margin:8px 0 0}
+select:disabled{opacity:.63;cursor:default}
+.native .stage{min-height:108px}
+.native canvas{width:100px;max-width:100%}
+@media(max-width:599px){
+ body{font-size:12px}
+ .seg button{padding:5px 8px}
+ .choices{display:grid;grid-template-columns:repeat(4,1fr);margin:7px 0 10px}
+ .shade{font-size:11.5px;padding:4px 2px}
+ #rack{gap:11px 6px}
+ .caption{font-size:11px;gap:4px;justify-content:center}
+ .num{font-size:10px}
+ .head{margin-top:12px;padding-top:10px}
+ #pair{gap:7px}
+ .native #rack{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hint{font-size:11px}
+}
+@media(max-width:389px){
+ .seg button{padding-inline:6px}
+ .bar{gap:3px}
+ .caption{font-size:10.5px;gap:3px}
+ .shade{gap:4px}
+ select{font-size:11px;padding-inline:5px}
+}
+@media(max-width:329px){.num{display:none}.seg button{font-size:11px;padding:4px}.native #rack{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+html{background:#171923;color-scheme:dark;padding:10px}
+</style>
+</head>
+<body>
+<div class="bar">
+ <div class="seg" id="facing" role="group" aria-label="View"><button>Front</button><button>Back</button></div>
+ <div class="seg" id="floor" role="group" aria-label="Backdrop"><button>Studio</button><button>Arena</button></div>
+ <div class="seg" id="zoom" role="group" aria-label="Size"><button>Fit</button><button>68 px</button></div>
+</div>
+<div class="choices" id="shades" role="group" aria-label="Outfit accent"></div>
+<div id="rack"></div>
+<div class="head"><h2>Compare designs</h2><span class="num">68 PX TALL</span></div>
+<div id="pair">
+ <div><select id="left" aria-label="Left design"></select><div class="stage"></div><select id="leftTone" aria-label="Left accent"></select></div>
+ <div><select id="right" aria-label="Right design"></select><div class="stage"></div><select id="rightTone" aria-label="Right accent"></select></div>
+</div>
+<p class="hint">The swatches change the lineup and the right figure. A and D keep their original blades and colors.</p>
+<p class="hint">Arena uses a game screenshot behind the 2D studies.</p>
+<img hidden alt="" id="atlas" src="sprites-68.png">
+<img hidden alt="" id="tiles" src="arena-floor.png">
+<script>
+const $ = id => document.getElementById(id);
+const names = ['Tide','Saffron','Drift','Briar','Relay','Wisp','Glacier','Cinder','Balanced','Compact'];
+const shades = [["Original",""],["Gold","f7ab29"],["Mint","39c88c"],["Ice","36cbe2"],["Iris","af83fb"],["Coral","f65e51"],["Bone","e5ceaf"],["Garnet","ac344a"]];
+const tag = i => i < 8 ? '0'+(i+1) : i===8 ? 'A' : 'D';
+const state = {facing:0, floor:0, zoom:0, shades:0, left:9, right:6, leftTone:0};
+const atlas = $('atlas'), tiles = $('tiles');
+function paint(stage,i,tone=state.shades) {
+  const canvas = stage.querySelector('canvas') || document.createElement('canvas');
+  canvas.setAttribute('aria-label',names[i]+(state.facing?' back':' front'));
+  canvas.setAttribute('role','img');
+  const native = state.zoom;
+  canvas.width=native?100:84;
+  canvas.height=native?92:80;
+  const x = canvas.width/2-40, y=canvas.height/2-38;
+  const ctx=canvas.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  if(state.floor && tiles.naturalWidth) ctx.drawImage(tiles,x-10,y-8);
+  ctx.fillStyle='rgba(12,9,29,.40)';
+  ctx.beginPath();
+  ctx.ellipse(x+40,y+70,17,3,0,0,Math.PI*2);
+  ctx.fill();
+  if(atlas.naturalWidth) ctx.drawImage(atlas,i*80,(i>=8?0:tone*152)+state.facing*76,80,76,x,y,80,76);
+  if(!canvas.parentNode) stage.append(canvas);
+}
+function draw(){
+  document.body.classList.toggle('native',!!state.zoom);
+  for(const key of ['facing','floor','zoom','shades','rack']){
+    const value=key==='rack'?state.right:state[key];
+    Array.from($(key).children).forEach((el,i)=>el.setAttribute('aria-pressed',i===value));
+  }
+  Array.from($('rack').children).forEach((el,i)=>paint(el.firstChild,i));
+  for (const key of ['left','right']){
+    $(key).value=state[key];
+    const tone = key==='left' ? state.leftTone : state.shades;
+    const menu = $(key+'Tone');
+    menu.disabled=state[key]>=8;
+    menu.value=menu.disabled?0:tone;
+    paint($(key).nextElementSibling,state[key],tone);
+  }
+}
+shades.forEach(([label,hex],i)=>{
+  const b=document.createElement('button');
+  b.className='shade';
+  b.innerHTML='<span class="dot"></span>'+label;
+  b.firstChild.style.background=hex?'#'+hex:'conic-gradient(#faa121,#43d4d6,#a16bef,#eb5348,#faa121)';
+  $('shades').append(b);
+});
+for (const key of ['facing','floor','zoom','shades']){
+  Array.from($(key).children).forEach((b,i)=>b.onclick=()=>{state[key]=i;draw()});
+}
+names.slice(0,8).forEach((label,i)=>{
+  const b=document.createElement('button');
+  b.className='look';
+  b.innerHTML='<div class="stage"></div><span class="caption"><span class="num">'+tag(i)+'</span>'+label+'</span>';
+  b.onclick=()=>{state.right=i;draw()};
+  $('rack').append(b);
+});
+for (const key of ['left','right']){
+  for(const i of [8,9,0,1,2,3,4,5,6,7]) $(key).add(new Option(tag(i)+' · '+names[i],i));
+  const menu = $(key+'Tone');
+  shades.forEach(([label],i)=>menu.add(new Option(label+' accent',i)));
+  menu.onchange=e=>{state[key==='left'?'leftTone':'shades']=+e.target.value;draw()};
+  $(key).onchange=e=>{state[key]=+e.target.value;draw()};
+}
+atlas.onload=tiles.onload=draw;
+draw();
+</script>
+</body>
+</html>

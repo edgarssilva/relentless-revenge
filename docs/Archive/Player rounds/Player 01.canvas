@@ -1,0 +1,485 @@
+{
+	"nodes": [
+		{
+			"id": "0100000000000001",
+			"type": "text",
+			"text": "# PLAYER 01　 /　 WHO IS HE?\n\nDrag any card into **Keep**, **Maybe** or **Drop** on the right. Add a text card to say which part you mean.\n\n[[Player 01|Notes on each one]]　·　[[Player references.canvas|125 references]]　 ·　 [[Concept book|Path so far]]　 ·　 [[00 Start here|Home]]",
+			"x": 0,
+			"y": 0,
+			"width": 2140,
+			"height": 190
+		},
+		{
+			"id": "0100000000000002",
+			"type": "group",
+			"x": 0,
+			"y": 240,
+			"width": 2140,
+			"height": 810,
+			"label": "P　 Whole characters"
+		},
+		{
+			"id": "0100000000000003",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P1.png",
+			"x": 30,
+			"y": 270,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "0100000000000004",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P2.png",
+			"x": 380,
+			"y": 270,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "0100000000000005",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P3.png",
+			"x": 730,
+			"y": 270,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "0100000000000006",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P4.png",
+			"x": 1080,
+			"y": 270,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "0100000000000007",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P5.png",
+			"x": 1430,
+			"y": 270,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "0100000000000008",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P6.png",
+			"x": 1780,
+			"y": 270,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "0100000000000009",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P7.png",
+			"x": 30,
+			"y": 655,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "010000000000000a",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P8.png",
+			"x": 380,
+			"y": 655,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "010000000000000b",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P9.png",
+			"x": 730,
+			"y": 655,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "010000000000000c",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P10.png",
+			"x": 1080,
+			"y": 655,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "010000000000000d",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P11.png",
+			"x": 1430,
+			"y": 655,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "010000000000000e",
+			"type": "file",
+			"file": "Archive/Media/Player 01/P12.png",
+			"x": 1780,
+			"y": 655,
+			"width": 330,
+			"height": 365
+		},
+		{
+			"id": "010000000000000f",
+			"type": "group",
+			"x": 0,
+			"y": 1110,
+			"width": 2140,
+			"height": 858,
+			"label": "H　 Heads"
+		},
+		{
+			"id": "0100000000000010",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H1.png",
+			"x": 30,
+			"y": 1140,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "0100000000000011",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H2.png",
+			"x": 380,
+			"y": 1140,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "0100000000000012",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H3.png",
+			"x": 730,
+			"y": 1140,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "0100000000000013",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H4.png",
+			"x": 1080,
+			"y": 1140,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "0100000000000014",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H5.png",
+			"x": 1430,
+			"y": 1140,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "0100000000000015",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H6.png",
+			"x": 1780,
+			"y": 1140,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "0100000000000016",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H7.png",
+			"x": 30,
+			"y": 1549,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "0100000000000017",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H8.png",
+			"x": 380,
+			"y": 1549,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "0100000000000018",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H9.png",
+			"x": 730,
+			"y": 1549,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "0100000000000019",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H10.png",
+			"x": 1080,
+			"y": 1549,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "010000000000001a",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H11.png",
+			"x": 1430,
+			"y": 1549,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "010000000000001b",
+			"type": "file",
+			"file": "Archive/Media/Player 01/H12.png",
+			"x": 1780,
+			"y": 1549,
+			"width": 330,
+			"height": 389
+		},
+		{
+			"id": "010000000000001c",
+			"type": "group",
+			"x": 0,
+			"y": 2028,
+			"width": 2140,
+			"height": 646,
+			"label": "D　 Daggers"
+		},
+		{
+			"id": "010000000000001d",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D1.png",
+			"x": 30,
+			"y": 2058,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "010000000000001e",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D2.png",
+			"x": 380,
+			"y": 2058,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "010000000000001f",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D3.png",
+			"x": 730,
+			"y": 2058,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "0100000000000020",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D4.png",
+			"x": 1080,
+			"y": 2058,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "0100000000000021",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D5.png",
+			"x": 1430,
+			"y": 2058,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "0100000000000022",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D6.png",
+			"x": 1780,
+			"y": 2058,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "0100000000000023",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D7.png",
+			"x": 30,
+			"y": 2361,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "0100000000000024",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D8.png",
+			"x": 380,
+			"y": 2361,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "0100000000000025",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D9.png",
+			"x": 730,
+			"y": 2361,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "0100000000000026",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D10.png",
+			"x": 1080,
+			"y": 2361,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "0100000000000027",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D11.png",
+			"x": 1430,
+			"y": 2361,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "0100000000000028",
+			"type": "file",
+			"file": "Archive/Media/Player 01/D12.png",
+			"x": 1780,
+			"y": 2361,
+			"width": 330,
+			"height": 283
+		},
+		{
+			"id": "0100000000000029",
+			"type": "group",
+			"x": 0,
+			"y": 2734,
+			"width": 2140,
+			"height": 2444,
+			"label": "G　 How he shows stolen power"
+		},
+		{
+			"id": "010000000000002a",
+			"type": "file",
+			"file": "Archive/Media/Player 01/G1.png",
+			"x": 30,
+			"y": 2764,
+			"width": 1030,
+			"height": 581
+		},
+		{
+			"id": "010000000000002b",
+			"type": "file",
+			"file": "Archive/Media/Player 01/G2.png",
+			"x": 1080,
+			"y": 2764,
+			"width": 1030,
+			"height": 581
+		},
+		{
+			"id": "010000000000002c",
+			"type": "file",
+			"file": "Archive/Media/Player 01/G3.png",
+			"x": 30,
+			"y": 3365,
+			"width": 1030,
+			"height": 581
+		},
+		{
+			"id": "010000000000002d",
+			"type": "file",
+			"file": "Archive/Media/Player 01/G4.png",
+			"x": 1080,
+			"y": 3365,
+			"width": 1030,
+			"height": 581
+		},
+		{
+			"id": "010000000000002e",
+			"type": "file",
+			"file": "Archive/Media/Player 01/G5.png",
+			"x": 30,
+			"y": 3966,
+			"width": 1030,
+			"height": 581
+		},
+		{
+			"id": "010000000000002f",
+			"type": "file",
+			"file": "Archive/Media/Player 01/G6.png",
+			"x": 1080,
+			"y": 3966,
+			"width": 1030,
+			"height": 581
+		},
+		{
+			"id": "0100000000000030",
+			"type": "file",
+			"file": "Archive/Media/Player 01/G7.png",
+			"x": 30,
+			"y": 4567,
+			"width": 1030,
+			"height": 581
+		},
+		{
+			"id": "0100000000000031",
+			"type": "file",
+			"file": "Archive/Media/Player 01/G8.png",
+			"x": 1080,
+			"y": 4567,
+			"width": 1030,
+			"height": 581
+		},
+		{
+			"id": "0100000000000032",
+			"type": "group",
+			"x": 2260,
+			"y": 240,
+			"width": 1500,
+			"height": 1100,
+			"label": "KEEP",
+			"color": "4"
+		},
+		{
+			"id": "0100000000000033",
+			"type": "group",
+			"x": 2260,
+			"y": 1400,
+			"width": 1500,
+			"height": 1100,
+			"label": "MAYBE",
+			"color": "3"
+		},
+		{
+			"id": "0100000000000034",
+			"type": "group",
+			"x": 2260,
+			"y": 2560,
+			"width": 1500,
+			"height": 1100,
+			"label": "DROP",
+			"color": "1"
+		},
+		{
+			"id": "0100000000000035",
+			"type": "file",
+			"file": "Archive/Media/Player 01/Silhouettes.png",
+			"x": 2260,
+			"y": 3720,
+			"width": 1500,
+			"height": 1213
+		}
+	],
+	"edges": []
+}

@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Into the Pit · Earlier studies</title>
+  <style>
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+
+    :root{color-scheme:light dark;--background:light-dark(#f7f7f4,#121621);--foreground:light-dark(#181f29,#f3f0e9);--muted-foreground:light-dark(#535d69,#a3afbf);--secondary:light-dark(#e8ebee,#242c39);--border:light-dark(#cdd2d7,#384153);--radius:8px;--ring:light-dark(#385270,#a5c1f4);--font-sans:system-ui,sans-serif;--font-mono:ui-monospace,monospace}
+    body{margin:0 auto;max-width:1072px;padding:clamp(10px,2.4vw,36px);background:var(--background);color:var(--foreground)}
+    header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 18px;font-size:12px;letter-spacing:.13em;text-transform:uppercase}
+    header b{font-weight:770} header span{letter-spacing:.03em;text-transform:none;color:var(--muted-foreground)}
+    body{font-family:var(--font-sans);font-size:14px;line-height:1.45}
+    .tools,.walk,.mode,.caption,.row,.pair{display:flex;align-items:center}
+    .tools,.caption{justify-content:space-between;gap:12px}
+    .walk{gap:5px;flex:1;min-width:0}
+    .tools{margin:0 0 11px}
+    button,select{font:inherit;color:inherit;cursor:pointer;background:transparent;border:1px solid var(--border);border-radius:var(--radius);height:34px}
+    button{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:7px}
+    button:hover,button[aria-pressed=true]{background:var(--secondary)}
+    button:focus-visible,select:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+    .walk button{width:34px}
+    select{min-width:0;font-size:15px;max-width:285px;width:100%;font-weight:650;padding:0 26px 0 10px;overflow:hidden;text-overflow:ellipsis}
+    option,optgroup{background:var(--background);color:var(--foreground);font-size:14px}
+    .mode{font-size:12px;gap:6px}
+    .mode button{padding:0 11px}
+    button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+    #gray svg{width:15px;height:15px}
+    #images img{display:block;width:100%;height:auto;max-width:100%;margin:auto;border-radius:var(--radius)}
+    .mono #images,.mono .paint,.mono #model svg{filter:grayscale(1)}
+    #model{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #model figure{margin:0}
+    #model svg{display:block;width:100%;border-radius:var(--radius)}
+    #model figcaption{font-size:13px;font-weight:650;margin-top:5px}
+    .modelNote{font-size:12px;line-height:1.55;color:var(--muted-foreground);margin:7px 0 0}
+    #compare svg{width:15px;height:15px}
+    .compact{display:none;font-style:normal;font-size:12px;font-weight:600}
+    @media(max-width:670px){.compact{display:inline}#compare svg{display:none}}
+    @media(max-width:670px){#scale{display:none}.mode span{display:none}.mode button{padding:0 10px}}
+    .small #images img{max-width:480px}
+    .caption{padding:10px 0 9px;border-bottom:1px solid var(--border);font-size:12px;line-height:1.45}
+    #lineup{color:var(--muted-foreground);white-space:pre-wrap}
+    #theft{text-align:right;font-weight:600;flex-shrink:0;max-width:52%}
+    #theft span{opacity:.6;margin:0 4px}
+    .pitch{margin:11px 0 13px;font-size:14px;line-height:1.5}
+    #verb{font-weight:680}
+    .pair{display:grid;grid-template-columns:104px repeat(6,minmax(0,1fr));column-gap:4px;row-gap:5px}
+    .top,.head,.value{font-size:11px;line-height:1.4;color:var(--muted-foreground)}
+    .top{text-transform:uppercase;font-size:10px;font-weight:600;letter-spacing:.11em}
+    .name{display:flex;flex-direction:column;align-self:start;gap:1px;padding-top:1px}
+    .name small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
+    .name strong{font-size:12px;font-weight:630;line-height:1.24}
+    .head{text-align:center}
+    .sample{display:flex;flex-direction:column;gap:3px;align-items:center;min-width:0}
+    .paint{display:block;width:100%;height:28px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.23);border-radius:3px}
+    .value{font-family:var(--font-mono);font-size:11px;user-select:all;white-space:nowrap;letter-spacing:-.02em}
+    .value:focus{color:var(--foreground)}
+    @media(max-width:580px){
+      .tools{gap:6px}.mode{gap:4px}.mode button{padding:0 8px}#scale{display:none}
+      .walk{gap:4px}.walk button{width:30px}
+      select{flex:1;padding:0 4px;font-size:13px;width:auto;min-width:0;max-width:unset}
+      .caption{align-items:flex-start;flex-direction:column;gap:3px;padding:8px 0;font-size:11px}
+      #theft{text-align:left;max-width:none}.pitch{font-size:13px;margin:8px 0 10px}
+      .pair{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.top{display:none}
+      .name{margin-top:3px;grid-column:1/-1;flex-direction:row;align-items:baseline;gap:5px}
+      .head{font-size:10px}.name strong{font-size:12px}.paint{height:26px}.value{font-size:clamp(8px,2.38vw,11px)}
+      .sample{gap:2px}
+    }
+    @media(max-width:400px){.mode span{display:none}header span{font-size:11px}}
+  </style>
+</head>
+<body>
+<header><b>Relentless Revenge</b><span>Into the Pit　/　Earlier studies</span></header>
+<main>
+  <nav class="tools" aria-label="Concept viewer">
+    <div class="walk">
+      <button id="prev" title="Previous study" aria-label="Previous study"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10 12.5 16"/></svg></button>
+      <select id="which" aria-label="Select a study">
+        <optgroup label="Earlier direction">
+          <option value="0">Keep · Three Crawlers</option>
+          <option value="1">Keep · Full pack</option>
+          <option value="2">Choir · Two Hoppers</option>
+          <option value="3">Rogue · Stolen power</option>
+          <option value="4">Rogue · Original reference</option>
+        </optgroup>
+        <optgroup label="Environment studies · first pass">
+          <option value="5">01–05   Fallen Keep</option>
+          <option value="6">06–10   Drowned Choir</option>
+          <option value="7">11–15   Kiln</option>
+          <option value="8">16–20   Inverted Crown</option>
+          <option value="9">21–25   Bleeding Cathedral</option>
+          <option value="10">26–30   Frozen Crypt</option>
+          <option value="11">31–35   Rotten Garden</option>
+        </optgroup>
+        <optgroup label="Earlier designs">
+          <option value="12">First costume · archived</option>
+          <option value="13">Three directions</option>
+        </optgroup>
+        <optgroup label="Bosses, objects and poses">
+          <option value="14">Boss lineup</option>
+          <option value="15">Objects of the Pit</option>
+          <option value="16">Gate poses</option>
+        </optgroup>
+        <optgroup label="Storyboards">
+          <option value="17">Opening · The throw</option>
+          <option value="18">Ending · The dive</option>
+        </optgroup>
+      </select>
+      <button id="next" title="Next study" aria-label="Next study"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 13.5 10 7.5 16"/></svg></button>
+    </div>
+    <div class="mode">
+      <button id="compare" aria-pressed="false" title="Compare palettes on the same gate" aria-label="Compare palettes"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="6" height="14" rx="1"/><rect x="12" y="3" width="6" height="14" rx="1"/></svg><span>Compare A / B</span><i class="compact">A/B</i></button>
+      <button id="scale" aria-pressed="false" title="Limit the illustration to 480 pixels wide">480 px</button>
+      <button id="gray" aria-pressed="false" title="Check values in grayscale" aria-label="Grayscale"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor" stroke="none"/></svg><span>Grayscale</span></button>
+    </div>
+  </nav>
+  <div id="model" hidden></div>
+  <p id="modelNote" class="modelNote" hidden>Same gate, different colors. The 16-pixel scarf rogue is a scale guide.</p>
+  <div id="images">
+    <img width="1536" height="1024" src="Media/Scarf rogue/Maw Crawler in the Keep.png" alt="Keep · Three Crawlers. Compare the folded body in the back with the open mouth on the right. Keep the weight in the paws.">
+    <img width="1536" height="1024" src="Media/Scarf rogue/A pack in the Keep.png" alt="Keep · Full pack. Spot the open jaw, the solitary eye and the angled cap. Each animal keeps its shape when the group turns." hidden>
+    <img width="1536" height="1024" src="Media/Scarf rogue/The flooded gate.png" alt="Choir · Two Hoppers. A broad stripe marks the folded knee. The airborne Hopper leaves a long, clear diagonal. The Conch keeps both tubes." hidden>
+    <img width="1536" height="1024" src="Media/Scarf rogue/Power through the wrists.png" alt="Rogue · Stolen power. One wrist darkens after the first theft. Later both darken. The red scarf, eye streak and two curved edges stay visible." hidden>
+    <img width="1536" height="1024" src="player-concepts/scarf/bloodthorn-ashen.png" alt="Rogue · Original reference. Follow the red channel on Bloodthorn and the pale bevel on Ashen. Keep the correct hand through turns." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Fallen%20Keep.png" alt="Fallen Keep. Maw Crawler   ·   Flying Eye   ·   Sporeling   ·   Gate Gargoyle." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Drowned%20Choir.png" alt="Drowned Choir. Reed Hopper   ·   Echo Conch   ·   Tide Cantor." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Kiln.png" alt="Kiln. Furnace Ram   ·   Cinder Imp   ·   Anvil Crab." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Inverted%20Crown.png" alt="Inverted Crown. Crown Lancer   ·   Veil Moth   ·   Royal Rook." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Bleeding%20Cathedral.png" alt="Bleeding Cathedral. Chalice Leech   ·   Thorn Deacon   ·   Rose Widow." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Frozen%20Crypt.png" alt="Frozen Crypt. Rime Hare   ·   Shard Lynx   ·   Tomb Lantern." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Rotten%20Garden.png" alt="Rotten Garden. Briar Toad   ·   Pod Archer   ·   Bloom Nurse." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Kest.png" alt="Kest. Tired guard  ·  Back  ·  First theft  ·  Revenge." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Three%20directions.png" alt="Three directions. Top · Black glass   /   Middle · Bone and mist   /   Bottom · Copper scales." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Boss%20lineup.png" alt="Boss lineup. Above · Breakjaw, Hooktail, Undertow, the Double. Below · Cinderback, Glasswing, White Fang, Veyr.." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Objects%20of%20the%20Pit.png" alt="Objects of the Pit. Above · Pier, sluice, jar, mirror. Below · Feeding joint, ice brace, bloom, throne.." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/Gate%20poses.png" alt="Gate poses. Rest   ·   Commit   ·   Contact   ·   Recover." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/The%20throw.png" alt="The throw. The rooftop   ·   The spark   ·   The grab   ·   The fall." hidden>
+    <img width="1536" height="1024" src="../Game/Media/The%20Pit/The%20dive.png" alt="The dive. The dive   ·   The wrist   ·   The leap   ·   The rooftop." hidden>
+  </div>
+  <section id="details" aria-live="polite" aria-atomic="true">
+    <div class="caption"><div id="lineup"></div><div id="theft"></div></div>
+    <p class="pitch"><span id="verb"></span>　<span id="desc"></span></p>
+  </section>
+  <section class="pair" id="swatches" aria-label="Proposed material colors and alternative"></section>
+  <noscript>Enable JavaScript to switch studies and compare color options.</noscript>
+</main>
+<script>
+const studies = [
+  {
+    "name": "Maw Crawler in the Keep",
+    "title": "Keep · Three Crawlers",
+    "lead": "One jaw opens",
+    "desc": "Compare the folded body in the back with the open mouth on the right. Keep the weight in the paws.",
+    "row": "Prowl   ·   Crouch   ·   Lunge",
+    "first": "Jaw drops",
+    "second": "Cross the line",
+    "roles": [
+      "Depth",
+      "Joint",
+      "Paving",
+      "Rust brick",
+      "Moss",
+      "Lamp lip"
+    ],
+    "labels": [
+      "Late sun",
+      "Night watch"
+    ],
+    "sets": [
+      [
+        "#21182E",
+        "#383E50",
+        "#626E80",
+        "#985853",
+        "#344C31",
+        "#D69E79"
+      ],
+      [
+        "#202C59",
+        "#272B3B",
+        "#4A5365",
+        "#774547",
+        "#456843",
+        "#D5D3BF"
+      ]
+    ]
+  },
+  {
+    "name": "A pack in the Keep",
+    "title": "Keep · Full pack",
+    "lead": "Four of a kind",
+    "desc": "Spot the open jaw, the solitary eye and the angled cap. Each animal keeps its shape when the group turns.",
+    "row": "Four Crawlers   ·   Flying Eye   ·   Sporeling",
+    "first": "One body",
+    "second": "Different poses",
+    "roles": [
+      "Depth",
+      "Joint",
+      "Paving",
+      "Rust brick",
+      "Moss",
+      "Lamp lip"
+    ],
+    "labels": [
+      "Late sun",
+      "Night watch"
+    ],
+    "sets": [
+      [
+        "#21182E",
+        "#383E50",
+        "#626E80",
+        "#985853",
+        "#344C31",
+        "#D69E79"
+      ],
+      [
+        "#202C59",
+        "#272B3B",
+        "#4A5365",
+        "#774547",
+        "#456843",
+        "#D5D3BF"
+      ]
+    ]
+  },
+  {
+    "name": "The flooded gate",
+    "title": "Choir · Two Hoppers",
+    "lead": "Watch the legs",
+    "desc": "A broad stripe marks the folded knee. The airborne Hopper leaves a long, clear diagonal. The Conch keeps both tubes.",
+    "row": "Spring   ·   Fold   ·   Twin shots",
+    "first": "Knee folds",
+    "second": "Leave the landing",
+    "roles": [
+      "Depth",
+      "Joint",
+      "Paving",
+      "Wet brick",
+      "Water",
+      "Foam"
+    ],
+    "labels": [
+      "Low tide",
+      "Deep pool"
+    ],
+    "sets": [
+      [
+        "#102637",
+        "#383E50",
+        "#626E80",
+        "#774547",
+        "#195159",
+        "#93DFBF"
+      ],
+      [
+        "#102637",
+        "#272B3B",
+        "#4A5365",
+        "#59333B",
+        "#287A78",
+        "#52AF9F"
+      ]
+    ]
+  },
+  {
+    "name": "Power through the wrists",
+    "title": "Rogue · Stolen power",
+    "lead": "Keep the same rogue",
+    "desc": "One wrist darkens after the first theft. Later both darken. The red scarf, eye streak and two curved edges stay visible.",
+    "row": "Start   ·   First theft   ·   Charged wrists",
+    "first": "Boss falls",
+    "second": "Move gained",
+    "roles": [
+      "Ink",
+      "Fleece",
+      "Scarf",
+      "Wraps",
+      "Bloodthorn",
+      "Ashen"
+    ],
+    "labels": [
+      "Start",
+      "Charged"
+    ],
+    "sets": [
+      [
+        "#12131E",
+        "#404656",
+        "#852D3C",
+        "#C9B89E",
+        "#D23549",
+        "#98B7FB"
+      ],
+      [
+        "#12131E",
+        "#404656",
+        "#852D3C",
+        "#181A26",
+        "#D23549",
+        "#98B7FB"
+      ]
+    ]
+  },
+  {
+    "name": "bloodthorn-ashen",
+    "title": "Rogue · Original reference",
+    "lead": "Playable reference",
+    "desc": "Follow the red channel on Bloodthorn and the pale bevel on Ashen. Keep the correct hand through turns.",
+    "row": "Front and back   ·   Earlier model sheet",
+    "first": "Bloodthorn",
+    "second": "Right hand",
+    "roles": [],
+    "labels": [],
+    "sets": []
+  },
+  {
+    "name": "Fallen Keep",
+    "title": "01–05   Fallen Keep",
+    "lead": "Cracked pier",
+    "desc": "Bait a lunge into the exposed shard or slash it yourself. A short cone of falling brick knocks the pack off its feet.",
+    "row": "Maw Crawler   ·   Flying Eye   ·   Sporeling   ·   Gate Gargoyle",
+    "first": "Breakjaw / Hooktail",
+    "second": "Damaging Dash / Chain Hook",
+    "roles": [
+      "Depth",
+      "Joint",
+      "Paving",
+      "Rust brick",
+      "Moss",
+      "Lamp lip"
+    ],
+    "labels": [
+      "Late sun",
+      "Night watch"
+    ],
+    "sets": [
+      [
+        "#21182E",
+        "#383E50",
+        "#626E80",
+        "#985853",
+        "#344C31",
+        "#D69E79"
+      ],
+      [
+        "#202C59",
+        "#272B3B",
+        "#4A5365",
+        "#774547",
+        "#456843",
+        "#D5D3BF"
+      ]
+    ]
+  },
+  {
+    "name": "Drowned Choir",
+    "title": "06–10   Drowned Choir",
+    "lead": "Sluice handle",
+    "desc": "Cut the handle. One rush of water sweeps grounded enemies into a line between the gate and the grate.",
+    "row": "Reed Hopper   ·   Echo Conch   ·   Tide Cantor",
+    "first": "Undertow",
+    "second": "Glide",
+    "roles": [
+      "Depth",
+      "Joint",
+      "Paving",
+      "Wet brick",
+      "Water",
+      "Foam"
+    ],
+    "labels": [
+      "Low tide",
+      "Deep pool"
+    ],
+    "sets": [
+      [
+        "#102637",
+        "#383E50",
+        "#626E80",
+        "#774547",
+        "#195159",
+        "#93DFBF"
+      ],
+      [
+        "#102637",
+        "#272B3B",
+        "#4A5365",
+        "#59333B",
+        "#287A78",
+        "#52AF9F"
+      ]
+    ]
+  },
+  {
+    "name": "Kiln",
+    "title": "11–15   Kiln",
+    "lead": "Quench jar",
+    "desc": "Bait the Ram into the water jar or cut it. The spill cools a narrow strip into a shortcut.",
+    "row": "Furnace Ram   ·   Cinder Imp   ·   Anvil Crab",
+    "first": "Cinderback",
+    "second": "Cinder trail",
+    "roles": [
+      "Depth",
+      "Joint",
+      "Paving",
+      "Firebrick",
+      "Coal",
+      "Pour"
+    ],
+    "labels": [
+      "Banked fire",
+      "White heat"
+    ],
+    "sets": [
+      [
+        "#3C2734",
+        "#272B3B",
+        "#4A5365",
+        "#774547",
+        "#99421E",
+        "#FFB343"
+      ],
+      [
+        "#4B2720",
+        "#383E50",
+        "#626E80",
+        "#985853",
+        "#E47C29",
+        "#FFE6A2"
+      ]
+    ]
+  },
+  {
+    "name": "Inverted Crown",
+    "title": "16–20   Inverted Crown",
+    "lead": "Paired mirrors",
+    "desc": "Dash over an inlay. The glass records the straight path and sends a damaging copy back along it one beat later.",
+    "row": "Crown Lancer   ·   Veil Moth   ·   Royal Rook",
+    "first": "The Double",
+    "second": "Aftercut",
+    "roles": [
+      "Depth",
+      "Joint",
+      "Paving",
+      "Socket",
+      "Inlay",
+      "Glass lip"
+    ],
+    "labels": [
+      "Amethyst",
+      "Eclipse"
+    ],
+    "sets": [
+      [
+        "#34284F",
+        "#383E50",
+        "#626E80",
+        "#774547",
+        "#523772",
+        "#B989E6"
+      ],
+      [
+        "#21182E",
+        "#272B3B",
+        "#4A5365",
+        "#59333B",
+        "#8055AD",
+        "#D5D3BF"
+      ]
+    ]
+  },
+  {
+    "name": "Bleeding Cathedral",
+    "title": "21–25   Bleeding Cathedral",
+    "lead": "Feeding tendril",
+    "desc": "Sever the ivory joint before the pulse reaches its target. A delayed cut can do the job after Kest has moved on.",
+    "row": "Chalice Leech   ·   Thorn Deacon   ·   Rose Widow",
+    "first": "Glasswing",
+    "second": "Return",
+    "roles": [
+      "Depth",
+      "Joint",
+      "Paving",
+      "Leadwork",
+      "Glass",
+      "Thorn"
+    ],
+    "labels": [
+      "Dry wine",
+      "Vellum"
+    ],
+    "sets": [
+      [
+        "#140019",
+        "#383E50",
+        "#626E80",
+        "#59333B",
+        "#541522",
+        "#D5D3BF"
+      ],
+      [
+        "#35283F",
+        "#4A5365",
+        "#7D8B98",
+        "#985853",
+        "#774547",
+        "#D69E79"
+      ]
+    ]
+  },
+  {
+    "name": "Frozen Crypt",
+    "title": "26–30   Frozen Crypt",
+    "lead": "Ice brace",
+    "desc": "Dash through one loose shard to send it back into the black splinter, or cut the brace from the side.",
+    "row": "Rime Hare   ·   Shard Lynx   ·   Tomb Lantern",
+    "first": "White Fang",
+    "second": "Pin",
+    "roles": [
+      "Depth",
+      "Joint",
+      "Paving",
+      "Iron",
+      "Deep ice",
+      "Frost"
+    ],
+    "labels": [
+      "Blue shade",
+      "Salt fog"
+    ],
+    "sets": [
+      [
+        "#202C59",
+        "#383E50",
+        "#626E80",
+        "#59333B",
+        "#293F7E",
+        "#9CB6F4"
+      ],
+      [
+        "#102637",
+        "#4A5365",
+        "#7D8B98",
+        "#774547",
+        "#A2ACB0",
+        "#D1DFFF"
+      ]
+    ]
+  },
+  {
+    "name": "Rotten Garden",
+    "title": "31–35   Rotten Garden",
+    "lead": "Blightblooms",
+    "desc": "Let the pack follow into a bloom. Dash through its heart to turn the poison outward.",
+    "row": "Briar Toad   ·   Pod Archer   ·   Bloom Nurse",
+    "first": "Veyr",
+    "second": "Storm leap",
+    "roles": [
+      "Depth",
+      "Joint",
+      "Paving",
+      "Old brick",
+      "Moss",
+      "New leaf"
+    ],
+    "labels": [
+      "Underleaf",
+      "Daybreak"
+    ],
+    "sets": [
+      [
+        "#213525",
+        "#383E50",
+        "#626E80",
+        "#774547",
+        "#344C31",
+        "#C3CF8B"
+      ],
+      [
+        "#344C31",
+        "#4A5365",
+        "#7D8B98",
+        "#985853",
+        "#578655",
+        "#FFE6A2"
+      ]
+    ]
+  },
+  {
+    "name": "Kest",
+    "title": "First costume · archived",
+    "lead": "Earlier pose sheet",
+    "desc": "Study the dash and the landing here. The original scarf rogue supplies the current outfit and both weapons.",
+    "row": "Tired guard  ·  Back  ·  First theft  ·  Revenge",
+    "first": "Two daggers",
+    "second": "Stolen lightning",
+    "roles": [],
+    "labels": [],
+    "sets": []
+  },
+  {
+    "name": "Three directions",
+    "title": "Three directions",
+    "lead": "Choose a family",
+    "desc": "Earlier material alternatives. Keep the glass on the king and in the architecture. Use the existing rogue as the player reference.",
+    "row": "Top · Black glass   /   Middle · Bone and mist   /   Bottom · Copper scales",
+    "first": "Recommended",
+    "second": "Black glass",
+    "roles": [],
+    "labels": [],
+    "sets": []
+  },
+  {
+    "name": "Boss lineup",
+    "title": "Boss lineup",
+    "lead": "Steal the move",
+    "desc": "Each boss shows its signature move before the player takes it. Choose one of the first two for the opening fight. The Double borrows Kest’s stance.",
+    "row": "Above · Breakjaw, Hooktail, Undertow, the Double. Below · Cinderback, Glasswing, White Fang, Veyr.",
+    "first": "Seven encounters",
+    "second": "Eight designs",
+    "roles": [],
+    "labels": [],
+    "sets": []
+  },
+  {
+    "name": "Objects of the Pit",
+    "title": "Objects of the Pit",
+    "lead": "Touch the world",
+    "desc": "Lead a charge into a weak point, use a dagger, or leave the object alone and take the open lane. The king’s throne loses one tooth per phase.",
+    "row": "Above · Pier, sluice, jar, mirror. Below · Feeding joint, ice brace, bloom, throne.",
+    "first": "Old brick",
+    "second": "Black glass",
+    "roles": [],
+    "labels": [],
+    "sets": []
+  },
+  {
+    "name": "Gate poses",
+    "title": "Gate poses",
+    "lead": "Read the warning",
+    "desc": "The Crawler drops its jaw for 0.55 s. Both siphons level for 0.53 s. The shots leave together at different speeds. Stay clear for the slower one. The cowl is an earlier costume.",
+    "row": "Rest   ·   Commit   ·   Contact   ·   Recover",
+    "first": "The same gate",
+    "second": "Floors 04 and 06",
+    "roles": [],
+    "labels": [],
+    "sets": []
+  },
+  {
+    "name": "The throw",
+    "title": "Opening · The throw",
+    "lead": "A stolen spark",
+    "desc": "A thief kills a hunting beast on a rooftop. The Storm King sees his own lightning jump between the thief’s knives and throws him into the Pit. Use the poses with the current scarf rogue.",
+    "row": "The rooftop   ·   The spark   ·   The grab   ·   The fall",
+    "first": "Kest",
+    "second": "The Pit",
+    "roles": [],
+    "labels": [],
+    "sets": []
+  },
+  {
+    "name": "The dive",
+    "title": "Ending · The dive",
+    "lead": "Catch the hand",
+    "desc": "Kest dives on purpose. In the last exchange he catches the same wrist and cuts it free of the storm. As Veyr falls, Kest leaps out. Use the poses with the current scarf rogue.",
+    "row": "The dive   ·   The wrist   ·   The leap   ·   The rooftop",
+    "first": "Veyr",
+    "second": "Storm leap",
+    "roles": [],
+    "labels": [],
+    "sets": []
+  }
+];
+// The two studies use identical geometry. Each room supplies the six surface colors.
+function gateModel(scene, option) {
+  const player=scene.name==='Power through the wrists';
+  const [voidColor, joint, stone, brick, local, edge]=player?studies[0].sets[0]:scene.sets[option];
+  const colors=player?scene.sets[option]:studies.find(item=>item.name==='Power through the wrists').sets[0];
+  const parts=[];
+  const point=(x,y,h=0)=>[96+(x-y)*10,65+(x+y)*5-h];
+  const shape=(d,c,opacity=1)=>parts.push('<path d="'+d+'" fill="'+c+'" opacity="'+opacity+'"/>');
+  const poly=(ps,c,o)=>shape('M'+ps.map(p=>p.join(' ')).join('L')+'Z',c,o);
+  const box=(x,y,w,h,c,op=1)=>shape('M'+x+' '+y+'h'+w+'v'+h+'h-'+w+'Z',c,op);
+  const surface=(x,y,w,h,z,c,o=1)=>poly([point(x,y,z),point(x+w,y,z),point(x+w,y+h,z),point(x,y+h,z)],c,o);
+  function block(x,y,w,h,z,rise,top,left,right){
+    const l=point(x,y+h,z), b=point(x+w,y+h,z), r=point(x+w,y,z);
+    poly([l,b,[b[0],b[1]-rise],[l[0],l[1]-rise]],left);
+    poly([b,r,[r[0],r[1]-rise],[b[0],b[1]-rise]],right);
+    surface(x,y,w,h,z+rise,top);
+  }
+  box(0,0,192,204,voidColor);
+  // A distant viaduct and two hanging fragments establish depth.
+  parts.push('<g opacity=".32">');
+  for(let i=0;i<6;i++) {
+    const x=i*33-4,y=12+i*4;
+    shape('M'+x+' '+y+'l34 4v38h-6v-8c0-27-22-29-22-2v23h-6z',joint);
+    box(x+1,y-4,5,6,joint);
+  }
+  parts.push('</g>');
+  for(const [x,y,size] of [[11,77,2],[13,70,1],[43,46,2],[63,59,1],[72,31,2],[168,53,2],[180,83,1],[15,153,2],[175,149,2],[157,178,1],[146,184,3],[41,165,1]]) {
+    box(x,y,size,size,joint);
+    box(x,y,size,1,stone,.65);
+  }
+  const corner=(x,y)=>(x===0||x===8)&&(y===0||y===8);
+  const onFloor=(x,y)=>x>=0&&y>=0&&x<9&&y<9&&!corner(x,y);
+  const profile=scene.name;
+  function paint(x,y){
+    if(profile==='Drowned Choir'||profile==='The flooded gate')return (x<4&&y>4&&y<8&&y-x<7)||(x>5&&y<5)||(x===5&&y===3);
+    if(profile==='Kiln')return (y===6&&x<4)||(x===6&&y<5);
+    if(profile==='Inverted Crown')return x===2&&y>1&&y<7||x===6&&y>1&&y<7||y===2&&x>2&&x<6;
+    if(profile==='Bleeding Cathedral')return y===3&&x>1&&x<7||x===6&&y>=4&&y<7;
+    if(profile==='Frozen Crypt')return x>5&&x<8&&y>=1&&y<7;
+    return (x<3&&y>3&&x+y<9)||(x>=6&&y<3)||(x===6&&y===6);
+  }
+  // Clip the corners as in a radius-four room. Keep two visible courses under the lip.
+  for(let s=0;s<17;s++) for(let x=0;x<9;x++){
+    let y=s-x;
+    if(!onFloor(x,y))continue;
+    const h=14+((3*x+y*5)%4)*3;
+    if(!onFloor(x,y+1)||!onFloor(x+1,y)){
+      block(x,y,1,1,-h,h,joint,joint,joint);
+      const [u,v]=point(x+1,y+1);
+      if(!onFloor(x,y+1)){
+        shape('M'+(u-10)+' '+(v-5)+'l10 5v'+(h-5)+'l-10 -5z',voidColor,.28);
+        shape('M'+(u-10)+' '+(v-5)+'l10 5v3l-10 -5z',stone);
+        box(u-1,v+2,1,h-4,voidColor,.62);
+      }
+      if(!onFloor(x+1,y)){
+        shape('M'+u+' '+v+'l10 -5v'+h+'l-10 5z',voidColor,.55);
+        shape('M'+u+' '+v+'l10 -5v3l-10 5z',joint);
+        box(u,v+1,1,h-3,voidColor,.6);
+      }
+    }
+  }
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){
+    if(!onFloor(x,y))continue;
+    const marked=paint(x,y);
+    surface(x,y,1,1,0,joint);
+    surface(x+.03,y+.03,.94,.94,0,marked?local:stone);
+    const [u,v]=point(x+.5,y+.5);
+    if(marked){
+      if(['Drowned Choir','Frozen Crypt','Kiln','Inverted Crown'].includes(profile)){
+        box(u-3,v-1,4,1,edge);box(u+1,v,2,1,edge);
+      }else{
+        box(u-3,v-1,2,1,edge);box(u-5,v,2,1,edge);box(u-4,v-3,1,2,local);
+      }
+    }else{
+      if((x+3*y)%6===1)surface(x+.05,y+.05,.9,.9,0,joint,.2);
+      if((x*5+y)%4===0)box(u-3,v,3,1,joint,.55);
+    }
+  }
+  // The door has one open, unobstructed span and a crown tooth on its near pier.
+  function pier(x,y,count){
+    surface(x+.1,y+.2,1.55,1.2,0,joint,.6);
+    block(x-.1,y-.1,1.2,1.2,0,3,stone,joint,voidColor);
+    for(let i=0;i<count;i++){
+      const n=i%3===0?.08:0;
+      block(x-n,y,1+n,1,3+i*5,5,stone,brick,joint);
+      const [u,v]=point(x+1,y+1,3+i*5);
+      shape('M'+u+' '+v+'l-10 -5v-1l10 5l10 -5v1z',voidColor,.56);
+      if(i%2===1)box(u-5,v-7,1,4,joint,.68);
+      if(i%2===0)box(u+5,v-7,1,4,voidColor,.72);
+    }
+    block(x-.1,y-.1,1.2,1.2,3+count*5,3,stone,brick,joint);
+  }
+  pier(1,1,5);
+  pier(5,1,5);
+  // Masonry arch on the far edge. The two faces share the same vanishing-free projection.
+  const [ax,ay]=point(3.5,2,30);
+  function arch(a,z,back){
+    const x=25*Math.cos(a),y=25*Math.sin(a);
+    return [ax+x*(z/25)+(back?10:0),ay+x*.5*(z/25)-y*(z/25)-(back?5:0)];
+  }
+  for(let step=0;step<11;step++){
+    const a=step*Math.PI/11,b=(step+1)*Math.PI/11;
+    poly([arch(a,15),arch(b,15),arch(b,15,1),arch(a,15,1)],joint);
+    poly([arch(a,25),arch(b,25),arch(b,25,1),arch(a,25,1)],joint);
+    poly([arch(a+.018,25),arch(b-.018,25),arch(b-.018,25,1),arch(a+.018,25,1)],stone);
+  }
+  for(let step=0;step<11;step++){
+    const a=step*Math.PI/11,b=(step+1)*Math.PI/11;
+    poly([arch(a,15),arch(a,25),arch(b,25),arch(b,15)],joint);
+    poly([arch(a+.018,15.5),arch(a+.018,24.6),arch(b-.018,24.6),arch(b-.018,15.5)],step===5?edge:brick);
+  }
+  for(const [x,y] of [[1,1],[5,1]]){
+    const [u,v]=point(x+.56,y+1,21);
+    box(u-1,v-1,3,7,voidColor);
+    box(u-2,v,5,2,joint);
+    box(u-1,v-5,3,5,edge);
+    box(u,v-7,1,2,edge);
+  }
+  pier(1,4,3);
+  pier(1,6,2);
+  pier(7,3,2);
+  pier(7,6,1);
+  block(2,7,.8,.6,0,3,brick,joint,voidColor);
+  const [fx,fy]=point(1.45,4.6,18);
+  parts.push('<g transform="translate('+fx+' '+fy+')">');
+  shape('M-3 3L-2 -8 10 -21 7 -6 0 4Z','#21182E');
+  shape('M-2 -8L10 -21 1 -7 -3 3Z',stone);
+  shape('M-4 3L-1 -2 0 0 5 -4 1 1 0 4Z','#FFB343');
+  parts.push('</g>');
+  // Small non-animated value study. A 16-cell figure can be judged against either ground.
+  const [ink,cloth,scarf,wrap,blood,frost]=colors;
+  const marks={...{"x":"#0C0D15","s":"#181A26","b":"#303340","h":"#404656","l":"#667086","a":"#852D3C","t":"#9E3949","d":"#D23549","i":"#98B7FB","w":"#DCE4E7","f":"#E2A37D","o":"#D1F8FF","u":"#C9B89E"},x:ink,h:cloth,a:scarf,u:wrap,d:blood,i:frost};
+  const cells=[
+    '.....x.xx.x.....',
+    '....xhlhhbxx....',
+    '.....hbsxxxoo...',
+    '..tt.xsxxoox....',
+    '.attaaaxxxs.....',
+    'aa..xttttax.....',
+    '...xlhhsshhx....',
+    '...xbsbhbsbx....',
+    '...u.xhbbx.u....',
+    '...f.xsssx.f....',
+    '..xdxbbsbbxix...',
+    '..sd.xbxsb.ib...',
+    '.xd..xs..sx.iw..',
+    'ds...xb..bx..iw.',
+    '....xsh..xhh....',
+    '....xll..xll....'
+  ];
+  if(player){
+    // Isolate the same color key at 8× in front of muted scenery.
+    box(0,0,192,192,stone,.82);
+    shape('M-25 145L96 85L217 145V211H-25Z',stone);
+    for(let i=0;i<5;i++){
+      const left=96-i*32, right=96+i*32, y=85+i*16;
+      poly([[left,y],[left+216,y+108],[left+216,y+110],[left,y+2]],joint,.55);
+      poly([[right,y],[right-216,y+108],[right-216,y+110],[right,y+2]],joint,.55);
+    }
+    shape('M44 154L100 131L153 152L97 172Z',joint,.86);
+    parts.push('<g transform="translate(30 28) scale(8)">');
+  }else{
+    surface(4.15,5.45,1.3,1.3,0,joint,.8);
+    parts.push('<g transform="translate(67 88) scale(2)">');
+  }
+  cells.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='.')box(x-.15,y-.12,1.3,1.3,'#140019',.9)}));
+  cells.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='.')box(x,y,1,1,marks[ch])}));
+  // The full charge joins the wrists for an instant. Keep the eye and the knives unchanged.
+  if(player&&option===1){
+    shape('M3 9V8H5V9H7V8H8V7H10V8H12V9H9V8H8V9H7V10H5V9Z','#9CB6F4');
+    shape('M3 8H5V8.45H3ZM7 8H8V8.45H7ZM10 8H12V8.45H10Z','#D1DFFF');
+  }
+  parts.push('</g>');
+  return '<svg role="img" aria-label="'+scene.labels[option]+' color placement on a fixed gate and thief" viewBox="0 0 192 192" shape-rendering="crispEdges">'+parts.join('')+'</svg>';
+}
+
+let comparing=false;
+function refreshModel(){
+  const data=studies[choice.selectedIndex];
+  const paired=data.sets.length>0;
+  const active=paired&&comparing;
+  const model=find('model');
+  find('compare').hidden=!paired;
+  find('compare').setAttribute('aria-pressed',String(active));
+  find('scale').hidden=active;
+  find('images').hidden=active;
+  find('details').hidden=active;
+  model.hidden=!active;
+  find('modelNote').hidden=!active;
+  if(!active)return;
+  model.replaceChildren();
+  find('modelNote').textContent=data.name==='Power through the wrists'
+    ?'The 16 × 16 scarf rogue, enlarged. Compare the wrist wraps and the lightning. The costume and dagger colors stay fixed.'
+    :'Same gate, different colors. The 16-pixel scarf rogue is a scale guide. The painting stays unchanged.';
+  data.labels.forEach((value,k)=>{
+    const figure=element('figure','');
+    figure.innerHTML=gateModel(data,k);
+    figure.append(element('figcaption','', (k?'B':'A')+'  /  '+value));
+    model.append(figure);
+  });
+}
+const find = id => document.getElementById(id);
+const choice = find('which');
+const chips = find('swatches');
+const sheets = Array.from(find('images').children);
+const element = (tag, cls, text) => {
+  const node=document.createElement(tag);
+  node.className=cls;
+  if (text) node.textContent=text;
+  return node;
+};
+function show(index) {
+  const i=(index+studies.length)%studies.length;
+  const data=studies[i];
+  choice.selectedIndex=i;
+  sheets.forEach((img,j)=>img.hidden=i!==j);
+  find('lineup').textContent=data.row;
+  find('theft').replaceChildren(data.first,element('span','','→'),data.second);
+  find('verb').textContent=data.lead;
+  find('desc').textContent=data.desc;
+  refreshModel();
+  chips.hidden=data.sets.length===0;
+  chips.replaceChildren(element('div','top','Palette'));
+  data.roles.forEach(role=>chips.append(element('div','head',role)));
+  data.sets.forEach((values,j)=>{
+    const name=element('div','name');
+    name.append(element('small','',data.name==='Power through the wrists'?(j?'B · Later':'A · First'):(j===0?'A · Lead':'B · Alt')),element('strong','',data.labels[j]));
+    chips.append(name);
+    values.forEach((color,k)=>{
+      const sample=element('div','sample');
+      const surface=element('div','paint');
+      surface.style.background=color;
+      const code=element('span','value',color);
+      sample.title=data.labels[j]+' · '+data.roles[k]+' · '+color;
+      sample.append(surface,code);
+      chips.append(sample);
+    });
+  });
+}
+find('compare').addEventListener('click',()=>{
+  comparing=!comparing;
+  refreshModel();
+});
+choice.addEventListener('change',()=>show(choice.selectedIndex));
+find('prev').addEventListener('click',()=>show(choice.selectedIndex-1));
+find('next').addEventListener('click',()=>show(choice.selectedIndex+1));
+for(const [id,cls] of [['gray','mono'],['scale','small']]){
+  find(id).addEventListener('click',()=>{
+    find(id).setAttribute('aria-pressed',String(document.body.classList.toggle(cls)));
+  });
+}
+document.addEventListener('keydown',e=>{
+  if(e.target===choice||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();
+    show(choice.selectedIndex+(e.key==='ArrowLeft'?-1:1));
+  }
+});
+show(0);
+</script>
+</body>
+</html>

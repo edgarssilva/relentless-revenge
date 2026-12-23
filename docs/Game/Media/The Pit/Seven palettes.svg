@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="505" viewBox="0 0 920 505" role="img" aria-labelledby="title description">
+<title id="title">The Pit · color script</title><desc id="description">The same slate changes at the rim. Each row shows six equal chips, then a sample distribution in the room. These proportions illustrate the brief.</desc>
+<rect width="920" height="505" rx="8" fill="#171c26"/>
+<g font-family="DejaVu Sans,sans-serif">
+<text x="22" y="32" text-anchor="start" font-size="13" fill="#dfbb8d" font-weight="700" letter-spacing="1.8">THE DESCENT</text>
+<text x="656" y="32" text-anchor="start" font-size="12" fill="#a3b2c4" font-weight="700" letter-spacing="1.5">IN THE ROOM</text>
+<text x="262" y="32" text-anchor="middle" font-size="13" fill="#bfc9d5" font-weight="400" letter-spacing="0">Void</text>
+<text x="329" y="32" text-anchor="middle" font-size="13" fill="#bfc9d5" font-weight="400" letter-spacing="0">Joint</text>
+<text x="396" y="32" text-anchor="middle" font-size="13" fill="#bfc9d5" font-weight="400" letter-spacing="0">Stone</text>
+<text x="463" y="32" text-anchor="middle" font-size="13" fill="#bfc9d5" font-weight="400" letter-spacing="0">Frame</text>
+<text x="530" y="32" text-anchor="middle" font-size="13" fill="#bfc9d5" font-weight="400" letter-spacing="0">Local</text>
+<text x="597" y="32" text-anchor="middle" font-size="13" fill="#bfc9d5" font-weight="400" letter-spacing="0">Rim</text>
+<text x="22" y="80" text-anchor="start" font-size="14" fill="#9caec6" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">01–05</text>
+<text x="78" y="80" text-anchor="start" font-size="15" fill="#e7e5df" font-weight="700" letter-spacing="0">Fallen Keep</text>
+<rect x="231" y="51" width="62" height="47" fill="#21182E" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="298" y="51" width="62" height="47" fill="#383E50" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="365" y="51" width="62" height="47" fill="#626E80" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="432" y="51" width="62" height="47" fill="#985853" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="499" y="51" width="62" height="47" fill="#344C31" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="566" y="51" width="62" height="47" fill="#D69E79" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="656" y="51" width="62.92" height="47" fill="#21182E" />
+<rect x="718.92" y="51" width="24.2" height="47" fill="#383E50" />
+<rect x="743.12" y="51" width="111.32" height="47" fill="#626E80" />
+<rect x="854.44" y="51" width="14.52" height="47" fill="#985853" />
+<rect x="868.96" y="51" width="24.2" height="47" fill="#344C31" />
+<rect x="893.16" y="51" width="4.84" height="47" fill="#D69E79" />
+<rect x="656" y="51" width="242" height="47" fill="none" stroke="#fff" stroke-opacity=".14"/>
+<text x="22" y="143" text-anchor="start" font-size="14" fill="#9caec6" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">06–10</text>
+<text x="78" y="143" text-anchor="start" font-size="15" fill="#e7e5df" font-weight="700" letter-spacing="0">Drowned Choir</text>
+<rect x="231" y="114" width="62" height="47" fill="#102637" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="298" y="114" width="62" height="47" fill="#383E50" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="365" y="114" width="62" height="47" fill="#626E80" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="432" y="114" width="62" height="47" fill="#774547" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="499" y="114" width="62" height="47" fill="#195159" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="566" y="114" width="62" height="47" fill="#93DFBF" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="656" y="114" width="62.92" height="47" fill="#102637" />
+<rect x="718.92" y="114" width="24.2" height="47" fill="#383E50" />
+<rect x="743.12" y="114" width="111.32" height="47" fill="#626E80" />
+<rect x="854.44" y="114" width="14.52" height="47" fill="#774547" />
+<rect x="868.96" y="114" width="24.2" height="47" fill="#195159" />
+<rect x="893.16" y="114" width="4.84" height="47" fill="#93DFBF" />
+<rect x="656" y="114" width="242" height="47" fill="none" stroke="#fff" stroke-opacity=".14"/>
+<text x="22" y="206" text-anchor="start" font-size="14" fill="#9caec6" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">11–15</text>
+<text x="78" y="206" text-anchor="start" font-size="15" fill="#e7e5df" font-weight="700" letter-spacing="0">Kiln</text>
+<rect x="231" y="177" width="62" height="47" fill="#3C2734" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="298" y="177" width="62" height="47" fill="#272B3B" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="365" y="177" width="62" height="47" fill="#4A5365" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="432" y="177" width="62" height="47" fill="#774547" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="499" y="177" width="62" height="47" fill="#99421E" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="566" y="177" width="62" height="47" fill="#FFB343" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="656" y="177" width="62.92" height="47" fill="#3C2734" />
+<rect x="718.92" y="177" width="24.2" height="47" fill="#272B3B" />
+<rect x="743.12" y="177" width="111.32" height="47" fill="#4A5365" />
+<rect x="854.44" y="177" width="14.52" height="47" fill="#774547" />
+<rect x="868.96" y="177" width="24.2" height="47" fill="#99421E" />
+<rect x="893.16" y="177" width="4.84" height="47" fill="#FFB343" />
+<rect x="656" y="177" width="242" height="47" fill="none" stroke="#fff" stroke-opacity=".14"/>
+<text x="22" y="269" text-anchor="start" font-size="14" fill="#9caec6" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">16–20</text>
+<text x="78" y="269" text-anchor="start" font-size="15" fill="#e7e5df" font-weight="700" letter-spacing="0">Inverted Crown</text>
+<rect x="231" y="240" width="62" height="47" fill="#34284F" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="298" y="240" width="62" height="47" fill="#383E50" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="365" y="240" width="62" height="47" fill="#626E80" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="432" y="240" width="62" height="47" fill="#774547" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="499" y="240" width="62" height="47" fill="#523772" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="566" y="240" width="62" height="47" fill="#B989E6" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="656" y="240" width="62.92" height="47" fill="#34284F" />
+<rect x="718.92" y="240" width="24.2" height="47" fill="#383E50" />
+<rect x="743.12" y="240" width="111.32" height="47" fill="#626E80" />
+<rect x="854.44" y="240" width="14.52" height="47" fill="#774547" />
+<rect x="868.96" y="240" width="24.2" height="47" fill="#523772" />
+<rect x="893.16" y="240" width="4.84" height="47" fill="#B989E6" />
+<rect x="656" y="240" width="242" height="47" fill="none" stroke="#fff" stroke-opacity=".14"/>
+<text x="22" y="332" text-anchor="start" font-size="14" fill="#9caec6" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">21–25</text>
+<text x="78" y="332" text-anchor="start" font-size="15" fill="#e7e5df" font-weight="700" letter-spacing="0">Bleeding Cathedral</text>
+<rect x="231" y="303" width="62" height="47" fill="#140019" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="298" y="303" width="62" height="47" fill="#383E50" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="365" y="303" width="62" height="47" fill="#626E80" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="432" y="303" width="62" height="47" fill="#59333B" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="499" y="303" width="62" height="47" fill="#541522" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="566" y="303" width="62" height="47" fill="#D5D3BF" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="656" y="303" width="62.92" height="47" fill="#140019" />
+<rect x="718.92" y="303" width="24.2" height="47" fill="#383E50" />
+<rect x="743.12" y="303" width="111.32" height="47" fill="#626E80" />
+<rect x="854.44" y="303" width="14.52" height="47" fill="#59333B" />
+<rect x="868.96" y="303" width="24.2" height="47" fill="#541522" />
+<rect x="893.16" y="303" width="4.84" height="47" fill="#D5D3BF" />
+<rect x="656" y="303" width="242" height="47" fill="none" stroke="#fff" stroke-opacity=".14"/>
+<text x="22" y="395" text-anchor="start" font-size="14" fill="#9caec6" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">26–30</text>
+<text x="78" y="395" text-anchor="start" font-size="15" fill="#e7e5df" font-weight="700" letter-spacing="0">Frozen Crypt</text>
+<rect x="231" y="366" width="62" height="47" fill="#202C59" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="298" y="366" width="62" height="47" fill="#383E50" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="365" y="366" width="62" height="47" fill="#626E80" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="432" y="366" width="62" height="47" fill="#59333B" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="499" y="366" width="62" height="47" fill="#293F7E" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="566" y="366" width="62" height="47" fill="#9CB6F4" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="656" y="366" width="62.92" height="47" fill="#202C59" />
+<rect x="718.92" y="366" width="24.2" height="47" fill="#383E50" />
+<rect x="743.12" y="366" width="111.32" height="47" fill="#626E80" />
+<rect x="854.44" y="366" width="14.52" height="47" fill="#59333B" />
+<rect x="868.96" y="366" width="24.2" height="47" fill="#293F7E" />
+<rect x="893.16" y="366" width="4.84" height="47" fill="#9CB6F4" />
+<rect x="656" y="366" width="242" height="47" fill="none" stroke="#fff" stroke-opacity=".14"/>
+<text x="22" y="458" text-anchor="start" font-size="14" fill="#9caec6" font-weight="400" letter-spacing="0" font-family="DejaVu Sans Mono,monospace">31–35</text>
+<text x="78" y="458" text-anchor="start" font-size="15" fill="#e7e5df" font-weight="700" letter-spacing="0">Rotten Garden</text>
+<rect x="231" y="429" width="62" height="47" fill="#213525" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="298" y="429" width="62" height="47" fill="#383E50" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="365" y="429" width="62" height="47" fill="#626E80" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="432" y="429" width="62" height="47" fill="#774547" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="499" y="429" width="62" height="47" fill="#344C31" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="566" y="429" width="62" height="47" fill="#C3CF8B" stroke="#fff" stroke-opacity=".1" rx="2"/>
+<rect x="656" y="429" width="62.92" height="47" fill="#213525" />
+<rect x="718.92" y="429" width="24.2" height="47" fill="#383E50" />
+<rect x="743.12" y="429" width="111.32" height="47" fill="#626E80" />
+<rect x="854.44" y="429" width="14.52" height="47" fill="#774547" />
+<rect x="868.96" y="429" width="24.2" height="47" fill="#344C31" />
+<rect x="893.16" y="429" width="4.84" height="47" fill="#C3CF8B" />
+<rect x="656" y="429" width="242" height="47" fill="none" stroke="#fff" stroke-opacity=".14"/>
+<text x="22" y="490" text-anchor="start" font-size="14" fill="#aab8ca" font-weight="400" letter-spacing="0">Equal swatches at left. The wider bands show an example balance, with the brightest edge kept small.</text>
+</g>
+</svg>

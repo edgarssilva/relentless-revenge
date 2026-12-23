@@ -1,0 +1,224 @@
+{
+	"nodes": [
+		{
+			"id": "0300000000000001",
+			"type": "text",
+			"text": "# PLAYER 03　 /　 START BROAD\n\nDrag any card into **Keep**, **Maybe** or **Drop** on the right. Add a text card to say which part you mean.\n\n[[Player 03|Notes]]　 /　 [[Concept book|Path so far]]　 /　 [[Player references.canvas|References]]",
+			"x": 0,
+			"y": 0,
+			"width": 2140,
+			"height": 190
+		},
+		{
+			"id": "0300000000000002",
+			"type": "group",
+			"x": 0,
+			"y": 240,
+			"width": 2140,
+			"height": 709,
+			"label": "No mask"
+		},
+		{
+			"id": "0300000000000003",
+			"type": "file",
+			"file": "Media/Player 03/P25.png",
+			"x": 30,
+			"y": 270,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000004",
+			"type": "file",
+			"file": "Media/Player 03/P26.png",
+			"x": 555,
+			"y": 270,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000005",
+			"type": "file",
+			"file": "Media/Player 03/P27.png",
+			"x": 1080,
+			"y": 270,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000006",
+			"type": "file",
+			"file": "Media/Player 03/P28.png",
+			"x": 1605,
+			"y": 270,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000007",
+			"type": "group",
+			"x": 0,
+			"y": 1009,
+			"width": 2140,
+			"height": 709,
+			"label": "Hood"
+		},
+		{
+			"id": "0300000000000008",
+			"type": "file",
+			"file": "Media/Player 03/P29.png",
+			"x": 30,
+			"y": 1039,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000009",
+			"type": "file",
+			"file": "Media/Player 03/P30.png",
+			"x": 555,
+			"y": 1039,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000010",
+			"type": "file",
+			"file": "Media/Player 03/P31.png",
+			"x": 1080,
+			"y": 1039,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000011",
+			"type": "file",
+			"file": "Media/Player 03/P32.png",
+			"x": 1605,
+			"y": 1039,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000012",
+			"type": "group",
+			"x": 0,
+			"y": 1778,
+			"width": 2140,
+			"height": 709,
+			"label": "Mask"
+		},
+		{
+			"id": "0300000000000013",
+			"type": "file",
+			"file": "Media/Player 03/P33.png",
+			"x": 30,
+			"y": 1808,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000014",
+			"type": "file",
+			"file": "Media/Player 03/P34.png",
+			"x": 555,
+			"y": 1808,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000015",
+			"type": "file",
+			"file": "Media/Player 03/P35.png",
+			"x": 1080,
+			"y": 1808,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000016",
+			"type": "file",
+			"file": "Media/Player 03/P36.png",
+			"x": 1605,
+			"y": 1808,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000017",
+			"type": "group",
+			"x": 0,
+			"y": 2547,
+			"width": 2140,
+			"height": 709,
+			"label": "Mixed"
+		},
+		{
+			"id": "0300000000000018",
+			"type": "file",
+			"file": "Media/Player 03/P37.png",
+			"x": 30,
+			"y": 2577,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000019",
+			"type": "file",
+			"file": "Media/Player 03/P38.png",
+			"x": 555,
+			"y": 2577,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000020",
+			"type": "file",
+			"file": "Media/Player 03/P39.png",
+			"x": 1080,
+			"y": 2577,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000021",
+			"type": "file",
+			"file": "Media/Player 03/P40.png",
+			"x": 1605,
+			"y": 2577,
+			"width": 505,
+			"height": 649
+		},
+		{
+			"id": "0300000000000022",
+			"type": "group",
+			"x": 2260,
+			"y": 240,
+			"width": 1640,
+			"height": 940,
+			"label": "KEEP",
+			"color": "4"
+		},
+		{
+			"id": "0300000000000023",
+			"type": "group",
+			"x": 2260,
+			"y": 1240,
+			"width": 1640,
+			"height": 940,
+			"label": "MAYBE",
+			"color": "3"
+		},
+		{
+			"id": "0300000000000024",
+			"type": "group",
+			"x": 2260,
+			"y": 2240,
+			"width": 1640,
+			"height": 940,
+			"label": "DROP",
+			"color": "1"
+		}
+	],
+	"edges": []
+}

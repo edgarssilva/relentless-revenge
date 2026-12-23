@@ -1,0 +1,24 @@
+{
+	"nodes":[
+		{"id":"0400000000000017","type":"group","x":2260,"y":240,"width":1640,"height":940,"color":"4","label":"KEEP"},
+		{"id":"0400000000000018","type":"group","x":2260,"y":1240,"width":1640,"height":940,"color":"3","label":"MAYBE"},
+		{"id":"0400000000000019","type":"group","x":2260,"y":2240,"width":1640,"height":940,"color":"1","label":"DROP"},
+		{"id":"0400000000000002","type":"group","x":0,"y":240,"width":2140,"height":709,"label":"Hood and hair"},
+		{"id":"0400000000000007","type":"group","x":0,"y":1009,"width":2140,"height":709,"label":"Stolen from kings"},
+		{"id":"0400000000000012","type":"group","x":0,"y":1778,"width":2140,"height":709,"label":"What the Pit did"},
+		{"id":"0400000000000001","type":"text","text":"# PLAYER 04　 /　 SAME HOOD, STRANGER IDEAS\n\nDrag any card into **Keep**, **Maybe** or **Drop** on the right. Add a text card to say which part you mean.\n\n[[Player 04|Notes]]　 /　 [[Concept book|Path so far]]　 /　 [[Player references.canvas|References]]","x":0,"y":0,"width":2140,"height":190},
+		{"id":"0400000000000003","type":"file","file":"Media/Player 04/P41.png","x":30,"y":270,"width":505,"height":649},
+		{"id":"0400000000000004","type":"file","file":"Media/Player 04/P42.png","x":555,"y":270,"width":505,"height":649},
+		{"id":"0400000000000005","type":"file","file":"Media/Player 04/P43.png","x":1080,"y":270,"width":505,"height":649},
+		{"id":"0400000000000006","type":"file","file":"Media/Player 04/P44.png","x":1605,"y":270,"width":505,"height":649},
+		{"id":"0400000000000008","type":"file","file":"Media/Player 04/P45.png","x":30,"y":1039,"width":505,"height":649},
+		{"id":"0400000000000009","type":"file","file":"Media/Player 04/P46.png","x":555,"y":1039,"width":505,"height":649},
+		{"id":"0400000000000010","type":"file","file":"Media/Player 04/P47.png","x":1080,"y":1039,"width":505,"height":649},
+		{"id":"0400000000000011","type":"file","file":"Media/Player 04/P48.png","x":1605,"y":1039,"width":505,"height":649},
+		{"id":"0400000000000013","type":"file","file":"Media/Player 04/P49.png","x":30,"y":1808,"width":505,"height":649},
+		{"id":"0400000000000014","type":"file","file":"Media/Player 04/P50.png","x":555,"y":1808,"width":505,"height":649},
+		{"id":"0400000000000015","type":"file","file":"Media/Player 04/P51.png","x":1080,"y":1808,"width":505,"height":649},
+		{"id":"0400000000000016","type":"file","file":"Media/Player 04/P52.png","x":1605,"y":1808,"width":505,"height":649}
+	],
+	"edges":[]
+}

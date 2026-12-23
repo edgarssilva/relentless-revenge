@@ -1,0 +1,31 @@
+{
+	"nodes":[
+		{"id":"d21d20a57f5e3c37","type":"group","x":0,"y":198,"width":366,"height":380,"color":"#a785de","label":"01   Story & history"},
+		{"id":"10f02370284f3c64","type":"group","x":396,"y":198,"width":366,"height":380,"color":"#729ce9","label":"02   Player"},
+		{"id":"960f13e91e408d9b","type":"group","x":792,"y":198,"width":366,"height":380,"color":"#d9a64a","label":"03   Progression"},
+		{"id":"3dde57c1792c921f","type":"group","x":1188,"y":198,"width":366,"height":380,"color":"#dc6573","label":"04   Enemies"},
+		{"id":"65c6dcf1dc2926d5","type":"group","x":0,"y":643,"width":366,"height":380,"color":"#4daf99","label":"05   Floors & regions"},
+		{"id":"2378b13167e382a7","type":"group","x":396,"y":643,"width":366,"height":380,"color":"#a785de","label":"06   Concepts & references"},
+		{"id":"594d66c2ae0ee4f7","type":"group","x":792,"y":643,"width":366,"height":380,"color":"#729ce9","label":"07   Color & light"},
+		{"id":"2c9ff1dc77a91bab","type":"group","x":1188,"y":643,"width":366,"height":380,"color":"#e1834b","label":"08   Ideas & workshop"},
+		{"id":"5886cf42eb0125bf","type":"text","text":"# RELENTLESS REVENGE\n\n**[[00 Start here|The player now]]**　 /　 [[Game index]]　 /　 [[Concept book|The path]]","x":0,"y":0,"width":782,"height":136,"color":"#729ce9"},
+		{"id":"2e68c07fbcda1a99","type":"text","text":"### [[00 Start here|Index]]　 ·　 [[Concept book|How we work]]　 ·　 [[Vault guide]]\n\nPlayable now　 /　 35 floors　 /　 7 regions　 /　 22 species　 /　 2 bosses","x":806,"y":0,"width":748,"height":136},
+		{"id":"da436a984a21279e","type":"file","file":"Game/Media/The Pit/The throw.png","x":18,"y":226,"width":288,"height":192},
+		{"id":"3d89f57586e03496","type":"file","file":"Media/Revenge 03/Options.png","x":414,"y":264,"width":288,"height":80},
+		{"id":"27e17c0898350773","type":"file","file":"Game/Media/Combat/Landing.png","x":810,"y":226,"width":330,"height":186},
+		{"id":"4d742b51e426a41e","type":"file","file":"Game/Media/The Pit/Boss lineup.png","x":1206,"y":226,"width":288,"height":192},
+		{"id":"0d36fc7d5d69102f","type":"text","text":"### [[Into the Pit.canvas|Earlier story art →]]\n\n[[The prison|Story]] · [[Story route|Route]] · [[The Jailer|Veyr]] · [[Project history|History]]","x":18,"y":439,"width":330,"height":121,"color":"#a785de"},
+		{"id":"45db628ee0fb94d7","type":"text","text":"### [[The rogue|Scarf rogue]]　·　[[00 Start here|New design]]\n\n[[Dash]] · [[Dagger combo|Combo]] · [[Revenge]] · [[Controls and HUD|Controls]]","x":414,"y":439,"width":330,"height":121,"color":"#729ce9"},
+		{"id":"19558337df3cb9ef","type":"text","text":"### [[Build paths.canvas|Build paths →]]\n\n[[Run loop|Run]] · [[Stolen powers]] · [[Relics]] · [[Profile]]","x":810,"y":439,"width":330,"height":121,"color":"#d9a64a"},
+		{"id":"4f1fe848e425dac6","type":"text","text":"### [[Marked beasts]]\n\n[[Enemy gallery.canvas|Gallery]] · [[Bestiary]] · [[Elites]] · [[Boss rotation|Bosses]]","x":1206,"y":439,"width":330,"height":121,"color":"#dc6573"},
+		{"id":"770a61083adcdaf5","type":"file","file":"Archive/Media/Scarf rogue/The flooded gate.png","x":18,"y":671,"width":288,"height":192},
+		{"id":"582ee9a56d5b7679","type":"text","text":"### [[World map.canvas|World map →]]\n\n[[Floor atlas|Atlas]] · [[Room generation|Rooms]] · [[Objects of the Pit|Objects]] · [[Blightblooms|Blooms]]","x":18,"y":884,"width":330,"height":121,"color":"#4daf99"},
+		{"id":"7b9d9166d935d3c2","type":"text","text":"### [[00 Start here|The player now →]]\n\nBlack spikes　/　Torn cloak　/　Stolen power\n\n[[Revenge 03|Newest round]]\n\n[[Concept book|How we got here]]","x":414,"y":671,"width":330,"height":192},
+		{"id":"88e2d9e6f7ae7985","type":"text","text":"### [[Revenge 03|Revenge 03 →]]　·　[[Player references|References]]\n\n[[Original pitch|README]] · [[Design archive|Archive]] · [[Art direction|Art]] · [[Reference wall|References]]","x":414,"y":884,"width":330,"height":121,"color":"#a785de"},
+		{"id":"607d44502aa7f1b2","type":"file","file":"Game/Media/The Pit/Seven palettes.svg","x":810,"y":671,"width":330,"height":181},
+		{"id":"936feb378b116e65","type":"text","text":"### [[Colour script|Earlier palette studies]]\n\n[[Palette library|Library]] · [[Toon ramps|Ramps]] · [[Regional palettes|Regions]] · [[Combat feedback|Effects]]","x":810,"y":884,"width":330,"height":121,"color":"#729ce9"},
+		{"id":"49dc7e744c804a2b","type":"file","file":"Game/Media/The Pit/Gate poses.png","x":1206,"y":671,"width":288,"height":192},
+		{"id":"0a356c313227f0c9","type":"text","text":"### [[Concept book|How we work →]]\n\n[[Return 01|Skill ideas]] · [[Ideas]] · [[Source map|Sources]] · [[Design archive|Archive]]","x":1206,"y":884,"width":330,"height":121,"color":"#e1834b"}
+	],
+	"edges":[]
+}

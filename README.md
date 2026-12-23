@@ -1,26 +1,24 @@
 # Relentless Revenge
 
-Open `docs` as a vault in Obsidian. Start with the [Game Bible](docs/Game%20Bible.canvas) or the [linked index](docs/00%20Start%20here.md).
+Open `docs` as a vault in Obsidian. Start with [the player and what is next](docs/00%20Start%20here.md). Everything else about the game is in the [game index](docs/Game/Game%20index.md).
 
-The original theme and reference notes below came from Notion.
+The [path to here](docs/Concept%20book.md) shows how the player got his design, step by step.
 
-See [Gameplay and progression](docs/gameplay-progression.md) for the current design direction and implementation plan.
+See [Gameplay and progression](docs/Game/Long%20notes/gameplay-progression.md) for the current design direction and implementation plan.
 
 # Theme notes
 
-Player is an agile {BLANK CHARACTER} that leaps around using daggers and emits lightning
+**Kest** is an agile rooftop thief who leaps between enemies with two daggers. When he kills one of the Storm King's hunting beasts, the lightning inside it jumps into him. A moment later, it comes out of his blades.
 
-He evolves taking bosses skills and becomes strong with each kill (should be represented with color)
+**Veyr, the Storm King, collects kingdoms the way Kest collects powers.** For centuries he has torn pieces from [the lands he conquered](docs/Game/01%20Story/The%20stolen%20kingdoms.md) and hung them above his throne in **the Pit**. He bound their strongest creatures to his will with fragments of his crown.
 
-- Maybe he should suck the boss into him becoming stronger and darker
+Veyr recognizes his own gift in Kest. He throws the thief into the Pit to die before he learns to control the lightning. Every kill makes Kest stronger. Each boss holds a platform in the air. When Kest kills it, he draws its power into himself, steals its signature move and falls through the collapsing stone to the next platform.
 
-{BIG FINAL BOSS} drags us into {DEFINE PLACE} where he throws at different platforms full of enemies.
-We have to fight our way through them to reach him by defeating the bosses of each platform.
-After killing the boss the ground gets magicly destroyed and we fall into the next platform.
+By the time Veyr realizes what he's feeding him, Kest is diving into each fall on purpose. He's coming for revenge.
 
-{BIG FINAL BOSS} is scared of the player potential and tries to kill him before he becomes too strong, but in doing so it only feeds his power and he becomes stronger and stronger and now is coming for revenge.
+**Art references** · The Keep stone and the Choir water anchor the world. The player's new design is in [Revenge 03](docs/Concepts/Revenge%2003.md).
 
-x MISSING THEME STYLE AND WHAT MONSTERS ARE AND WHY THE PLAYER IS FIGHTING THEM
+[Original theme and art notes](docs/Game/01%20Story/Original%20pitch.md) · [Follow the design decisions](docs/Concept%20book.md) · [Follow the 35-floor story](docs/Game/01%20Story/Story%20route.md)
 
 # Name ideas
 

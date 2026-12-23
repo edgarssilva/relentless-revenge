@@ -1,0 +1,19 @@
+{
+	"nodes":[
+		{"id":"4a00dc2201e50000","type":"text","text":"# STYLE 01   /   SIX LINEUPS\n\nLeft to right　 ·　 Kest　 /　 Maw Crawler　 /　 Veyr","x":0,"y":0,"width":972,"height":132},
+		{"id":"4a00dc2201e50001","type":"text","text":"### [[Style 01#Your picks|Record your picks →]]　 ·　 [[Concept book|Decision history]]　 ·　 [[00 Start here|Home]]\n\nChoose a whole style or borrow individual parts. All six are open.","x":1000,"y":0,"width":988,"height":132},
+		{"id":"4a00dc2201e50002","type":"text","text":"### [[Style 01#A · Chisel|A　 /　Chisel]]　　 Wedges and squared shoulders","x":0,"y":162,"width":640,"height":72},
+		{"id":"4a00dc2201e50003","type":"file","file":"Archive/Media/Style 01/A - Chisel.png","x":0,"y":246,"width":640,"height":320},
+		{"id":"4a00dc2201e50004","type":"text","text":"### [[Style 01#B · Coil|B　 /　Coil]]　　 Loops and round volumes","x":674,"y":162,"width":640,"height":72},
+		{"id":"4a00dc2201e50005","type":"file","file":"Archive/Media/Style 01/B - Coil.png","x":674,"y":246,"width":640,"height":320},
+		{"id":"4a00dc2201e50006","type":"text","text":"### [[Style 01#C · Thread|C　 /　Thread]]　　 Long arcs and narrow hooks","x":1348,"y":162,"width":640,"height":72},
+		{"id":"4a00dc2201e50007","type":"file","file":"Archive/Media/Style 01/C - Thread.png","x":1348,"y":246,"width":640,"height":320},
+		{"id":"4a00dc2201e50008","type":"text","text":"### [[Style 01#D · Cutout|D　 /　Cutout]]　　 Black shapes and white gaps","x":0,"y":598,"width":640,"height":72},
+		{"id":"4a00dc2201e50009","type":"file","file":"Archive/Media/Style 01/D - Cutout.png","x":0,"y":682,"width":640,"height":320},
+		{"id":"4a00dc2201e5000a","type":"text","text":"### [[Style 01#E · Gust|E　 /　Gust]]　　 Swept edges and forward lean","x":674,"y":598,"width":640,"height":72},
+		{"id":"4a00dc2201e5000b","type":"file","file":"Archive/Media/Style 01/E - Gust.png","x":674,"y":682,"width":640,"height":320},
+		{"id":"4a00dc2201e5000c","type":"text","text":"### [[Style 01#F · Ink line|F　 /　Ink line]]　　 Plain contours and exposed hands","x":1348,"y":598,"width":640,"height":72},
+		{"id":"4a00dc2201e5000d","type":"file","file":"Archive/Media/Style 01/F - Ink line.png","x":1348,"y":682,"width":640,"height":320}
+	],
+	"edges":[]
+}

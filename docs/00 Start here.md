@@ -1,33 +1,55 @@
-# Relentless Revenge
+# Relentless Revenge · the player
 
-**[[Game Bible.canvas|Open the Game Bible →]]**　·　[[Vault guide|How to browse]]　·　[[Practice rooms|Play the game]]
+![[Media/Revenge 03/Best.png|1000]]
 
-![[Media/Travel/Open seal.png|630]]
+**The king steals kingdoms. The player steals powers.** This is him in Revenge: hood off, eyes burning, stolen power tearing out of his cloak. More in [[Revenge 03]].
 
-*The Jailer keeps dropping the rogue through his prison. Each boss gives the rogue another way to fight back.*
+![[Media/Moves 03/Moves.mp4]]
 
-## Choose a board
+**Newest round** · [[Moves 03|A shorter cape that flies]]. The moves of [[Moves 02]], with a cape that ends above his knees and flies when he runs. A half-animated placeholder in a test copy.
 
-| Board | Explore |
+## Decided
+
+- **Look** · rough black ink with gray wash, and ice blue for his power. Cloth colors are still open
+- **Hair** · black spikes that point up and poke out of the hood
+- **Cloak** · a short cape torn from war banners. It ends above his knees, flies when he runs and never drags on the floor. No symbol on it
+- **Blades** · two big pale daggers, one red slash and one wind slash
+- **Revenge** · the hood comes off, light bursts from his eyes and body
+- **Body** · low and compact on bent legs, hood up. Drawn from [[Build 01|Build 3]]
+- **Moves** · worn out, never proud. Heavy breathing on bent legs. A dash that starts with one leg back, vanishes, and ends in one frozen pose like Yone's ult, low, with the blades out like wings. Right arm, left arm, both arms, flip to the front
+- **In the game** · he gets his own way of being drawn. The world stays pixel art
+
+## Still open
+
+| Question | Where |
 | --- | --- |
-| [[Story and ideas.canvas\|Story and ideas]] | Four proposed acts, 20 room pitches and the Jailer fight |
-| [[World map.canvas\|World map]] | 35 floors, 7 palettes, every elite and boss arena |
-| [[Enemy gallery.canvas\|Enemy gallery]] | Portraits, attack tells and counters |
-| [[Build paths.canvas\|Build paths]] | Relics, stolen moves and permanent upgrades |
-| [[Character studio.canvas\|Character studio]] | Outfits, weapons, poses and reference images |
+| Do the moves feel right? Put him in the real game? | [[Moves 03]] |
+| Are the black shirt and loose trousers right? | [[Build 01]] |
+| Bare face, mask or scar? One burned arm? | [[Parts 01]] |
+| Which ripped hood, F1 to F5? | [[Hood 01]] |
+| Which hood and cloak colors? | [[Outfit 01#3 · First colors\|Outfit 01]] |
+| Does the room go dark in Revenge? | [[Revenge 03]] |
+| Does he look right in the game? | [[Ink hero 01]] |
+| How sharp should the pixel world be? | [[Resolution 01]] |
+| Always daggers, or do weapons change? | Not started |
 
-## Jump to a note
+## Next
 
-- **Story** · [[The prison]] · [[Story route]] · [[The Jailer]] · [[Project history]]
-- **Player** · [[The rogue]] · [[Dagger combo]] · [[Dash]] · [[Revenge]] · [[Controls and HUD]]
-- **Progression** · [[Run loop]] · [[XP and pickups]] · [[Relics]] · [[Profile]]
-- **Enemies** · [[Bestiary]] · [[Enemy stats]] · [[Elites]] · [[Boss rotation]]
-- **World** · [[Floor atlas]] · [[Room generation]] · [[Portal and descent]]
-- **Art** · [[Art direction]] · [[Palette library]] · [[Reference wall]] · [[Influences]]
-- **UI redesign** · [[UI 03|Newest round]] · [[UI 02]] · [[UI style 01]] · [[UI 01|References]]
-- **Ideas** · [[Ideas]] · [[Open questions]] · [[Combat tests]]
-- **Workshop** · [[Source map]] · [[Asset builds]] · [[Design archive]]
+1. Your notes on [[Moves 03]], then trousers, hood and cloak colors
+2. Front, side and back
+3. More drawings per move, and Revenge with the hood off
+4. Then the model and the [[Cloak 01|moving cloak]]
 
-**Status**　`#playable` local build　·　`#concept` proposed　·　`#study` alternate art　·　`#open` undecided
+**Later, on their own** · the Revenge ribbons, started in [[Revenge 03]]
 
-The [[Source map|20 December 2026 build]] includes work in progress. A fresh checkout may have fewer floors, enemies and controls.
+**On the side** · [[UI 03|The UI]], playable. Border and hidden health are picked, five color sets still waiting
+
+## How we got here
+
+![[Media/Path/The path.png|1000]]
+
+[[Concept book|The path, step by step]] · [[Player references|144 references]] · [[Player references.canvas|Reference board]] · [[How studios do it]]
+
+---
+
+[[Game index|Everything about the game itself]] · [[Design archive|Set aside]] · [[Vault guide|How this vault is sorted]]
