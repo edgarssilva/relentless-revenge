@@ -3,3 +3,6 @@
 /.obsidian/cache/
 /.obsidian/plugins/
 /.trash/
+
+# Other people's art, kept on this machine only. Concepts/tools/references.py fetches it again
+/Media/References/

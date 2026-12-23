@@ -1,0 +1,368 @@
+[
+ {
+  "title": "Quadropus Rampage",
+  "items": [
+   {
+    "code": "UI 1",
+    "who": "Quadropus, a pack",
+    "work": "Butterscotch Shenanigans, 2013",
+    "image": "https://play-lh.googleusercontent.com/T1n_C08DBsoe1sm91BCKvXLQjiEac-9s72wuZAm3D6CDt-pjE3HwabqJoTjYjPf3whUaiTIr6EX2LCF2Jwx6zZY=w1920",
+    "page": "https://play.google.com/store/apps/details?id=com.bscotch.quadropus",
+    "credit": "Butterscotch Shenanigans"
+   },
+   {
+    "code": "UI 2",
+    "who": "Quadropus, picking up a relic",
+    "work": "Butterscotch Shenanigans, 2013",
+    "image": "https://play-lh.googleusercontent.com/pJ-usoijv3ULHFBSl1GE-Xt08KttilJNgCu0GAalxistLMX3VDIdFRodHWXi6XjdMjWp7aBj13MBsr1Fp0epKw=w1920",
+    "page": "https://play.google.com/store/apps/details?id=com.bscotch.quadropus",
+    "credit": "Butterscotch Shenanigans"
+   },
+   {
+    "code": "UI 3",
+    "who": "Quadropus, a miniboss",
+    "work": "Butterscotch Shenanigans, 2013",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Purple124/v4/db/59/42/db594278-9169-b383-3e75-a840b09268ac/pr_source.png/2048x2048bb.jpg",
+    "page": "https://apps.apple.com/us/app/quadropus-rampage/id635874036",
+    "credit": "Butterscotch Shenanigans"
+   },
+   {
+    "code": "UI 4",
+    "who": "Quadropus, Pete",
+    "work": "Butterscotch Shenanigans, 2013",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Purple114/v4/c5/bf/dd/c5bfdd47-b030-5a1d-42b6-e722e96ab223/pr_source.png/2048x2048bb.jpg",
+    "page": "https://apps.apple.com/us/app/quadropus-rampage/id635874036",
+    "credit": "Butterscotch Shenanigans"
+   },
+   {
+    "code": "UI 5",
+    "who": "Quadropus, upgrades",
+    "work": "Butterscotch Shenanigans, 2013",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Purple114/v4/de/17/7e/de177eb2-e7c8-22d4-02db-8c967471bd5e/pr_source.png/2048x2048bb.jpg",
+    "page": "https://apps.apple.com/us/app/quadropus-rampage/id635874036",
+    "credit": "Butterscotch Shenanigans"
+   }
+  ]
+ },
+ {
+  "title": "Fighting from above",
+  "items": [
+   {
+    "code": "UI 6",
+    "who": "Hades",
+    "work": "Supergiant Games",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145360/ss_34e6660705cfe47d2b2f95189c37f7cb77f75ca6.1920x1080.jpg?t=1758127023",
+    "page": "https://store.steampowered.com/app/1145360/",
+    "credit": "Supergiant Games"
+   },
+   {
+    "code": "UI 7",
+    "who": "Children of Morta",
+    "work": "Dead Mage",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/330020/ss_7e1a090f480f8392e1e1ae019624425a8ded8484.1920x1080.jpg?t=1796732790",
+    "page": "https://store.steampowered.com/app/330020/",
+    "credit": "Dead Mage"
+   },
+   {
+    "code": "UI 8",
+    "who": "Curse of the Dead Gods",
+    "work": "Passtech Games",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1123770/ss_3b7ae922bbb7161eef9ec7bc6aab778e67b635c6.1920x1080.jpg?t=1727864458",
+    "page": "https://store.steampowered.com/app/1123770/",
+    "credit": "Passtech Games"
+   },
+   {
+    "code": "UI 9",
+    "who": "Realm of Ink",
+    "work": "Leap Studio",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2597080/ss_f4b1272b0fbf0b785958464c35dd95e45a8c4f31.1920x1080.jpg?t=1797243170",
+    "page": "https://store.steampowered.com/app/2597080/",
+    "credit": "Leap Studio"
+   },
+   {
+    "code": "UI 10",
+    "who": "Death's Door",
+    "work": "Acid Nerve",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/894020/ss_06150beb6e67c430158f55a5be16cf7a3822e1fa.1920x1080.jpg?t=1788311627",
+    "page": "https://store.steampowered.com/app/894020/",
+    "credit": "Acid Nerve"
+   },
+   {
+    "code": "UI 11",
+    "who": "Ravenswatch",
+    "work": "Passtech Games",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2071280/ss_bcbc65a8c7662be312636c68c3655e1c2aa0e5c2.1920x1080.jpg?t=1792157123",
+    "page": "https://store.steampowered.com/app/2071280/",
+    "credit": "Passtech Games"
+   }
+  ]
+ },
+ {
+  "title": "Pixel art HUDs",
+  "items": [
+   {
+    "code": "UI 12",
+    "who": "Hyper Light Drifter",
+    "work": "Heart Machine",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/257850/ss_b38d4392356a39a745fd18c032195a71c40d038b.1920x1080.jpg?t=1762899660",
+    "page": "https://store.steampowered.com/app/257850/",
+    "credit": "Heart Machine"
+   },
+   {
+    "code": "UI 13",
+    "who": "Nuclear Throne",
+    "work": "Vlambeer",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/242680/2772b5b75ed8bc39e8a3e8e9687641217e102f94/ss_2772b5b75ed8bc39e8a3e8e9687641217e102f94.1920x1080.jpg?t=1794830859",
+    "page": "https://store.steampowered.com/app/242680/",
+    "credit": "Vlambeer"
+   },
+   {
+    "code": "UI 14",
+    "who": "ScourgeBringer",
+    "work": "Flying Oak Games",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1037020/ss_5e6c782adedade9f69573cfa2aa84c3ed58c3b8e.1920x1080.jpg?t=1745582111",
+    "page": "https://store.steampowered.com/app/1037020/",
+    "credit": "Flying Oak Games, E-Studio"
+   },
+   {
+    "code": "UI 15",
+    "who": "Enter the Gungeon",
+    "work": "Dodge Roll",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/311690/ss_ecdf8986898c7d866d419943eb7c7cbef42754bd.1920x1080.jpg?t=1779733990",
+    "page": "https://store.steampowered.com/app/311690/",
+    "credit": "Dodge Roll"
+   },
+   {
+    "code": "UI 16",
+    "who": "Blasphemous",
+    "work": "The Game Kitchen",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/774361/ss_67e9de6ea4dc169d21aaacb3d8625e2e0b3e025d.1920x1080.jpg?t=1780479368",
+    "page": "https://store.steampowered.com/app/774361/",
+    "credit": "The Game Kitchen"
+   },
+   {
+    "code": "UI 17",
+    "who": "CrossCode",
+    "work": "Radical Fish Games",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/368340/ss_7fecc64f6470652a1464371fa9e7a767a84fd95d.1920x1080.jpg?t=1788522282",
+    "page": "https://store.steampowered.com/app/368340/",
+    "credit": "Radical Fish Games"
+   },
+   {
+    "code": "UI 18",
+    "who": "Astral Ascent",
+    "work": "Hibernian Workshop",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1280930/ss_9bac49fc7d90ded09d472bda36b951be713972ff.1920x1080.jpg?t=1797523093",
+    "page": "https://store.steampowered.com/app/1280930/",
+    "credit": "Hibernian Workshop"
+   },
+   {
+    "code": "UI 19",
+    "who": "Skul",
+    "work": "SOUTHPAW GAMES",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1147560/ss_43e7cf01e7f6066fadf8bd725aa437311820a755.1920x1080.jpg?t=1774420210",
+    "page": "https://store.steampowered.com/app/1147560/",
+    "credit": "SOUTHPAW GAMES"
+   },
+   {
+    "code": "UI 20",
+    "who": "Moonlighter",
+    "work": "Digital Sun",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/606150/ss_12301c80d516d688eb1d18e214df8459679e8e60.1920x1080.jpg?t=1796732654",
+    "page": "https://store.steampowered.com/app/606150/",
+    "credit": "Digital Sun"
+   },
+   {
+    "code": "UI 21",
+    "who": "Eastward",
+    "work": "Pixpil",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/977880/ss_cde0e802a2ce50572e16be8422479d5b54181577.1920x1080.jpg?t=1782290198",
+    "page": "https://store.steampowered.com/app/977880/",
+    "credit": "Pixpil"
+   },
+   {
+    "code": "UI 22",
+    "who": "Katana ZERO",
+    "work": "Askiisoft",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/460950/ss_9c5b43f5a2ab00b35857b8ccb0c4a24a9755091f.1920x1080.jpg?t=1761066027",
+    "page": "https://store.steampowered.com/app/460950/",
+    "credit": "Askiisoft"
+   },
+   {
+    "code": "UI 23",
+    "who": "UNSIGHTED",
+    "work": "Studio Pixel Punk",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1062110/ss_1ff166c581d8810f9e8c1e1f1ba81210248a700b.1920x1080.jpg?t=1773699619",
+    "page": "https://store.steampowered.com/app/1062110/",
+    "credit": "Studio Pixel Punk"
+   }
+  ]
+ },
+ {
+  "title": "Picking one of three",
+  "items": [
+   {
+    "code": "UI 24",
+    "who": "Realm of Ink, curios",
+    "work": "Leap Studio",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2597080/5bd4eb269fca701ab8672b437df901b1bb0567fb/ss_5bd4eb269fca701ab8672b437df901b1bb0567fb.1920x1080.jpg?t=1797243170",
+    "page": "https://store.steampowered.com/app/2597080/",
+    "credit": "Leap Studio"
+   },
+   {
+    "code": "UI 25",
+    "who": "Have a Nice Death",
+    "work": "Magic Design Studios",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1740720/ss_95a986a6823e96249a4f3886b4d4cef787304e29.1920x1080.jpg?t=1717104630",
+    "page": "https://store.steampowered.com/app/1740720/",
+    "credit": "Magic Design Studios"
+   },
+   {
+    "code": "UI 26",
+    "who": "Tiny Rogues",
+    "work": "RubyDev",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2088570/ss_54f4d64f51002dd93f199ac1c8ddeb6bceaffa8e.1920x1080.jpg?t=1788537523",
+    "page": "https://store.steampowered.com/app/2088570/",
+    "credit": "RubyDev"
+   },
+   {
+    "code": "UI 27",
+    "who": "Loop Hero",
+    "work": "Four Quarters",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1282730/ss_6a416c70c8f1bc80c84a02a0627d2050061b0e39.1920x1080.jpg?t=1751489185",
+    "page": "https://store.steampowered.com/app/1282730/",
+    "credit": "Four Quarters"
+   },
+   {
+    "code": "UI 28",
+    "who": "Ravenswatch, upgrade",
+    "work": "Passtech Games",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2071280/ss_c032bfbd862a30d3125a876c3a5fad4008825e20.1920x1080.jpg?t=1792157123",
+    "page": "https://store.steampowered.com/app/2071280/",
+    "credit": "Passtech Games"
+   },
+   {
+    "code": "UI 29",
+    "who": "Sea of Stars",
+    "work": "Sabotage Studio",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1244090/ss_3fe41c00a7122c63aa05b4ea331c6f995e356788.1920x1080.jpg?t=1796951944",
+    "page": "https://store.steampowered.com/app/1244090/",
+    "credit": "Sabotage Studio"
+   }
+  ]
+ },
+ {
+  "title": "Menus and upgrades",
+  "items": [
+   {
+    "code": "UI 30",
+    "who": "ScourgeBringer, skills",
+    "work": "Flying Oak Games",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1037020/ss_47742c554e85ab3496ef384f7483daf3615d29f9.1920x1080.jpg?t=1745582111",
+    "page": "https://store.steampowered.com/app/1037020/",
+    "credit": "Flying Oak Games, E-Studio"
+   },
+   {
+    "code": "UI 31",
+    "who": "Children of Morta, workshop",
+    "work": "Dead Mage",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/330020/ss_8d159719346901b667b74884bd98bc322391f266.1920x1080.jpg?t=1796732790",
+    "page": "https://store.steampowered.com/app/330020/",
+    "credit": "Dead Mage"
+   },
+   {
+    "code": "UI 32",
+    "who": "Wizard of Legend",
+    "work": "Contingent99",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/445980/ss_ae129c61777730c586d36b107d7e165a3ae11566.1920x1080.jpg?t=1788993018",
+    "page": "https://store.steampowered.com/app/445980/",
+    "credit": "Contingent99"
+   },
+   {
+    "code": "UI 33",
+    "who": "UNSIGHTED, menu",
+    "work": "Studio Pixel Punk",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1062110/ss_728ce035ac105229e57c7d290165660358c97553.1920x1080.jpg?t=1773699619",
+    "page": "https://store.steampowered.com/app/1062110/",
+    "credit": "Studio Pixel Punk"
+   },
+   {
+    "code": "UI 34",
+    "who": "Sea of Stars, equipment",
+    "work": "Sabotage Studio",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1244090/ss_8063f8cf3a548f934c71546f2c52cc497b73a746.1920x1080.jpg?t=1796951944",
+    "page": "https://store.steampowered.com/app/1244090/",
+    "credit": "Sabotage Studio"
+   },
+   {
+    "code": "UI 35",
+    "who": "Moonlighter, end of run",
+    "work": "Digital Sun",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/606150/ss_cd5d4875aebdab211ccdcc167f08b283e1def93c.1920x1080.jpg?t=1796732654",
+    "page": "https://store.steampowered.com/app/606150/",
+    "credit": "Digital Sun"
+   },
+   {
+    "code": "UI 36",
+    "who": "Halls of Torment, end of run",
+    "work": "Chasing Carrots",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2218750/ss_6e32e4aa9261c60115c89fc608c5e156839b2709.1920x1080.jpg?t=1792677093",
+    "page": "https://store.steampowered.com/app/2218750/",
+    "credit": "Chasing Carrots"
+   }
+  ]
+ },
+ {
+  "title": "Attitude",
+  "items": [
+   {
+    "code": "UI 37",
+    "who": "Persona 5 Royal",
+    "work": "ATLUS",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1687950/ss_ed4f15d50417a60b5d4b712c8eb0ea1d8ba876bc.1920x1080.jpg?t=1783356822",
+    "page": "https://store.steampowered.com/app/1687950/",
+    "credit": "ATLUS"
+   },
+   {
+    "code": "UI 38",
+    "who": "Nuclear Throne, characters",
+    "work": "Vlambeer",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/242680/97e1a2821a54b09c4d8b438f33f0eb2ae93103a3/ss_97e1a2821a54b09c4d8b438f33f0eb2ae93103a3.1920x1080.jpg?t=1794830859",
+    "page": "https://store.steampowered.com/app/242680/",
+    "credit": "Vlambeer"
+   },
+   {
+    "code": "UI 39",
+    "who": "Binding of Isaac, pickup",
+    "work": "Nicalis, Inc.",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/250900/ss_9fa4199fa93cb8b1edd8780fa6ce9e80d2bfb503.1920x1080.jpg?t=1731977365",
+    "page": "https://store.steampowered.com/app/250900/",
+    "credit": "Nicalis, Inc., Edmund McMillen"
+   },
+   {
+    "code": "UI 40",
+    "who": "Absolum",
+    "work": "Dotemu",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1904480/e409fa794bdb1f938e2f9eb4c099a69cc567e1f6/ss_e409fa794bdb1f938e2f9eb4c099a69cc567e1f6.1920x1080.jpg?t=1790865610",
+    "page": "https://store.steampowered.com/app/1904480/",
+    "credit": "Dotemu, Guard Crush Games, Supamonks"
+   },
+   {
+    "code": "UI 41",
+    "who": "CrossCode, new place",
+    "work": "Radical Fish Games",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/368340/ss_d3a31c9e26a7621d70e7d6b70bacca187d48d13c.1920x1080.jpg?t=1788522282",
+    "page": "https://store.steampowered.com/app/368340/",
+    "credit": "Radical Fish Games"
+   },
+   {
+    "code": "UI 42",
+    "who": "Balatro",
+    "work": "LocalThunk",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2379780/ss_3be65a7dd3be072d567e11883d208861a7e959fa.1920x1080.jpg?t=1790693638",
+    "page": "https://store.steampowered.com/app/2379780/",
+    "credit": "LocalThunk"
+   }
+  ]
+ }
+]

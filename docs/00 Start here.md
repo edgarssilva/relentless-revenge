@@ -24,6 +24,7 @@
 - **Enemies** · [[Bestiary]] · [[Enemy stats]] · [[Elites]] · [[Boss rotation]]
 - **World** · [[Floor atlas]] · [[Room generation]] · [[Portal and descent]]
 - **Art** · [[Art direction]] · [[Palette library]] · [[Reference wall]] · [[Influences]]
+- **UI redesign** · [[UI 03|Newest round]] · [[UI 02]] · [[UI style 01]] · [[UI 01|References]]
 - **Ideas** · [[Ideas]] · [[Open questions]] · [[Combat tests]]
 - **Workshop** · [[Source map]] · [[Asset builds]] · [[Design archive]]
 
