@@ -1,0 +1,1 @@
+cd "$(dirname "$0")"; PY=../../rr-base-model/venv/bin/python; for n in dash combo cross big burst idle run; do nice timeout 100 blender -t 4 --background man.blend --python play.py -- mo/s_$n.npz kp/$n 260 35,90 1 >/dev/null 2>&1 & done; wait; $PY grid2.py g1.png 12 combo cross dash & $PY grid2.py g2.png 10 big run & $PY grid2.py g3.png 13 idle burst & wait

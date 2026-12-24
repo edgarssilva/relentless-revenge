@@ -15,6 +15,7 @@ struct ToonRamp {
     magma: vec4<f32>,
     baked: vec4<f32>,
     core: vec4<f32>,
+    dagger: vec4<f32>,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var<uniform> ramp: ToonRamp;

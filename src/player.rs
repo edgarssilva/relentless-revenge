@@ -29,7 +29,7 @@ pub(crate) mod powers;
 mod visual;
 pub(crate) use visual::{
     spawn_flip_rings, update_player_attack_pose, update_player_visual, ChannelHand, PlayerHead,
-    PlayerVisual, RogueAsset,
+    PlayerVisual, HeroAsset,
 };
 
 #[derive(Component)]

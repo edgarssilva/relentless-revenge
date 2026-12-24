@@ -88,7 +88,7 @@ fn depths(p: vec2<f32>, region: u32) -> vec3<f32> {
     return mix(dark, background, 0.46 + 0.42 * clear);
 }
 
-// Mortar, masonry, bevel and rim. Keep these darker than the rogue.
+// Mortar, masonry, bevel and rim. Keep these darker than the hero.
 fn masonry(region: u32) -> vec4<u32> {
     switch region {
         case 1u: { return vec4(38u, 56u, 39u, 40u); }
@@ -126,7 +126,7 @@ fn impact_dust(world: vec3<f32>, scene: vec3<f32>) -> vec3<f32> {
     return mix(scene, style.palette[ink].linear_rgb, 0.86 - 0.48 * t);
 }
 
-// A low-resolution shaft scrolls behind the actual rogue mesh. Both rooms
+// A low-resolution shaft scrolls behind the actual hero mesh. Both rooms
 // use the same coordinates at the cut, independent of the world-space seed.
 fn descent(pixel: vec2<i32>, size: vec2<f32>, scene: vec3<f32>, on_deck: bool) -> vec3<f32> {
     // Let the actual underside of the platform mask the outgoing wipe.

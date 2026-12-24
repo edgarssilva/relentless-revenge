@@ -50,7 +50,7 @@ use crate::{
     layers::world_z,
     manifest::floor::{DomainManifest, EnemyPalette},
     map::generation::{GroundPatch, MapResource, MAP_HEIGHT, TILE_SIZE},
-    player::{Player, RogueAsset},
+    player::{Player, HeroAsset},
     stats::Revenge,
     rendering::pipeline::{
         init_post_process_pipeline, pixel_post_process_system, PixelPostProcessSettings,
@@ -118,6 +118,7 @@ impl Plugin for PixelRenderPlugin {
         load_shader_library!(app, "shaders/liquid.wesl");
         load_shader_library!(app, "shaders/inverted_crown.wesl");
         load_shader_library!(app, "shaders/outlines.wesl");
+        load_shader_library!(app, "shaders/dagger_glow.wesl");
         load_shader_library!(app, "shaders/ambient_occlusion.wesl");
         load_shader_library!(app, "shaders/contact_shadows.wesl");
         embedded_asset!(app, "shaders/toon.wesl");
@@ -126,9 +127,9 @@ impl Plugin for PixelRenderPlugin {
         super::hud::register(app);
         super::feedback::register(app);
         super::smoke::register(app);
-        let study = super::blades::enabled();
+        super::daggers::register(app);
         app.insert_resource(PixelCamera {
-            resolution_index: usize::from(study),
+            resolution_index: 0,
             world_layer: RenderLayers::layer(0),
             camera_layer: RenderLayers::layer(1),
         })
@@ -250,6 +251,7 @@ fn setup_pixel_camera(
             channel_hand: Vec4::ZERO,
             eye: Vec4::ZERO,
             eye_axis: Vec4::ZERO,
+            daggers: [Vec4::ZERO; 4],
             light_count: 0,
             lights: default(),
             palette: prepare_palette(),
@@ -559,9 +561,9 @@ fn advance_ripples(ripples: &mut [Vec4; 2], feet: Vec4, delta: f32) {
 }
 
 fn eye_anchor(head: &GlobalTransform, camera: &Transform) -> (Vec4, Vec4) {
-    // Head-local glTF coordinates. The mask faces +Z, with the visible eye
-    // offset to +X. Keep the streak attached through head turns and flips.
-    let origin = head.transform_point(Vec3::new(0.52, 1.42, 1.51));
+    // The node sits on his left eye and faces +Z with his head. Keep the
+    // streak attached through head turns and flips.
+    let origin = head.translation();
     let scale = head.affine().transform_vector3(Vec3::X).length();
     if scale < 1e-4 {
         return (Vec4::ZERO, Vec4::ZERO);
@@ -571,7 +573,7 @@ fn eye_anchor(head: &GlobalTransform, camera: &Transform) -> (Vec4, Vec4) {
     if visibility < 0.12 {
         return (Vec4::ZERO, Vec4::ZERO);
     }
-    let tip = head.transform_point(Vec3::new(2.45, 2.19, 1.39));
+    let tip = head.transform_point(Vec3::new(1.93, 0.77, -0.12));
     let axis = camera.rotation.inverse() * (tip - origin) / scale;
     (origin.extend(scale), axis.extend(visibility))
 }
@@ -584,7 +586,7 @@ fn update_player_effects(
     map: Res<MapResource>,
     patches: Query<(Entity, &GlobalTransform), With<GroundPatch>>,
     actions: Query<&Revenge, With<Player>>,
-    player: Query<&GlobalTransform, With<RogueAsset>>,
+    player: Query<&GlobalTransform, With<HeroAsset>>,
     hand: Query<&GlobalTransform, With<crate::player::ChannelHand>>,
     head: Query<&GlobalTransform, With<crate::player::PlayerHead>>,
     mut camera: Query<(&Transform, &mut PixelPostProcessSettings), With<PixelWorldCamera>>,
@@ -600,7 +602,7 @@ fn update_player_effects(
         let revenge = actions.single().is_ok_and(|revenge| revenge.active);
         let seconds = (time.elapsed_secs_f64() % 1024.0) as f32;
         style.channel_hand = hand.single().map_or(Vec4::ZERO, |wrist| {
-            wrist.transform_point(Vec3::NEG_Y * 1.65).extend(1.)
+            wrist.translation().extend(1.)
         });
         (style.eye, style.eye_axis) = head
             .single()
@@ -661,10 +663,7 @@ mod tests {
         let camera = Transform::IDENTITY;
         let head = Transform::from_xyz(2., -4., 7.).with_scale(Vec3::splat(1.25));
         let (origin, stroke) = eye_anchor(&GlobalTransform::from(head), &camera);
-        assert!(origin.truncate().abs_diff_eq(
-            head.transform_point(Vec3::new(0.52, 1.42, 1.51)),
-            1e-5,
-        ));
+        assert!(origin.truncate().abs_diff_eq(head.translation, 1e-5));
         assert_eq!(origin.w, 1.25);
         assert!(stroke.x > 0. && stroke.y > 0.);
 

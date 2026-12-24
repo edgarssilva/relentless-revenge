@@ -79,27 +79,29 @@ macro_rules! colors {
 
 colors! {
     red_blade: RedBlade {
-        metal: [Paint; 3], back: [Paint; 3], edge: [Paint; 3], glow: [Paint; 3], shine: [Paint; 3],
+        body: [Paint; 3], light: [Paint; 3], deep: [Paint; 3], shell: [Paint; 3],
+        cracks: [Paint; 3], grip: [Paint; 3], aura: Paint, smear: [Paint; 3], smoke: [Paint; 3],
         cut: [Paint; 4], cut_critical: Paint, sparks: [Paint; 2], dash: [Paint; 2],
         ring: [Paint; 2], bar: [Paint; 4], mist: [Paint; 6],
     }
     blue_blade: BlueBlade {
-        metal: [Paint; 3], back: [Paint; 3], edge: [Paint; 3], glow: [Paint; 3],
+        body: [Paint; 3], light: [Paint; 3], deep: [Paint; 3], shell: [Paint; 3],
+        cracks: [Paint; 3], grip: [Paint; 3], aura: Paint, smear: [Paint; 3], arc: [Paint; 2],
         cut: [Paint; 4], sparks: [Paint; 2], bolt: [Paint; 2], ring: [Paint; 2], flash: Paint,
         bar: [Paint; 4], mist: [Paint; 6],
     }
     both_blades: BothBlades {
+        red_body: [Paint; 3], red_light: [Paint; 3], red_deep: [Paint; 3],
+        blue_body: [Paint; 3], blue_light: [Paint; 3], blue_deep: [Paint; 3],
+        cracks: [Paint; 3], aura: Paint, smear: [Paint; 3], smoke: [Paint; 3], arc: [Paint; 2],
         third_sparks: [Paint; 2], cut: [Paint; 4], sparks: [Paint; 2], dash: [Paint; 2],
         ring: [Paint; 2], flash: Paint, lightning: [Paint; 3], bolt: [Paint; 4],
         bar: [Paint; 4], mist: [Paint; 6],
     }
     hero: Hero {
-        eye: [Paint; 3], skin: [Paint; 3], shaded_skin: [Paint; 3], hair_under: [Paint; 3],
-        hair: [Paint; 3], hair_locks: [Paint; 3], hair_shine: [Paint; 3], scarf: [Paint; 3],
-        scarf_dark: [Paint; 3], scarf_edge: [Paint; 3], sweater: [Paint; 3], folds: [Paint; 3],
-        seams: [Paint; 3], elbow: [Paint; 3], trousers: [Paint; 3], knee: [Paint; 3],
-        strings: [Paint; 3], wraps: [Paint; 3], metal: [Paint; 3], shoes: [Paint; 3],
-        soles: [Paint; 3],
+        eye: [Paint; 3], skin: [Paint; 3], shaded_skin: [Paint; 3], hair: [Paint; 3],
+        hood: [Paint; 3], hood_inside: [Paint; 3], shirt: [Paint; 3], trousers: [Paint; 3],
+        trousers_shade: [Paint; 3], boots: [Paint; 3],
     }
     palette: Palette {
         night: Paint, ink: [Paint; 3], slate: [Paint; 7], rust: [Paint; 6], moss: [Paint; 7],
@@ -421,6 +423,9 @@ pub(crate) fn shader_module() -> String {
         ("RED_RING", &c.red_blade.ring),
         ("BLUE_RING", &c.blue_blade.ring),
         ("REVENGE_RING", &c.both_blades.ring),
+        ("RED_AURA", &[c.red_blade.aura]),
+        ("BLUE_AURA", &[c.blue_blade.aura]),
+        ("REVENGE_AURA", &[c.both_blades.aura]),
         ("LIGHTNING", &c.both_blades.lightning),
         ("EYE", &c.hero.eye),
         ("FLAME", &c.lights.flame),

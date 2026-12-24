@@ -137,7 +137,7 @@ pub(crate) fn clip_player_ease(map: &MapResource, from: Vec2, to: Vec2, crosses_
 
 fn ease_function(x: f32, function: &EaseFunction) -> f32 {
     match function {
-        // Match Dash in build_rogue.py. Plant through frame 20, travel
+        // Match the Dash clip in hero.blend. Plant through frame 20, travel
         // in sixteen frames, then hold the follow-through at the destination.
         EaseFunction::Dash => {
             let t = ((x * 60.0 - 20.0) / 16.0).clamp(0.0, 1.0);

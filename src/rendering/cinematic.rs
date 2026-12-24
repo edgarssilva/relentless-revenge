@@ -291,7 +291,7 @@ pub(crate) fn on_spawn(
 fn pose_diver(
     director: Res<Director>,
     visuals: Query<&crate::player::PlayerVisual>,
-    mut models: Query<&mut Transform, With<crate::player::RogueAsset>>,
+    mut models: Query<&mut Transform, With<crate::player::HeroAsset>>,
     mut animators: Query<(&mut AnimationPlayer, &mut AnimationTransitions)>,
 ) {
     let t = match director.shot {

@@ -45,6 +45,49 @@ fn lighting_band(in: VertexOutput, front_facing: bool) -> u32 {
     return select(1u, 2u, facing >= 0.72);
 }
 
+fn dagger_hash(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+fn dagger_noise(p: vec2<f32>) -> f32 {
+    let i = floor(p); let f = fract(p); let u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(dagger_hash(i), dagger_hash(i + vec2(1.0, 0.0)), u.x), mix(dagger_hash(i + vec2(0.0, 1.0)), dagger_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// The daggers make their own light. Six columns: body, light side, deep, claw, cracks, grip.
+// Rows are in shadow, normal and in the light, then the same three for Revenge.
+@if(VERTEX_UVS_A)
+fn dagger_surface(in: VertexOutput, light: u32) -> vec4<f32> {
+    var column = min(u32(in.uv.x * 6.0), 5u);
+    var band = light;
+    let along = in.uv.y;
+    let rage = ramp.dagger.y;
+    let swing = ramp.dagger.w;
+    // Redraws eight times a second like the rest of him.
+    let beat = floor(globals.time * 8.0) / 8.0;
+    let p = (get_local_from_world(in.instance_index) * in.world_position).xyz;
+    if ramp.dagger.x < 1.5 {
+        // Heat crawls up the red blade and shows through cracks in the black claw.
+        let heat = dagger_noise(vec2(p.x * 1.5, p.y * 0.75 - beat * 1.6));
+        if column == 0u {
+            if heat > 0.86 - 0.16 * rage { column = 1u; band = 0u; }
+        } else if column == 3u {
+            let vein = abs(dagger_noise(vec2(p.x * 1.3 + 7.0 * sign(p.z), p.y * 0.9)) - 0.5);
+            let pulse = 0.5 + 0.5 * sin(p.y * 0.7 - beat * 3.0);
+            if rage > 0.4 && vein < 0.03 * rage * pulse { column = 4u; band = u32(1.0 + pulse * rage * 1.4); }
+        }
+    } else {
+        // Charge runs up the bolt. When it passes, the blade next to it lights up.
+        let at = fract(beat * (0.55 + 0.5 * rage)) * 1.5 - 0.1;
+        let near = 1.0 - abs(along - at) / (0.10 + 0.08 * rage);
+        if column == 4u && near < 0.0 && rage < 0.35 { band = 0u; }
+        if near > 0.0 {
+            if column == 0u { band = 2u; }
+            if column == 2u { column = 0u; band = 0u; }
+        }
+    }
+    // A cut makes them brighter. The red one stays a deep red.
+    if swing > 0.3 && column < 3u { band = select(2u, 1u, ramp.dagger.x < 1.5 && column == 1u); }
+    return textureLoad(base_color_texture, vec2<u32>(column, min(band, 2u) + select(0u, 3u, ramp.dagger.z > 0.5)), 0);
+}
+
 fn enemy_surface(in: VertexOutput, band: u32) -> vec4<f32> {
     let p = (get_local_from_world(in.instance_index) * in.world_position).xyz;
     let base = ramp_color(band);
@@ -97,8 +140,11 @@ fn enemy_surface(in: VertexOutput, band: u32) -> vec4<f32> {
 fn fragment(in: VertexOutput, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {
     let band = lighting_band(in, front_facing);
     @if(VERTEX_UVS_A) {
-        // Each face of the scarf rig points into one palette column. Use
+        // Each face of the hero points into one palette column. Use
         // exact texels so subpixel folds never sample an adjacent color.
+        if ramp.dagger.x > 0.5 {
+            return dagger_surface(in, band);
+        }
         if ramp.outline == 1u {
             let size = textureDimensions(base_color_texture);
             // A missing texture binds the one-pixel fallback. Use the

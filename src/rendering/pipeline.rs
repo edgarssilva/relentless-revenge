@@ -70,6 +70,8 @@ pub(crate) struct PixelPostProcessSettings {
     // World position and scale, then the camera-space stroke and visibility.
     pub eye: Vec4,
     pub eye_axis: Vec4,
+    /// Foot and point of the red dagger, then of the blue one. How bright, then 0 red, 1 blue, 2 Revenge.
+    pub daggers: [Vec4; 4],
     pub(super) light_count: u32,
     pub(super) lights: [LightSample; MAX_LIGHTS],
     pub(super) palette: [PaletteSwatch; PALETTE_SIZE],

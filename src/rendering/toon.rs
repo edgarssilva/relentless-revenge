@@ -50,6 +50,9 @@ pub(crate) struct ToonLighting {
     baked: Vec4,
     #[uniform(100)]
     core: Vec4,
+    /// One of the two daggers: 1 red or 2 blue, his Rage, Revenge, how hard it swings.
+    #[uniform(100)]
+    pub(super) dagger: Vec4,
 }
 
 /// What a material was made as, to paint it again when a color changes.
@@ -70,6 +73,7 @@ enum Made {
 
 impl ToonLighting {
     pub(super) fn repaint(&mut self) {
+        let dagger = self.dagger;
         *self = match self.made {
             Made::Toon(ramp) => toon_material(ramp),
             Made::Actor(ramp, outline) => actor_material(ramp, outline),
@@ -84,6 +88,7 @@ impl ToonLighting {
             } => aged_stone(seed, edges, tile_size, region, age, kiln_heat),
         }
         .extension;
+        self.dagger = dagger;
     }
 }
 
@@ -128,6 +133,7 @@ pub(crate) fn toon_material(ramp: ToonRamp) -> ToonMaterial {
             magma: Vec4::ZERO,
             baked: Vec4::ZERO,
             core: Vec4::ZERO,
+            dagger: Vec4::ZERO,
         },
     }
 }
@@ -226,6 +232,12 @@ pub(crate) fn actor_material(ramp: ToonRamp, outline: ActorOutline) -> ToonMater
     let mut material = toon_material(ramp);
     material.extension.made = Made::Actor(ramp, outline);
     material.extension.outline = outline as u32;
+    material
+}
+
+pub(crate) fn dagger_material(red: bool) -> ToonMaterial {
+    let mut material = actor_material(ToonRamp::Charcoal, ActorOutline::Player);
+    material.extension.dagger.x = if red { 1. } else { 2. };
     material
 }
 

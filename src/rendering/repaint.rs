@@ -25,8 +25,10 @@ pub(super) fn register(app: &mut App) {
 #[derive(Resource)]
 struct ColorShader(Handle<Shader>);
 
-/// The pictures his model takes its colors from. A column is one color and its rows
-/// are in shadow, normal and in the light. Each dagger has its own.
+type Column = [Paint; 3];
+
+/// The pictures his model takes its colors from. A column is one color and its rows are
+/// in shadow, normal and in the light. The blades have three more rows, for Revenge.
 #[derive(Resource)]
 pub(crate) struct HeroPaint {
     pub body: Handle<Image>,
@@ -37,68 +39,62 @@ pub(crate) struct HeroPaint {
 impl FromWorld for HeroPaint {
     fn from_world(world: &mut World) -> Self {
         let mut images = world.resource_mut::<Assets<Image>>();
-        let [body, red, blue] = hero_columns().map(|columns| images.add(picture(columns)));
+        let [body, red, blue] = pictures().map(|picture| images.add(picture));
         Self { body, red, blue }
     }
 }
 
-type Column = [Paint; 3];
-
-/// The columns in the order of RAMPS in scarf_rogue.py, which is how the model finds them.
-fn hero_columns() -> [[Column; 25]; 3] {
-    let c = colors();
-    let (h, red, blue) = (&c.hero, &c.red_blade, &c.blue_blade);
-    let with = |metal, back, blood, ember, frost, silver| -> [Column; 25] {
-        [
-            h.soles,
-            h.hair_under,
-            h.hair,
-            h.hair_locks,
-            h.hair_shine,
-            h.shaded_skin,
-            h.knee,
-            h.sweater,
-            h.folds,
-            h.seams,
-            h.trousers,
-            h.elbow,
-            h.scarf,
-            h.scarf_dark,
-            h.scarf_edge,
-            h.skin,
-            h.strings,
-            h.wraps,
-            metal,
-            back,
-            blood,
-            ember,
-            frost,
-            h.shoes,
-            silver,
-        ]
-    };
+// The columns stand in the same order in assets/models/player/build_hero.py,
+// which is how the model finds them.
+fn hero_columns() -> [Column; 9] {
+    let h = &colors().hero;
     [
-        // Of these six only the last is on his clothes.
-        with(red.metal, red.back, red.edge, red.glow, blue.glow, h.metal),
-        with(
-            red.metal, red.back, red.edge, red.glow, blue.glow, red.shine,
-        ),
-        with(
-            blue.metal, blue.back, red.edge, red.glow, blue.glow, blue.edge,
-        ),
+        h.skin,
+        h.shaded_skin,
+        h.hair,
+        h.hood,
+        h.hood_inside,
+        h.shirt,
+        h.trousers,
+        h.trousers_shade,
+        h.boots,
     ]
 }
 
-fn picture(columns: [Column; 25]) -> Image {
-    let rows = (0..3).flat_map(|row| columns.map(|column| column[row].0));
+/// Red, then blue. Each one as it is, then in Revenge.
+fn blade_columns() -> [[[Column; 6]; 2]; 2] {
+    let c = colors();
+    let (red, blue, both) = (&c.red_blade, &c.blue_blade, &c.both_blades);
+    [
+        [
+            [red.body, red.light, red.deep, red.shell, red.cracks, red.grip],
+            [both.red_body, both.red_light, both.red_deep, red.shell, both.cracks, red.grip],
+        ],
+        [
+            [blue.body, blue.light, blue.deep, blue.shell, blue.cracks, blue.grip],
+            [both.blue_body, both.blue_light, both.blue_deep, blue.shell, both.cracks, blue.grip],
+        ],
+    ]
+}
+
+/// His body, the red blade and the blue blade.
+fn pictures() -> [Image; 3] {
+    let [red, blue] = blade_columns().map(|sets| picture(&sets));
+    [picture(&[hero_columns()]), red, blue]
+}
+
+fn picture<const N: usize>(sets: &[[Column; N]]) -> Image {
+    let rows = sets
+        .iter()
+        .flat_map(|set| (0..3).flat_map(move |row| set.iter().flat_map(move |column| column[row].0)));
     Image::new(
         Extent3d {
-            width: 25,
-            height: 3,
+            width: N as u32,
+            height: 3 * sets.len() as u32,
             depth_or_array_layers: 1,
         },
         TextureDimension::D2,
-        rows.flatten().collect(),
+        rows.collect(),
         TextureFormat::Rgba8UnormSrgb,
         RenderAssetUsages::default(),
     )
@@ -114,11 +110,8 @@ fn repaint(
     mut cameras: Query<&mut PixelPostProcessSettings>,
 ) {
     let _ = shaders.insert(&module.0, Shader::from_wesl(shader_module(), MODULE));
-    for (image, columns) in [&hero.body, &hero.red, &hero.blue]
-        .into_iter()
-        .zip(hero_columns())
-    {
-        let _ = images.insert(image, picture(columns));
+    for (image, picture) in [&hero.body, &hero.red, &hero.blue].into_iter().zip(pictures()) {
+        let _ = images.insert(image, picture);
     }
     for (_, material) in toons.iter_mut() {
         material.extension.repaint();

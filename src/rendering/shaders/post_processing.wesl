@@ -12,11 +12,12 @@ import super::entrance_ruins::{entrance_ruins, foreground_dust};
 import super::palette::nearest_swatch;
 
 import super::scene::{scene_depth, scene_normals, scene_color, style, view};
-import super::outlines::{edges, surface_normal, player_palette};
+import super::outlines::{edges, surface_normal, player_palette, dagger};
+import super::dagger_glow::dagger_light;
 import super::contact_shadows::shade_player_shadow;
 
 fn stylize_with_exit_light(
-    pixel: vec2<i32>, uv: vec2<f32>, color: vec3<f32>, depth: f32, fog: vec4<f32>, incident: ptr<function, vec3<f32>>,
+    pixel: vec2<i32>, uv: vec2<f32>, color: vec3<f32>, depth: f32, fog: vec4<f32>, exact: bool, incident: ptr<function, vec3<f32>>,
 ) -> vec3<f32> {
     let center = textureLoad(scene_normals, pixel, 0);
     let normal = surface_normal(center);
@@ -25,8 +26,8 @@ fn stylize_with_exit_light(
     if edge.ink != 0u {
         scene = mix(style.palette[edge.ink].linear_rgb, fog.rgb, fog.a);
     } else {
-        // The scarf rig already chose an exact swatch in the forward pass.
-        if depth > 0.0 && !player_palette(center) {
+        // The hero already chose an exact swatch in the forward pass.
+        if depth > 0.0 && !exact && !player_palette(center) {
             scene = nearest_swatch(color, edge.shift, style.palette);
             scene = shade_player_shadow(normal, uv, depth, scene);
         }
@@ -87,10 +88,12 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         let fade = smoothstep(5.0, 38.0, -world.z);
         fog = vec4(background, select(0.23 + 0.77 * fade, 1.0, depth == 0.0));
     }
+    // Smears, smoke and small lightning of the daggers. See daggers.rs.
+    let own = sample.a > 0.4 && sample.a < 0.6;
     var incident = vec3(0.0);
     var color = mix(sample.rgb, fog.rgb, fog.a);
     if style.enabled != 0u {
-        color = stylize_with_exit_light(pixel, in.uv, sample.rgb, depth, fog, &incident);
+        color = stylize_with_exit_light(pixel, in.uv, sample.rgb, depth, fog, own, &incident);
     }
     let basin = depth == 0.0 || world.z < -8.5;
     let flooded = style.abyss == 1u || (basin && style.abyss == 2u && style.kiln_heat < 0.75);
@@ -112,9 +115,14 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     if style.discharge > 0.0 || (style.portal.z > 0.0 && style.channel < 1.0) {
         incident += portal_energy(world, false);
     }
-    if style.enabled != 0u && (style.light_count > 0u || any(incident > vec3(0.0))) {
+    let made = textureLoad(scene_normals, pixel, 0);
+    let glows = own || dagger(made);
+    if style.enabled != 0u && !glows && (style.light_count > 0u || any(incident > vec3(0.0))) {
         let normal = surface_normal(textureLoad(scene_normals, pixel, 0));
-        color = illuminate(world, depth, normal, color, incident);
+        color = illuminate(world, depth, normal, color, incident, player_palette(made));
+    }
+    if style.enabled != 0u && !glows && depth > 0.0 {
+        color = dagger_light(pixel, size, world, surface_normal(made), color);
     }
     if style.enabled != 0u {
         color = eye_light(world, color);
@@ -125,5 +133,5 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     if style.shaft.x > 0.0 {
         color = descent(pixel, size, color, depth > 0.0 && world.z >= -8.1);
     }
-    return vec4(color, sample.a);
+    return vec4(color, select(sample.a, 1.0, own));
 }

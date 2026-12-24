@@ -21,6 +21,10 @@ fn player_palette(sample: vec4<f32>) -> bool {
     return profile(sample) == PLAYER && (u32(round(sample.x * 1023.0)) & 1u) != 0u;
 }
 
+fn dagger(sample: vec4<f32>) -> bool {
+    return profile(sample) == PLAYER && (u32(round(sample.y * 1023.0)) & 1u) != 0u;
+}
+
 fn actor_id(sample: vec4<f32>) -> u32 {
     let bits = vec2<u32>(round(sample.yz * 1023.0)) & vec2(7u);
     return bits.x | (bits.y << 3u);
@@ -30,6 +34,7 @@ fn surface_normal(sample: vec4<f32>) -> vec3<f32> {
     var encoded = sample.xyz;
     if profile(sample) == PLAYER {
         encoded.x = f32(u32(round(encoded.x * 1023.0)) >> 1u) / 511.0;
+        encoded.y = f32(u32(round(encoded.y * 1023.0)) >> 1u) / 511.0;
     } else if profile(sample) == ENEMY {
         let bits = vec3<u32>(round(encoded * 1023.0)) >> vec3(3u);
         encoded = vec3<f32>(bits) / 127.0;

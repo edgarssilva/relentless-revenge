@@ -84,7 +84,7 @@ fn banded_light(energy: vec3<f32>) -> vec3<f32> {
 }
 
 fn illuminate(world: vec3<f32>, depth: f32, normal: vec3<f32>, base: vec3<f32>,
-              incident: vec3<f32>) -> vec3<f32> {
+              incident: vec3<f32>, exact: bool) -> vec3<f32> {
     var energy = incident;
     var sprite = base;
     for (var i = 0u; i < style.light_count; i += 1u) {
@@ -116,6 +116,8 @@ fn illuminate(world: vec3<f32>, depth: f32, normal: vec3<f32>, base: vec3<f32>,
     if all(light == vec3(0.0)) && all(sprite == base) { return base; }
     // Keep colored cores distinct when several halos overlap.
     let lit = max(sprite, base + light);
+    // His own colors are not in the palette. Only add the light.
+    if exact { return min(lit, vec3(1.0)); }
     return match_color(min(lit, vec3(1.0)), 0.0, style.palette, PALETTE_SIZE);
 }
 

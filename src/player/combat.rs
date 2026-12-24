@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 
 // Authored clip frames for the active swing and recovery, shared by the
-// rogue's animation and the procedural blade trail.
+// hero's animation and the procedural blade trail.
 pub(crate) const DAGGER_POSES: &[f32] = &[20., 23., 28., 31., 40., 52., 57.];
 
 #[derive(Clone, Copy)]

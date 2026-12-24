@@ -36,6 +36,7 @@ struct PixelStyle {
     channel_hand: vec4<f32>,
     eye: vec4<f32>,
     eye_axis: vec4<f32>,
+    daggers: array<vec4<f32>, 4>,
     light_count: u32,
     lights: array<LightSample, 16>,
     palette: Palette,

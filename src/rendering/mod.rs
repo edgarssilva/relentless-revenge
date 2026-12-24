@@ -2,6 +2,7 @@ pub(crate) mod blades;
 mod canvas;
 pub(crate) mod cinematic;
 mod contact_shadows;
+pub(crate) mod daggers;
 pub(crate) mod feedback;
 mod health_bars;
 mod hud;
@@ -20,5 +21,5 @@ pub(crate) use canvas::PixelSnappedVisual;
 pub(crate) use orb::{orb_material, OrbMaterial};
 pub(crate) use palette::ToonRamp;
 pub(crate) use toon::{
-    actor_material, enemy_material, stone_material, toon_material, ActorOutline, ToonMaterial, KEY_LIGHT_POSITION,
+    actor_material, dagger_material, enemy_material, stone_material, toon_material, ActorOutline, ToonMaterial, KEY_LIGHT_POSITION,
 };

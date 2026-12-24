@@ -11,12 +11,16 @@
 # ------------------------------------------------------------------ The two blades
 
 red_blade:
-  # The dagger in his left hand.
-  metal: ["#161723", "#232836", "#313949"]
-  back: ["#30374a", "#47546c", "#626f89"]
-  edge: ["#8e1d32", "#d23549", "#ed4753"]
-  glow: ["#e53b4e", "#ff715f", "#ffa18c"]
-  shine: ["#bac3d2", "#dce4e7", "#f4f4ed"]
+  # The blade in his right hand. It lights itself, so its shadow stays colorful.
+  body: ["#8e0e18", "#ba141e", "#d0222a"]
+  light: ["#c81c26", "#e84646", "#ff7466"]
+  deep: ["#4a0810", "#6a0c16", "#8e0e18"]
+  shell: ["#0d0a12", "#17131c", "#2b2531"] # the black claw and the loose pieces
+  cracks: ["#6a0c16", "#e0303a", "#ff8a70"] # the fire inside the claw
+  grip: ["#241a20", "#3a2c33", "#54434c"]
+  aura: "#ff2a30" # the light it gives off
+  smear: ["#120d1d", "#5e0d1a", "#e84646"] # the line that follows the point in a cut: ink, middle, edge
+  smoke: ["#0f0b15", "#241c28", "#c0202a"] # smoke, its lighter side, fresh ash
   # The brush stroke of a cut: outline, trail, body, thin line.
   cut: [palette.night, palette.night, palette.ink.1, palette.crimson.2]
   cut_critical: palette.crimson.3 # the thin line on a critical hit
@@ -28,11 +32,16 @@ red_blade:
   mist: ["#4c0b16", "#4c0b16", "#4f0b16", "#540c17", "#5e0d1a", "#6e0e1c"]
 
 blue_blade:
-  # The dagger in his right hand.
-  metal: ["#161723", "#232836", "#313949"]
-  back: ["#30374a", "#47546c", "#626f89"]
-  edge: ["#bac3d2", "#dce4e7", "#f4f4ed"]
-  glow: ["#6984cd", "#98b7fb", "#beddff"]
+  # The blade in his left hand.
+  body: ["#3f98d4", "#54b4e8", "#72c6f0"]
+  light: ["#92d4f2", "#beeafa", "#e6f8ff"]
+  deep: ["#1c4e90", "#2462b0", "#3a7fd0"]
+  shell: ["#8fa0c4", "#dfe6f2", "#ffffff"] # the white flames
+  cracks: ["#a8e4ff", "#ffffff", "#ffffff"] # the lightning in the middle
+  grip: ["#7f90b4", "#b7c3db", "#dfe6f2"]
+  aura: "#46b0ff"
+  smear: ["#2462b0", "#8fd2f0", "#ffffff"]
+  arc: ["#54b4e8", "#f2fbff"] # small lightning: around it, core
   cut: ["#4a66bd", "#7c99e0", "#aec4f3", "#e6eeff"]
   sparks: [palette.cobalt.5, palette.cobalt.6]
   bolt: [palette.cobalt.4, palette.cobalt.5] # lightning on those he dashed through: edge, end
@@ -53,31 +62,32 @@ both_blades:
   bolt: [palette.violet.2, palette.violet.3, palette.violet.4, "#ffffff"] # on the screen, dark to light
   bar: [palette.violet.4, palette.violet.3, palette.violet.2, "#2a1a40"]
   mist: ["#331c5c", "#331c5c", "#381f66", "#452678", "#57338f", "#7047ad"]
+  # The blades themselves in Revenge. The claw and the flames keep their black and white.
+  red_body: ["#4a2380", "#6a35a8", "#7f49c4"]
+  red_light: ["#8a55d6", "#b389f3", "#d9c2ff"]
+  red_deep: ["#2a1450", "#43206e", "#5a2c90"]
+  blue_body: ["#8a68d0", "#a888ee", "#c2a8ff"]
+  blue_light: ["#c6aeff", "#e2d2ff", "#ffffff"]
+  blue_deep: ["#4a2a88", "#6a48b4", "#8a66d4"]
+  cracks: ["#b389f3", "#efe2ff", "#ffffff"]
+  aura: "#9a5cff"
+  smear: ["#1c1030", "#7f53be", "#efe2ff"]
+  smoke: ["#140c22", "#33204f", "#b389f3"]
+  arc: ["#8a55d6", "#f2e8ff"]
 
 # ------------------------------------------------------------------------ The hero
 
 hero:
   eye: ["#e8fdff", "#aff6ff", "#7cdfff"] # core, glow, tip
   skin: ["#995841", "#e2a37d", "#ffc9a3"]
-  shaded_skin: ["#361f24", "#814333", "#b87352"] # ears and neck
-  hair_under: ["#0e0f19", "#181a26", "#252a37"]
-  hair: ["#0e101b", "#232836", "#3d4352"]
-  hair_locks: ["#10121f", "#343b4c", "#474f5f"]
-  hair_shine: ["#374051", "#667086", "#99a2b0"] # also on his shoes
-  scarf: ["#481c2c", "#852d3c", "#9e3949"]
-  scarf_dark: ["#200e1c", "#341324", "#501d2e"]
-  scarf_edge: ["#572131", "#933444", "#a94151"]
-  sweater: ["#171924", "#404656", "#545f73"]
-  folds: ["#11131e", "#292d3d", "#41495b"]
-  seams: ["#12131e", "#1b1e2c", "#34394b"]
-  elbow: ["#41495b", "#7d8594", "#aab4c8"]
-  trousers: ["#11131e", "#303340", "#525767"]
-  knee: ["#292d3d", "#464e60", "#656d80"]
-  strings: ["#857368", "#c9b89e", "#f1e0c6"] # hood strings and hand wraps
-  wraps: ["#392d31", "#68534e", "#9e8d80"]
-  metal: ["#bac3d2", "#dce4e7", "#f4f4ed"] # tips of the strings
-  shoes: ["#626c80", "#a3adbe", "#d4dbde"]
-  soles: ["#0c0d15", "#12131e", "#1c1d2a"] # and the darkest ink on him
+  shaded_skin: ["#361f24", "#814333", "#b87352"] # around his eyes
+  hair: ["#0b0c15", "#171a26", "#2b303e"]
+  hood: ["#2b2d38", "#474a59", "#6a6e7e"]
+  hood_inside: ["#0c0d15", "#14151e", "#20222d"]
+  shirt: ["#0c0d15", "#1b1d2a", "#2f3344"]
+  trousers: ["#4d5264", "#8d93a3", "#bcc2cd"]
+  trousers_shade: ["#3b4051", "#6b7284", "#969dac"]
+  boots: ["#0c0d15", "#161824", "#2c3040"]
 
 # ----------------------------------------------------------------------- The world
 
