@@ -1,6 +1,8 @@
 use bevy::{
     asset::{load_embedded_asset, AssetServer},
-    core_pipeline::{prepass::ViewPrepassTextures, FullscreenShader},
+    core_pipeline::{
+        core_3d::CORE_3D_DEPTH_FORMAT, prepass::ViewPrepassTextures, FullscreenShader,
+    },
     ecs::{
         component::Component,
         resource::Resource,
@@ -12,12 +14,13 @@ use bevy::{
         render_resource::{
             binding_types::{texture_2d, uniform_buffer},
             BindGroupEntries, BindGroupLayoutDescriptor, BindGroupLayoutEntries,
-            CachedRenderPipelineId, ColorTargetState, ColorWrites, FragmentState, Operations,
-            PipelineCache, RenderPassColorAttachment, RenderPassDescriptor,
-            RenderPipelineDescriptor, ShaderStages, ShaderType, TextureFormat, TextureSampleType,
+            CachedRenderPipelineId, ColorTargetState, ColorWrites, CompareFunction,
+            DepthStencilState, FragmentState, Operations, PipelineCache,
+            RenderPassColorAttachment, RenderPassDescriptor, RenderPipelineDescriptor,
+            ShaderStages, ShaderType, StoreOp, TextureFormat, TextureSampleType,
         },
         renderer::{RenderContext, ViewQuery},
-        view::{ViewTarget, ViewUniform, ViewUniformOffset, ViewUniforms},
+        view::{ViewDepthStencilTexture, ViewTarget, ViewUniform, ViewUniformOffset, ViewUniforms},
         RenderApp,
     },
     utils::default,
@@ -28,8 +31,8 @@ use super::palette::{PaletteSwatch, PALETTE_SIZE};
 
 const LAYOUT_BIND_GROUP: &str = "pixel_post_process_layout_bind_group";
 const BIND_GROUP_LABEL: &str = "pixel_post_process_bind_group";
-const PIPELINE_LABEL: &str = "pixel_post_process_pipeline";
-const RENDER_PASS_LABEL: &str = "pixel_post_process_render_pass";
+const SURFACE_LABEL: &str = "pixel_surface_pass";
+const OVERLAY_LABEL: &str = "pixel_overlay_pass";
 
 #[derive(Component, Clone, Copy, ExtractComponent, ShaderType)]
 #[extract_app(RenderApp)]
@@ -80,7 +83,8 @@ pub(crate) struct PixelPostProcessSettings {
 #[derive(Resource)]
 pub(crate) struct PostProcessPipeline {
     layout: BindGroupLayoutDescriptor,
-    pipeline_id: CachedRenderPipelineId,
+    surface: CachedRenderPipelineId,
+    overlay: CachedRenderPipelineId,
 }
 
 pub(crate) fn init_post_process_pipeline(
@@ -103,14 +107,10 @@ pub(crate) fn init_post_process_pipeline(
         ),
     );
 
-    let shader = load_embedded_asset!(asset_server.as_ref(), "shaders/post_processing.wesl");
-
-    let vertex_state = fullscreen_shader.to_vertex_state();
-
-    let pipeline_id = pipeline_cache.queue_render_pipeline(RenderPipelineDescriptor {
-        label: Some(PIPELINE_LABEL.into()),
+    let describe = |label: &'static str, shader| RenderPipelineDescriptor {
+        label: Some(label.into()),
         layout: vec![layout.clone()],
-        vertex: vertex_state,
+        vertex: fullscreen_shader.to_vertex_state(),
         fragment: Some(FragmentState {
             shader,
             targets: vec![Some(ColorTargetState {
@@ -121,39 +121,101 @@ pub(crate) fn init_post_process_pipeline(
             ..default()
         }),
         ..default()
+    };
+    let mut surface = describe(
+        SURFACE_LABEL,
+        load_embedded_asset!(asset_server.as_ref(), "shaders/post_processing.wesl"),
+    );
+    // It hands on the depth of everything it paints, so the effects can go in front or behind.
+    surface.depth_stencil = Some(DepthStencilState {
+        format: CORE_3D_DEPTH_FORMAT,
+        depth_write_enabled: Some(true),
+        depth_compare: Some(CompareFunction::Always),
+        stencil: default(),
+        bias: default(),
     });
+    let overlay = describe(
+        OVERLAY_LABEL,
+        load_embedded_asset!(asset_server.as_ref(), "shaders/overlay.wesl"),
+    );
+    let (surface, overlay) = (
+        pipeline_cache.queue_render_pipeline(surface),
+        pipeline_cache.queue_render_pipeline(overlay),
+    );
 
     commands.insert_resource(PostProcessPipeline {
         layout,
-        pipeline_id,
+        surface,
+        overlay,
     });
 }
 
-pub(crate) fn pixel_post_process_system(
-    view: ViewQuery<(
-        &ViewTarget,
-        &ViewPrepassTextures,
-        &DynamicUniformIndex<PixelPostProcessSettings>,
-        &PixelPostProcessSettings,
-        &ViewUniformOffset,
-    )>,
-    post_process_pipeline: Option<Res<PostProcessPipeline>>,
+type PostProcessView = (
+    &'static ViewTarget,
+    &'static ViewPrepassTextures,
+    &'static ViewDepthStencilTexture,
+    &'static DynamicUniformIndex<PixelPostProcessSettings>,
+    &'static PixelPostProcessSettings,
+    &'static ViewUniformOffset,
+);
+
+/// Palette, outlines, depths, water, portal and light. Runs before any effect is drawn.
+pub(crate) fn surface_pass(
+    view: ViewQuery<PostProcessView>,
+    pipelines: Option<Res<PostProcessPipeline>>,
     pipeline_cache: Res<PipelineCache>,
     settings_uniforms: Res<ComponentUniforms<PixelPostProcessSettings>>,
     view_uniforms: Res<ViewUniforms>,
-    mut ctx: RenderContext,
+    ctx: RenderContext,
 ) {
-    let Some(post_process_pipeline) = post_process_pipeline else {
-        return;
-    };
-
-    let (view_target, prepass, settings_index, settings, view_offset) = view.into_inner();
-    if settings.enabled == 0 && settings.ruins.w == 0.0 {
+    let Some(pipelines) = pipelines else { return };
+    let view = view.into_inner();
+    if view.4.enabled == 0 && view.4.ruins.w == 0.0 {
         return;
     }
+    fullscreen_pass(view, &pipelines, true, &pipeline_cache, &settings_uniforms, &view_uniforms, ctx);
+}
 
-    let Some(pipeline) = pipeline_cache.get_render_pipeline(post_process_pipeline.pipeline_id)
-    else {
+/// Motes and the fall between floors. Runs after the effects.
+pub(crate) fn overlay_pass(
+    view: ViewQuery<PostProcessView>,
+    pipelines: Option<Res<PostProcessPipeline>>,
+    pipeline_cache: Res<PipelineCache>,
+    settings_uniforms: Res<ComponentUniforms<PixelPostProcessSettings>>,
+    view_uniforms: Res<ViewUniforms>,
+    ctx: RenderContext,
+) {
+    let Some(pipelines) = pipelines else { return };
+    let view = view.into_inner();
+    let falling = view.4.enabled != 0 && view.4.shaft.x > 0.0;
+    if !falling && view.4.ruins.w == 0.0 {
+        return;
+    }
+    fullscreen_pass(view, &pipelines, false, &pipeline_cache, &settings_uniforms, &view_uniforms, ctx);
+}
+
+fn fullscreen_pass(
+    (view_target, prepass, view_depth, settings_index, _, view_offset): (
+        &ViewTarget,
+        &ViewPrepassTextures,
+        &ViewDepthStencilTexture,
+        &DynamicUniformIndex<PixelPostProcessSettings>,
+        &PixelPostProcessSettings,
+        &ViewUniformOffset,
+    ),
+    pipelines: &PostProcessPipeline,
+    surface: bool,
+    pipeline_cache: &PipelineCache,
+    settings_uniforms: &ComponentUniforms<PixelPostProcessSettings>,
+    view_uniforms: &ViewUniforms,
+    mut ctx: RenderContext,
+) {
+    let (id, label) = if surface {
+        (pipelines.surface, SURFACE_LABEL)
+    } else {
+        (pipelines.overlay, OVERLAY_LABEL)
+    };
+    let Some(pipeline) = pipeline_cache.get_render_pipeline(id) else {
         return;
     };
 
@@ -173,7 +235,7 @@ pub(crate) fn pixel_post_process_system(
 
     let bind_group = ctx.render_device().create_bind_group(
         BIND_GROUP_LABEL,
-        &pipeline_cache.get_bind_group_layout(&post_process_pipeline.layout),
+        &pipeline_cache.get_bind_group_layout(&pipelines.layout),
         &BindGroupEntries::sequential((
             post_process.source,
             depth,
@@ -186,14 +248,14 @@ pub(crate) fn pixel_post_process_system(
     let mut render_pass = ctx
         .command_encoder()
         .begin_render_pass(&RenderPassDescriptor {
-            label: Some(RENDER_PASS_LABEL.into()),
+            label: Some(label),
             color_attachments: &[Some(RenderPassColorAttachment {
                 view: post_process.destination,
                 depth_slice: None,
                 resolve_target: None,
                 ops: Operations::default(),
             })],
-            depth_stencil_attachment: None,
+            depth_stencil_attachment: surface.then(|| view_depth.get_attachment(StoreOp::Store)),
             timestamp_writes: None,
             occlusion_query_set: None,
             multiview_mask: None,

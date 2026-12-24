@@ -47,7 +47,18 @@ pub(crate) struct Skin(pub Handle<ToonMaterial>);
 
 /// How much is left of the last hit on him, one to zero.
 #[derive(Resource, Default)]
-struct Flash(f32);
+pub(super) struct Flash(f32);
+
+impl Flash {
+    /// White first, then red.
+    pub fn tone(&self) -> Option<ToonRamp> {
+        match self.0 {
+            left if left > 0.6 => Some(ToonRamp::Ivory),
+            left if left > 0. => Some(ToonRamp::Crimson),
+            _ => None,
+        }
+    }
+}
 
 #[derive(Resource)]
 struct FlashMaterials {
@@ -69,10 +80,10 @@ fn flash_player(
     mut parts: Query<(&Skin, &mut MeshMaterial3d<ToonMaterial>)>,
 ) {
     for (skin, mut current) in &mut parts {
-        let desired = match flash.0 {
-            left if left > 0.6 => &materials.white,
-            left if left > 0. => &materials.red,
-            _ => &skin.0,
+        let desired = match flash.tone() {
+            Some(ToonRamp::Ivory) => &materials.white,
+            Some(_) => &materials.red,
+            None => &skin.0,
         };
         if &current.0 != desired {
             current.0 = desired.clone();

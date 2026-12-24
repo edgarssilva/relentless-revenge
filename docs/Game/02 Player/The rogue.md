@@ -8,7 +8,7 @@
 
 ![[Game/Media/The hero, moves.png|1000]]
 
-He has no cape yet, and the hood stays on in [[Revenge]] for now. How he got here is on [[00 Start here|the front page]].
+He wears a short torn [[Cape 01|cape]], newer than these pictures. The hood stays on in [[Revenge]] for now. How he got here is on [[00 Start here|the front page]].
 
 | Fresh profile | Starting value |
 | --- | --- |

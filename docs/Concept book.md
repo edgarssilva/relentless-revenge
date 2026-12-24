@@ -37,6 +37,7 @@
 | | [[Weapon 07\|Blue 7 and Blue 11 in one blade]] | Went on as Blue 17, a soft wave with the bolt in the middle | Built in 3D in the next round |
 | | [[Weapon 08\|The two blades in 3D, and alive]] | Real models in his hands, with smoke, lightning and light | "Mostly ready." In the real game since 24 December, the old daggers are gone |
 | | [[The two blades\|A power for each blade]] | "Each ability comes from one of the weapons" | Red smokes, blue makes lightning, purple together. Black and white first, color as the accent. "Love the concept of the slashes", but a bit strong. Red and blue [[The two blades#They can meet anywhere\|can meet anywhere]]. In the real game since 23 December |
+| | [[Cape 01\|The cape]] | "Just add it to the main game" | The Player 07 cape on moving cloth. In the real game since 24 December |
 
 ## What we learned
 

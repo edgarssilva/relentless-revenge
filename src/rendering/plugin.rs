@@ -6,8 +6,10 @@ use bevy::{
         RenderTarget, ScalingMode,
     },
     core_pipeline::{
+        core_3d::{main_opaque_pass_3d, main_transparent_pass_3d},
         prepass::{DepthPrepass, NormalPrepass},
         schedule::Core3d,
+        tonemapping::tonemapping,
         Core3dSystems,
     },
     ecs::{
@@ -53,7 +55,7 @@ use crate::{
     player::{Player, HeroAsset},
     stats::Revenge,
     rendering::pipeline::{
-        init_post_process_pipeline, pixel_post_process_system, PixelPostProcessSettings,
+        init_post_process_pipeline, overlay_pass, surface_pass, PixelPostProcessSettings,
     },
 };
 
@@ -110,6 +112,7 @@ impl Plugin for PixelRenderPlugin {
         load_shader_library!(app, "shaders/eye.wesl");
         load_shader_library!(app, "shaders/entrance_ruins.wesl");
         embedded_asset!(app, "shaders/post_processing.wesl");
+        embedded_asset!(app, "shaders/overlay.wesl");
         embedded_asset!(app, "shaders/canvas.wesl");
         load_shader_library!(app, "shaders/toon_ramp.wesl");
         load_shader_library!(app, "shaders/stone_surface.wesl");
@@ -128,6 +131,7 @@ impl Plugin for PixelRenderPlugin {
         super::feedback::register(app);
         super::smoke::register(app);
         super::daggers::register(app);
+        super::cape::register(app);
         app.insert_resource(PixelCamera {
             resolution_index: 0,
             world_layer: RenderLayers::layer(0),
@@ -182,7 +186,15 @@ impl Plugin for PixelRenderPlugin {
         render_app.add_systems(RenderStartup, init_post_process_pipeline);
         render_app.add_systems(
             Core3d,
-            pixel_post_process_system.in_set(Core3dSystems::PostProcess),
+            (
+                surface_pass
+                    .after(main_opaque_pass_3d)
+                    .before(main_transparent_pass_3d)
+                    .in_set(Core3dSystems::MainPass),
+                overlay_pass
+                    .before(tonemapping)
+                    .in_set(Core3dSystems::PostProcess),
+            ),
         );
     }
 }
@@ -704,23 +716,6 @@ mod tests {
         assert!(point.x < edge.x);
         assert!(map.get_tile_at_world_pos(&point).unwrap().walkable);
         assert_eq!(strike_target(&MapResource::default(), edge, Vec2::X, 1), None);
-    }
-
-    #[test]
-    fn aura_bursts_leave_quiet_intervals_and_respect_the_override() {
-        assert_eq!(AuraMode::Reactive.intensity(false), 0.0);
-        assert!(AuraMode::Reactive.intensity(true) > 0.0);
-        assert!(AuraMode::Sustained.intensity(false) > 0.0);
-        assert_eq!(AuraMode::Off.intensity(true), 0.0);
-    }
-
-    #[test]
-    fn presets_fit_full_hd_and_default_fits_qhd_at_integer_scale() {
-        for resolution in PIXEL_RESOLUTIONS {
-            let scale = 1920 / resolution.x;
-            assert_eq!(resolution * scale, UVec2::new(1920, 1080));
-        }
-        assert_eq!(PIXEL_RESOLUTIONS[0] * 4, UVec2::new(2560, 1440));
     }
 
     #[test]

@@ -89,6 +89,19 @@ hero:
   trousers_shade: ["#3b4051", "#6b7284", "#969dac"]
   boots: ["#0c0d15", "#161824", "#2c3040"]
 
+# His cape: gray like the hood at the top, then blue. The inside is all blue.
+cape:
+  gray: ["#2f323e", "#484c5c", "#5c6070"]
+  gray_shade: ["#22242f", "#343746", "#424554"]
+  blue: ["#88a0b9", "#a4bfd4", "#bad7e8"]
+  blue_shade: ["#65768f", "#7b8ea5", "#8ca0b4"]
+  line: "#0b0811" # the ink strokes on it and its torn edge
+  rags: "#0b0811" # the black cloth below
+  # In Revenge.
+  revenge_blue: cape.blue
+  revenge_blue_shade: cape.blue_shade
+  revenge_line: "#9fe4ff"
+
 # ----------------------------------------------------------------------- The world
 
 # The world is drawn with only these colors, everything in it moves to the closest one.

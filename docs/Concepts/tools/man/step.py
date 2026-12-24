@@ -94,32 +94,40 @@ def turnto(a,b): a,b=unit(a),unit(b); ax=np.cross(a,b); n=np.linalg.norm(ax); re
 def reach(G,r,s,to,pole):   # put a hand at a place, the elbow goes toward the pole
     G=G.copy(); P=place(G[None],r[None],j)[0]; u,f,h=[B[x+s] for x in('upper.','fore.','hand.')]; a,b=np.linalg.norm(P[f]-P[u]),np.linalg.norm(P[h]-P[f]); d=to-P[u]; L=min(np.linalg.norm(d),.97*(a+b)); d=unit(d); c=(a*a+L*L-b*b)/(2*a*L); pl=unit(pole-d*(pole@d)); e=P[u]+d*a*c+pl*a*np.sqrt(max(0,1-c*c))
     q=kids(u); G[q]=turnto(P[f]-P[u],e-P[u])@G[q]; P=place(G[None],r[None],j)[0]; q=kids(f); G[q]=turnto(P[h]-P[f],P[u]+d*L-P[f])@G[q]; return G
-def do_run():
-    d=np.load('mo/k_run.npz'); G,P=d['G'],d['P']; T=len(G); SH=.84; st=float(d['speed'])*T/24*SH; c=np.linalg.norm(np.diff(np.concatenate([P,P[:1]]),axis=0),axis=2).mean(1); c=c/c.sum(); w=np.r_[0,np.cumsum(.65*c+.35/T)]; x=np.interp(np.arange(8)/8,w,np.arange(T+1))%T; r=[list(at(G,P,a)) for a in x]; pole=[]
-    for a in r:   # chest and head up, elbows away from the body, so he reads from above
-        a[0]=bend(a[0],-13,0,head=-.6)
-        for s in 'LR': f=face(a[0]); q=kids(B['upper.'+s]); a[0][q]=R1(f,-SG[s]*17)@a[0][q]
-    for a in r:   # hands stay low and outside, never before his face or across his belly
-        P_=place(a[0][None],a[1][None],j)[0]; c=P_[B['chest2']]
+NM=[b for b,_ in json.load(open('bones.json'))]; MIR=[NM.index(b[:-1]+dict(L='R',R='L')[b[-1]]) if b.endswith(('.L','.R')) else i for i,b in enumerate(NM)]; FX=np.diag([-1.,1,1])
+def mirrored(G,P): return FX@G[MIR]@FX,P[MIR]*[-1,1,1]
+def yaw(R): y=R@np.array([0,-1,0.]); return np.degrees(np.arctan2(y[0],-y[1]))
+def do_run(T=.632,V=2.88,keys=(2.5,8,13.5,19.5),wide=.125,front=-.37,twist=.5,head=14,hx=.37,hy=.17,sw=.15):
+    """the free anime run (mo/k_run.npz, 60 a second). its legs stay as they are, one half and its mirror, so both sides match. only the arms trail behind him.
+    T = seconds a cycle takes in the game (.6 / the .95 in src/player/visual.rs), V = metres a second he runs there: a foot on the floor moves back exactly as much per drawing"""
+    d=np.load('mo/k_run.npz'); G0,P0=d['G'],d['P']; st=T*V/8; r=[]
+    for k,t in enumerate(keys): r.append(at(G0,P0,t)[:2])
+    OG,OP=[],[]
+    for k in range(4):
+        g,root=r[k][0].copy(),r[k][1].copy(); root[:2]=0; raw=place(g[None],root[None],j)[0]; sh=yaw(g[B['chest2']])-yaw(g[0]); ax=np.array([1.,0,0])
+        g=bend(g,0,-sh*twist,f=np.array([0,-1.,0])); q=kids(B['neck']); g[q]=R1(ax,-head*.5)@g[q]; q=kids(B['head']); g[q]=R1(ax,-head*.5)@g[q]
+        ft,pole={}, {}
         for s in 'LR':
-            h=P_[B['hand.'+s]]-c; fw=np.clip(-h[1]/.4,-1,1); x_=max(SG[s]*h[0],.27+.05*abs(fw)); to=c+[SG[s]*x_,np.clip(h[1]*1.0,-.33,.36),min(h[2],-.27+.05*max(0,fw)) if h[1]<.05 else min(h[2],-.17)]
-            a[0]=reach(a[0],a[1],s,to,np.array([SG[s]*.75,.55,-.25]))
-    for a in r:
-        a[1]=a[1]-[0,0,.035]; pl={}
-        for s in 'LR': y0=a[1][1]; a[2][s]=np.array([a[2][s][0]+SG[s]*(.09+.05*min(1,max(0,a[2][s][2]-j[B['foot.'+s]][2])/.15)),y0+(a[2][s][1]-y0)*SH,a[2][s][2]]); fd=a[0][B['foot.'+s]]@(j[B['toe.'+s]]-j[B['foot.'+s]]); up=min(1,max(0,a[2][s][2]-j[B['foot.'+s]][2])/.15); pl[s]=unit(np.array([SG[s]*(.42+.50*up),-1,0])); a[2][s][0]+=SG[s]*.05*up
-        pole.append(pl)
-    for a in r:   # a foot in the air behind him stays lower, the thigh does not go flat
-        for s in 'LR':
-            z0=j[B['foot.'+s]][2]; y,z=a[2][s][1]-a[1][1],a[2][s][2]
-            if y>.12: a[2][s][2]=z0+(z-z0)*(1-.42*min(1,(y-.12)/.2))
-    airs=[[s for s in 'LR' if soles(v,j,G[[int(q)]],P[[int(q)]],s)[...,2].min()>.05] for q in x]
-    r0=[solve(*a,p,air=q) for a,p,q in zip(r,pole,airs)]; OG,OP=np.array([a for a,_ in r0]),np.array([b for _,b in r0]); ft=[dict(a[2]) for a in r]
+            a=raw[B['foot.'+s]].copy(); a[0]=SG[s]*wide
+            if s=='L' and k<3: a[1]=front+st*k
+            ft[s]=a; h_,k_,f_=[raw[B[x+s]] for x in('thigh.','shin.','foot.')]; u_=unit(f_-h_); b_=(k_-h_)-u_*((k_-h_)@u_); pole[s]=unit(b_)+np.array([SG[s]*.10,0,0])   # the knee bends the way the animator bent it
+        for it in range(3):   # the planted sole ends exactly on the floor
+            o,p=legs(g,root,ft,pole)
+            if k<3: ft['L'][2]-=soles(v,j,o[None],p[None],'L')[...,2].min()
+        g=o
+        for s in 'LR':   # arms trail behind him and swing a little against the legs
+            c=np.cos(2*np.pi*k/8+.35)*(1 if s=='R' else -1); to=np.array([SG[s]*(hx+.02*abs(c)),hy-sw*c,root[2]+.03+.05*max(0,-c)]); g=reach(g,root,s,to,np.array([SG[s]*.7,.75,.25])); g=turnarm(g,root,s,-SG[s]*85)
+        OG.append(g); OP.append(place(g[None],root[None],j)[0])
+    for k in range(4): g,p=mirrored(OG[k],OP[k]); OG.append(g); OP.append(p)
+    save('run',OG,OP,[1]*8,12,np.arange(8.),stride=T*V)
+def turnarm(G,root,s,deg):   # the whole arm turns outward, so a blade can trail behind him without breaking his wrist
+    G=G.copy(); P=place(G[None],root[None],j)[0]; a=unit(P[B['fore.'+s]]-P[B['upper.'+s]]); f=unit(P[B['hand.'+s]]-P[B['fore.'+s]]); G[B['upper2.'+s]]=R1(a,deg*.4)@G[B['upper2.'+s]]
+    G[B['fore.'+s]]=R1(f,deg*.6)@G[B['fore.'+s]]; q=[i for i in kids(B['fore2.'+s])]; G[q]=R1(f,deg)@G[q]; return G
+def legs(G,root,ft,pole):
+    O=G[None].copy(); rr=root[None]; P=place(O,rr,j)
     for s in 'LR':
-        low=soles(v,j,OG,OP,s)[...,2].min(1)<.035; k0=next(k for k in range(8) if low[k] and not low[k-1]); run=[k0]
-        while low[(run[-1]+1)%8] and len(run)<4: run.append((run[-1]+1)%8)
-        y=np.array([ft[k][s][1] for k in run]); want=y.mean()+(np.arange(len(run))-(len(run)-1)/2)*st/8
-        for k,q in zip(run,want): ft[k][s][1]=q; ft[k][s][2]-=soles(v,j,OG[k:k+1],OP[k:k+1],s)[...,2].min()
-    r=[solve(a[0],a[1],f,p,air=q) for a,f,p,q in zip(r,ft,pole,airs)]; OG,OP=np.array([a for a,_ in r]),np.array([b for _,b in r]); save('run',OG,OP,[1]*8,12,x.round(1),stride=st); np.savez('mo/s_runroll.npz',G=np.repeat(OG,4,0),P=np.repeat(OP,4,0),speed=st/(8/12),fps=48.,sq=st/6); print('stride %.2f m, %.1f m/s'%(st,st/(8/12)))
+        h=P[0,B['thigh.'+s]]; e=ft[s]-h; L=np.linalg.norm(e); t=h+e*min(1,.985*LEN[s]/L); O=legik(O,P,j,s,t[None]); P=place(O,rr,j); O=swivel(O,P,s,pole[s]); P=place(O,rr,j)
+    return O[0],P[0]
 def do_flip():   # in the air: coil, tuck, tuck turned over, open with both blades up. the game itself turns him over
     d=np.load('mo/k_cross.npz')['G']; OG,OP=[],[]; z=.62
     for q,lean,tw,L,R,hl,hr in ((0,34,26,(.20,-.24,.34),(-.16,.16,.26),(-.02,-.26,-.20),(-.34,.16,-.18)),

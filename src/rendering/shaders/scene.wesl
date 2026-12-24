@@ -47,3 +47,9 @@ struct PixelStyle {
 @group(0) @binding(2) var scene_normals: texture_2d<f32>;
 @group(0) @binding(3) var<uniform> style: PixelStyle;
 @group(0) @binding(4) var<uniform> view: View;
+
+// Depth of a point that is painted here instead of being a mesh. Reverse Z, larger is nearer.
+fn depth_of(world: vec3<f32>) -> f32 {
+    let clip = view.clip_from_world * vec4(world, 1.0);
+    return clip.z / clip.w;
+}

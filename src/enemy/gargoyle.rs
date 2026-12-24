@@ -202,7 +202,7 @@ pub(super) fn show_eruption(
         };
         *visibility = Visibility::Inherited;
         transform.translation = body.rotation.inverse()
-            * (statue.target.extend(world_z::MAP + 0.55) - body.translation);
+            * (statue.target.extend(world_z::GROUND_MARK) - body.translation);
         transform.scale = Vec3::new(1.0, 1.0, height) * statue.radius;
     }
 }

@@ -103,6 +103,11 @@ colors! {
         hood: [Paint; 3], hood_inside: [Paint; 3], shirt: [Paint; 3], trousers: [Paint; 3],
         trousers_shade: [Paint; 3], boots: [Paint; 3],
     }
+    cape: Cape {
+        gray: [Paint; 3], gray_shade: [Paint; 3], blue: [Paint; 3], blue_shade: [Paint; 3],
+        line: Paint, rags: Paint, revenge_blue: [Paint; 3], revenge_blue_shade: [Paint; 3],
+        revenge_line: Paint,
+    }
     palette: Palette {
         night: Paint, ink: [Paint; 3], slate: [Paint; 7], rust: [Paint; 6], moss: [Paint; 7],
         violet: [Paint; 4], crimson: [Paint; 4], cobalt: [Paint; 6], tide: [Paint; 5],

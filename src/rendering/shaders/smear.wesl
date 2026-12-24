@@ -25,5 +25,5 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     var tone = 0u;
     if across > 0.955 { tone = 2u; }
     else if across > select(0.90, 0.80, blue) { tone = 1u; }
-    return vec4(smear.tones[tone].rgb, 0.5);
+    return vec4(smear.tones[tone].rgb, 1.0);
 }

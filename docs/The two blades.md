@@ -176,7 +176,8 @@ Picks can be shown as red, blue or purple. Someone can go for a red build, a blu
 - [ ] Picks shown as red, blue or purple
 - [x] The new blades with their smoke, lightning and light
 - [x] The new man, see [[Base model 05]]
-- [ ] His cape, and the hood coming off in Revenge
+- [x] His cape, see [[Cape 01]]
+- [ ] The hood coming off in Revenge
 
 **Next** · play it. Does Revenge come often enough? Can you see at a glance which blade hit?
 

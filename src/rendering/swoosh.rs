@@ -8,6 +8,7 @@ use bevy::{
 
 use crate::animation::PoseStyle;
 use crate::colors::{colors, Paint};
+use crate::layers::effect_order;
 use crate::attack::{dagger_outline, AttackPhase, CriticalStrike, DaggerSwing};
 use crate::player::combat::DAGGER_POSES;
 use crate::stats::Blade;
@@ -65,6 +66,9 @@ impl Material for BrushRing {
     fn alpha_mode(&self) -> AlphaMode {
         AlphaMode::Blend
     }
+    fn depth_bias(&self) -> f32 {
+        effect_order::GROUND_RING
+    }
     fn enable_prepass() -> bool {
         false
     }
@@ -85,6 +89,10 @@ impl Material for Swoosh {
 
     fn alpha_mode(&self) -> AlphaMode {
         AlphaMode::Blend
+    }
+
+    fn depth_bias(&self) -> f32 {
+        effect_order::CUT
     }
 
     fn enable_prepass() -> bool {

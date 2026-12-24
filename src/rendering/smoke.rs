@@ -10,7 +10,7 @@ use bevy::{
 
 use super::plugin::PixelWorldCamera;
 use crate::{
-    game_states::ingame::InGameSet, layers::world_z, player::Player, state::State, stats::Revenge,
+    game_states::ingame::InGameSet, layers::{effect_order, world_z}, player::Player, state::State, stats::Revenge,
     GameState,
 };
 
@@ -52,6 +52,10 @@ impl Material for Smoke {
 
     fn alpha_mode(&self) -> AlphaMode {
         AlphaMode::Blend
+    }
+
+    fn depth_bias(&self) -> f32 {
+        effect_order::DASH_SMOKE
     }
 
     fn enable_prepass() -> bool {

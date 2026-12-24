@@ -26,7 +26,15 @@ This is how he looked in the test copy before that, still with the old daggers:
 
 ![[Media/Base model 05/In the game.png]]
 
-He has no cape on purpose. It is being made on its own.
+He has no cape here on purpose. It came right after, in [[Cape 01]].
+
+## The run, made again
+
+**24 December 2026 · You said** the run "is really bad". The knees pointed out to the sides, the arms did not swing, and the blades jumped back and forth between drawings.
+
+![[Media/Base model 05/Run, before and now.mp4]]
+
+Now he takes long, low steps with his knees forward, and both blades sweep behind him. The feet stay where they land on the floor. The legs are the free anime run from Mesh2Motion, not changed much this time.
 
 ## All moves
 
@@ -57,7 +65,6 @@ Astra looked twice. The first time it called the hood "a keeper", but a "rounded
 
 ## Still missing
 
-- The cape on this man
 - The hood coming off when Revenge starts
 - Changes from one move to the next
 

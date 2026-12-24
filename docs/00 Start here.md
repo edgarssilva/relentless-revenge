@@ -6,21 +6,21 @@
 
 ## In the game now
 
-![[Media/Two blades/In game.mp4]]
+![[Media/Cape 01/In game.mp4]]
 
-**Since 24 December 2026** the real game has the hooded man and both blades. The old hero and his daggers are gone from it. Play with `cargo run`, or try things in the [[Practice rooms|practice room]] with `cargo run -- --playground`.
+**Since 24 December 2026** the real game has the hooded man, his cape and both blades. The old hero and his daggers are gone from it. Play with `cargo run`, or try things in the [[Practice rooms|practice room]] with `cargo run -- --playground`.
 
-**Still missing on him** · the cape, which is being made on its own, and the hood coming off in Revenge.
+**Still missing on him** · the hood coming off in Revenge.
 
 **Core idea** · [[The two blades]]. One blade is black and red, the other white and blue. Every ability comes from one of them, or from both, and both together are purple. Red smokes, blue makes lightning. Rage fills from both sides and turns purple when they meet.
 
-**Last two rounds** · [[Base model 05|The hood]] and [[Weapon 08|The blades in 3D]].
+**Last rounds** · [[Cape 01|The cape]], [[Base model 05|The hood]] and [[Weapon 08|The blades in 3D]].
 
 ## Decided
 
 - **Look** · rough black ink with gray wash, and ice blue for his power. Cloth colors are still open
 - **Hair** · black spikes that point up and poke out of the hood
-- **Cloak** · a short cape torn from war banners. It ends above his knees, flies when he runs and never drags on the floor. No symbol on it
+- **Cloak** · a short cape torn from war banners. It ends above his knees, flies when he runs and never drags on the floor. No symbol on it. In the game since [[Cape 01]]
 - **Blades** · two big blades, one black and red, one white and light blue. Each has its own slash, and every ability comes from one or both of them. Built in 3D with smoke, lightning and light in [[Weapon 08]]. See [[The two blades]]
 - **Revenge** · the hood comes off, light bursts from his eyes and body. Both powers merge: black smoke with purple lightning inside
 - **Body** · low and compact on bent legs, hood up. Drawn from [[Build 01|Build 3]]
@@ -36,6 +36,7 @@
 | Bare face, mask or scar? One burned arm? | [[Parts 01]] |
 | Which ripped hood, F1 to F5? | [[Hood 01]] |
 | Which hood and cloak colors? | [[Outfit 01#3 · First colors\|Outfit 01]] |
+| In Revenge, does the cape stay ice blue or turn purple? | [[Cape 01]] |
 | Does the room go dark in Revenge? | [[Revenge 03]] |
 | Does he look right in the game? | [[Ink hero 01]] |
 | How sharp should the pixel world be? | [[Resolution 01]] |
@@ -46,11 +47,10 @@
 
 ## Next
 
-1. Play him, then your notes on the man, the moves and the blades
-2. The cape on him
-3. The hood comes off when Revenge starts
-4. Softer changes from one move to the next
-5. Final cloth colors
+1. Play him, then your notes on the man, the moves, the cape and the blades
+2. The hood comes off when Revenge starts
+3. Softer changes from one move to the next
+4. Final cloth colors
 
 **Later, on their own** · the Revenge ribbons, started in [[Revenge 03]]
 

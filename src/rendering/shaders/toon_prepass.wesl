@@ -21,6 +21,8 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
             normal.x = (round(saturate(normal.x) * 511.0) * 2.0 + f32(palette)) / 1023.0;
             // The low green bit marks the daggers, which glow.
             normal.y = (round(saturate(normal.y) * 511.0) * 2.0 + step(0.5, ramp.dagger.x)) / 1023.0;
+            // The low blue bit marks his cape, see cape.wesl.
+            normal.z = round(saturate(normal.z) * 511.0) * 2.0 / 1023.0;
         } else if ramp.outline == 2u {
             // Reserve the bottom three bits for attack, boss and elite flags and a
             // six-bit owner ID. Keep at least seven bits per normal channel.

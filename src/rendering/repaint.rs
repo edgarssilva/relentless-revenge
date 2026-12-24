@@ -34,13 +34,14 @@ pub(crate) struct HeroPaint {
     pub body: Handle<Image>,
     pub red: Handle<Image>,
     pub blue: Handle<Image>,
+    pub cape: Handle<Image>,
 }
 
 impl FromWorld for HeroPaint {
     fn from_world(world: &mut World) -> Self {
         let mut images = world.resource_mut::<Assets<Image>>();
-        let [body, red, blue] = pictures().map(|picture| images.add(picture));
-        Self { body, red, blue }
+        let [body, red, blue, cape] = pictures().map(|picture| images.add(picture));
+        Self { body, red, blue, cape }
     }
 }
 
@@ -77,10 +78,23 @@ fn blade_columns() -> [[[Column; 6]; 2]; 2] {
     ]
 }
 
-/// His body, the red blade and the blue blade.
-fn pictures() -> [Image; 3] {
+/// The first six stand in the order of `cape.png`. The last two are for when he is hit.
+fn cape_columns() -> [[Column; 8]; 2] {
+    let c = &colors().cape;
+    let hit = [colors().materials.ivory, colors().materials.crimson];
+    let columns = |blue, blue_shade, line| {
+        [c.gray, c.gray_shade, blue, blue_shade, [line; 3], [c.rags; 3], hit[0], hit[1]]
+    };
+    [
+        columns(c.blue, c.blue_shade, c.line),
+        columns(c.revenge_blue, c.revenge_blue_shade, c.revenge_line),
+    ]
+}
+
+/// His body, the red blade, the blue blade and the cape.
+fn pictures() -> [Image; 4] {
     let [red, blue] = blade_columns().map(|sets| picture(&sets));
-    [picture(&[hero_columns()]), red, blue]
+    [picture(&[hero_columns()]), red, blue, picture(&cape_columns())]
 }
 
 fn picture<const N: usize>(sets: &[[Column; N]]) -> Image {
@@ -110,7 +124,7 @@ fn repaint(
     mut cameras: Query<&mut PixelPostProcessSettings>,
 ) {
     let _ = shaders.insert(&module.0, Shader::from_wesl(shader_module(), MODULE));
-    for (image, picture) in [&hero.body, &hero.red, &hero.blue].into_iter().zip(pictures()) {
+    for (image, picture) in [&hero.body, &hero.red, &hero.blue, &hero.cape].into_iter().zip(pictures()) {
         let _ = images.insert(image, picture);
     }
     for (_, material) in toons.iter_mut() {

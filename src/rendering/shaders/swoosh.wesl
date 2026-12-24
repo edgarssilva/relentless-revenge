@@ -1,4 +1,7 @@
-import bevy_pbr::render::forward_io::VertexOutput;
+import bevy_pbr::{
+    prepass::utils::prepass_depth,
+    render::{forward_io::VertexOutput, view_transformations::depth_ndc_to_view_z},
+};
 
 struct Swoosh {
     ink: vec4<f32>,
@@ -59,6 +62,12 @@ fn pixel(p: vec2<i32>, pose: i32) -> vec4<f32> {
     return vec4(0.0);
 }
 
+// True past the edge of the platform, where there is no floor to lie on.
+fn over_the_edge(position: vec4<f32>) -> bool {
+    let depth = prepass_depth(position, 0u);
+    return depth == 0.0 || depth_ndc_to_view_z(position.z) - depth_ndc_to_view_z(depth) > 4.0;
+}
+
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // The second UV range is the projected shadow of the same drawing.
@@ -74,7 +83,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         color = mix(current, pixel(p, pose + 1), blend);
     }
     if shadow {
+        if over_the_edge(in.position) { discard; }
         return vec4(0.0, 0.0, 0.0, color.a * 0.32);
     }
-    return vec4(color.rgb / max(color.a, 0.001), color.a * 0.86);
+    let tone = color.rgb / max(color.a, 0.001);
+    // A little of the floor shows through, but red and purple stay as strong as they are.
+    let solid = swing.power.x > 0.5 && distance(tone, swing.bevel.rgb) < 0.001;
+    return vec4(tone, color.a * select(0.86, 1.0, solid));
 }

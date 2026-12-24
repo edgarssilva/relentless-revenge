@@ -1,5 +1,5 @@
 import bevy_render::view::position_ndc_to_world;
-import super::scene::{style, view};
+import super::scene::{depth_of, style, view};
 import super::colors::{LIGHTNING_1, LIGHTNING_2, LIGHTNING_3};
 
 // All coordinates are relative to the snapped feet, in camera-facing axes
@@ -43,7 +43,7 @@ fn combine(a: vec3<f32>, b: vec3<f32>) -> vec3<f32> {
 }
 
 fn electricity(uv: vec2<f32>, depth: f32, normal: vec3<f32>, alpha: f32,
-               color: vec3<f32>, ink: bool) -> vec3<f32> {
+               color: vec3<f32>, ink: bool, front: ptr<function, f32>) -> vec3<f32> {
     let energy = style.electricity.y;
     if energy <= 0.0 || style.player_shadow.w == 0.0 {
         return color;
@@ -139,6 +139,8 @@ fn electricity(uv: vec2<f32>, depth: f32, normal: vec3<f32>, alpha: f32,
     }
     let texel = 2.0 * length(view.world_from_clip[0].xyz) / view.viewport.z;
     let distance = effect.x / max(0.28, texel);
+    // It runs around his body: in front of the dash smoke, behind a cut that is nearer.
+    if distance < 1.65 { *front = max(*front, depth_of(feet + vec3(0.0, 0.0, 8.0))); }
     if distance < 0.78 {
         return mix(lit, ice, min(1.0, energy * 1.6));
     }

@@ -27,6 +27,8 @@ It also checks the moves, the held poses, the names and the colors, and stops if
 
 Without a word it does all four steps. The first lines of the file say what each one does. **This writes over `hero.blend` and `hero.glb`**, so save changes made by hand first.
 
+**The cape** is not in Blender. It is `cape.png`, made by `docs/Concepts/tools/cape` and moved by the game itself. See [[Cape 01]].
+
 ## The old heroes
 
 The scarf rogue, his daggers, the first body and the older tests were removed on 24 December 2026. The last commit that has them is `d0b9282`:

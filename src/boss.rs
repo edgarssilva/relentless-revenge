@@ -445,7 +445,7 @@ pub(crate) fn update_slime_visuals(
         } = &slime.phase
         {
             pose.translation =
-                boss.rotation.inverse() * (target.extend(world_z::MAP + 0.65) - boss.translation);
+                boss.rotation.inverse() * (target.extend(world_z::GROUND_MARK) - boss.translation);
             *visible = Visibility::Inherited;
         } else {
             *visible = Visibility::Hidden;

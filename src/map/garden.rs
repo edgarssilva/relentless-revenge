@@ -208,7 +208,7 @@ pub(super) fn plant(
                         Mesh3d(ring.clone()),
                         MeshMaterial3d(material.clone()),
                         NotShadowCaster,
-                        Transform::from_xyz(0., 0., 0.32),
+                        Transform::from_xyz(0., 0., world_z::GROUND_MARK - world_z::MAP),
                         Visibility::Hidden,
                     ))
                     .id()

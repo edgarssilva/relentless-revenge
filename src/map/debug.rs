@@ -33,6 +33,8 @@ pub(crate) fn setup_debug_grid(
 ) {
     let material = materials.add(StandardMaterial {
         unlit: true,
+        // Drawn with the effects, or water and the palette would cover the lines.
+        alpha_mode: AlphaMode::Blend,
         ..default()
     });
     commands

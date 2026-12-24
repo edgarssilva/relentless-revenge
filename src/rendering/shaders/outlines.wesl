@@ -25,6 +25,11 @@ fn dagger(sample: vec4<f32>) -> bool {
     return profile(sample) == PLAYER && (u32(round(sample.y * 1023.0)) & 1u) != 0u;
 }
 
+// Ink also goes between him and his cape.
+fn cape(sample: vec4<f32>) -> bool {
+    return (u32(round(sample.z * 1023.0)) & 1u) != 0u;
+}
+
 fn actor_id(sample: vec4<f32>) -> u32 {
     let bits = vec2<u32>(round(sample.yz * 1023.0)) & vec2(7u);
     return bits.x | (bits.y << 3u);
@@ -35,6 +40,7 @@ fn surface_normal(sample: vec4<f32>) -> vec3<f32> {
     if profile(sample) == PLAYER {
         encoded.x = f32(u32(round(encoded.x * 1023.0)) >> 1u) / 511.0;
         encoded.y = f32(u32(round(encoded.y * 1023.0)) >> 1u) / 511.0;
+        encoded.z = f32(u32(round(encoded.z * 1023.0)) >> 1u) / 511.0;
     } else if profile(sample) == ENEMY {
         let bits = vec3<u32>(round(encoded * 1023.0)) >> vec3(3u);
         encoded = vec3<f32>(bits) / 127.0;
@@ -45,6 +51,8 @@ fn surface_normal(sample: vec4<f32>) -> vec3<f32> {
 struct Edges {
     ink: u32,
     shift: f32,
+    // Depth of whatever the line belongs to.
+    front: f32,
 }
 
 fn edges(pixel: vec2<i32>, depth: f32, center: vec4<f32>, normal: vec3<f32>) -> Edges {
@@ -55,6 +63,7 @@ fn edges(pixel: vec2<i32>, depth: f32, center: vec4<f32>, normal: vec3<f32>) -> 
     var depths: array<f32, 4>;
     var surfaces: array<vec4<f32>, 4>;
     var rim = 0u;
+    var rim_front = 0.0;
     var nearest = 10;
     // Scan the inner disk first. Only the accent ring needs the radius-2
     // and knight-move taps (squared distances 4 and 5).
@@ -84,7 +93,7 @@ fn edges(pixel: vec2<i32>, depth: f32, center: vec4<f32>, normal: vec3<f32>) -> 
         if family != PLAYER && family != ENEMY {
             continue;
         }
-        if family == kind && (family == PLAYER || actor_id(other) == actor_id(center)) {
+        if family == kind && select(actor_id(other) == actor_id(center), cape(other) == cape(center), family == PLAYER) {
             continue;
         }
         let d2 = offset.x * offset.x + offset.y * offset.y;
@@ -100,7 +109,7 @@ fn edges(pixel: vec2<i32>, depth: f32, center: vec4<f32>, normal: vec3<f32>) -> 
             continue;
         }
         if d2 <= 2 {
-            return Edges(INK_SWATCH, 0.0);
+            return Edges(INK_SWATCH, 0.0, z);
         }
         if family == PLAYER {
             if dot(-normalize(vec2<f32>(offset)), light) < 0.38 {
@@ -112,9 +121,10 @@ fn edges(pixel: vec2<i32>, depth: f32, center: vec4<f32>, normal: vec3<f32>) -> 
             rim = select(rank, DANGER_RIM, (flags & 1u) != 0u);
         }
         nearest = d2;
+        rim_front = z;
     }
     if rim != 0u {
-        return Edges(rim, 0.0);
+        return Edges(rim, 0.0, rim_front);
     }
 
     var highlight = 0.0;
@@ -124,7 +134,7 @@ fn edges(pixel: vec2<i32>, depth: f32, center: vec4<f32>, normal: vec3<f32>) -> 
         let z = depths[i];
         if depth == 0.0 {
             if z > 0.0 {
-                return Edges(INK_SWATCH, 0.0);
+                return Edges(INK_SWATCH, 0.0, z);
             }
             continue;
         }
@@ -157,7 +167,7 @@ fn edges(pixel: vec2<i32>, depth: f32, center: vec4<f32>, normal: vec3<f32>) -> 
         }
     }
     if depth > 0.0 && !actor && occluded(pixel, depth, normal, bounds) {
-        return Edges(0u, -style.shadow_strength);
+        return Edges(0u, -style.shadow_strength, depth);
     }
-    return Edges(0u, highlight - shadow);
+    return Edges(0u, highlight - shadow, depth);
 }

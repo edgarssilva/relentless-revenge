@@ -1,5 +1,6 @@
 pub(crate) mod blades;
 mod canvas;
+pub(crate) mod cape;
 pub(crate) mod cinematic;
 mod contact_shadows;
 pub(crate) mod daggers;

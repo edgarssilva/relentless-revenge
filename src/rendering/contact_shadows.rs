@@ -1,6 +1,12 @@
 use bevy::{
-    asset::embedded_asset, camera::visibility::VisibilitySystems, prelude::*,
-    render::render_resource::AsBindGroup, shader::ShaderRef, transform::TransformSystems,
+    asset::embedded_asset, camera::visibility::VisibilitySystems,
+    mesh::MeshVertexBufferLayoutRef,
+    pbr::{MaterialPipeline, MaterialPipelineKey},
+    prelude::*,
+    render::render_resource::{
+        AsBindGroup, BlendState, RenderPipelineDescriptor, SpecializedMeshPipelineError,
+    },
+    shader::ShaderRef, transform::TransformSystems,
 };
 
 use super::{
@@ -42,8 +48,26 @@ impl Material for ContactInk {
         "embedded://isometric/rendering/shaders/shadow_decal.wesl".into()
     }
 
+    /// Drawn with the world, so water, light and outlines come over it. This phase
+    /// follows the solid stones but knows no blending, `specialize` adds that.
     fn alpha_mode(&self) -> AlphaMode {
-        AlphaMode::Blend
+        AlphaMode::Mask(0.0)
+    }
+
+    fn specialize(
+        _: &MaterialPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        _: &MeshVertexBufferLayoutRef,
+        _: MaterialPipelineKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        let targets = descriptor.fragment.iter_mut().flat_map(|f| f.targets.iter_mut());
+        for target in targets.flatten() {
+            target.blend = Some(BlendState::ALPHA_BLENDING);
+        }
+        if let Some(depth) = &mut descriptor.depth_stencil {
+            depth.depth_write_enabled = Some(false);
+        }
+        Ok(())
     }
 
     fn enable_prepass() -> bool {

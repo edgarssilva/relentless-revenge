@@ -22,6 +22,7 @@ use crate::{
 use crate::stats::{CriticalHit, Level, Money, Revenge};
 use leafwing_input_manager::Actionlike;
 
+pub(crate) mod cape;
 pub(crate) mod combat;
 pub(crate) mod dash;
 pub(crate) mod hud;

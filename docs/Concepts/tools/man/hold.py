@@ -5,9 +5,11 @@ from scipy.spatial import cKDTree
 BN=[b for b,_ in json.load(open('bones.json'))]; J=np.load('j.npy'); I={b:i for i,b in enumerate(BN)}; d=dict(np.load('parts.npz')); u=lambda a: a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-9)
 IDLE=dict(R=(-.50,-.22,.84),L=(.50,-.22,.84)); m=lambda v: (-v[0],v[1],v[2])
 def pair(v): return dict(R=v,L=m(v))
+ROLL=dict(run=200)   # how far a hand may turn over. running, his whole arm turns with it
+def q(k): c=np.cos(2*np.pi*k/8+.35); return (.60+.06*c,.72-.06*c,.30-.12*c)   # c = 1: this arm is in front
 W=dict(   # where the points go: x to his left, -y in front of him, z up. 'b' = turns with his chest (the flip)
  idle=[IDLE]*8,
- run=[dict(R=(-.55,-.35,.75),L=(.45,.50,.72)),dict(R=(-.55,-.35,.75),L=(.50,.30,.80)),dict(R=(-.55,-.20,.80),L=(.55,.0,.80)),dict(R=(-.55,.10,.80),L=(.55,-.25,.78)),dict(R=(-.45,.45,.75),L=(.55,-.35,.75)),dict(R=(-.50,.25,.80),L=(.55,-.35,.75)),dict(R=(-.55,.0,.80),L=(.55,-.20,.80)),dict(R=(-.55,-.25,.78),L=(.55,.15,.80))],
+ run=[dict(R=(-q(k)[0],q(k)[1],q(k)[2]),L=q(k+4)) for k in range(8)],   # both blades trail behind him, half a step apart
  combo=[IDLE,dict(R=(-.35,.65,.65),L=(.45,-.30,.85)),dict(R=(.35,-.9,.15),L=(.5,-.1,.85)),dict(R=(.80,-.50,.30),L=(.55,.55,.60)),dict(R=(-.30,-.40,.85),L=(-.35,-.90,.15)),dict(R=(-.50,.10,.85),L=(-.85,-.40,.28)),dict(R=(-.5,.0,.85),L=(.30,-.50,.80)),pair((-.75,-.10,.62)),pair((-.50,-.80,.20)),pair((-.60,-.70,.38)),pair((-.50,-.60,.60)),IDLE],
  cross=[pair((-.42,-.35,.85)),pair((-.40,-.10,.90)),pair((-.35,.62,.68)),pair((-.30,-.65,.65)),pair((-.45,-.85,-.05)),pair((-.50,-.70,.42)),IDLE],
  flip=[pair((-.55,-.10,.80,'b'))]*3+[pair((-.45,.35,.80))],
@@ -37,7 +39,7 @@ def solve(n):
                 AT=hollow(G_[k],P_[k],s); h=I['hand.'+s]; a=u(P[h]-P[I['fore.'+s]]); up=u(P[I['fore.'+s]]-P[I['upper.'+s]]); th0=u(G_[k][h]@REST[s][:,1]); th0=u(th0-a*(th0@a)); b=np.sqrt(max(0,1-(a@up)**2)); nt=u(-up+a*(a@up)) if b>.05 else th0; w=np.clip((b-.25)/.3,0,1); nt=u(nt*w+th0*(1-w)); nt=u(nt-a*(nt@a))
                 want=W[n][k][s]; want=u(np.array(want[:3],float)) if len(want)==3 else u(G[I['chest']]@np.array(want[:3],float))
                 D=np.concatenate([DIR,[want]]); c=D@a; th=u(D-c[:,None]*a); psi=np.degrees(np.arccos(np.clip(c,-1,1))); gam=np.clip(psi,62,102); dev=psi-gam   # first the grip slides in the palm, then the wrist bends
-                lim=np.where(dev>0,28,-38); over=np.maximum(0,np.abs(dev)-np.abs(lim)); roll=np.degrees(np.arctan2(np.einsum('ij,j->i',np.cross(nt[None],th),a),th@nt)); ro=np.maximum(0,np.abs(roll)-98)
+                lim=np.where(dev>0,28,-38); over=np.maximum(0,np.abs(dev)-np.abs(lim)); roll=np.degrees(np.arctan2(np.einsum('ij,j->i',np.cross(nt[None],th),a),th@nt)); ro=np.maximum(0,np.abs(roll)-ROLL.get(n,98))
                 cost=2*(1-D@want)+(over/14)**2+(ro/18)**2+.10*(np.abs(dev)/35)**2+.06*(roll/80)**2
                 dl=np.radians(dev)[:,None]; f=np.cos(dl)*a+np.sin(dl)*th; t2=-np.sin(dl)*a+np.cos(dl)*th; H=np.stack([f,t2,np.cross(f,t2)],2)@REST[s].T; g=P[h]+np.einsum('nij,j->ni',H,AT); edge=u(f-D*np.einsum('ni,ni->n',f,D)[:,None])
                 good=np.argsort(cost)[:700]; mask=O[:,ARM[s]].sum(1)<.5; tr=cKDTree(V[mask]); Nm=N[mask]; Vm=V[mask]

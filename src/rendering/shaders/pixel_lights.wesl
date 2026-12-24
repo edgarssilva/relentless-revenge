@@ -1,5 +1,5 @@
 import super::palette::{match_color, PALETTE_SIZE};
-import super::scene::{style, view, scene_color};
+import super::scene::{depth_of, style, view, scene_color};
 import super::colors::{FLAME_1, FLAME_2, EMBERS_2, STARS_2};
 
 // Measure in reference pixels, independent of the F3 render density.
@@ -84,7 +84,7 @@ fn banded_light(energy: vec3<f32>) -> vec3<f32> {
 }
 
 fn illuminate(world: vec3<f32>, depth: f32, normal: vec3<f32>, base: vec3<f32>,
-              incident: vec3<f32>, exact: bool) -> vec3<f32> {
+              incident: vec3<f32>, exact: bool, front: ptr<function, f32>) -> vec3<f32> {
     var energy = incident;
     var sprite = base;
     for (var i = 0u; i < style.light_count; i += 1u) {
@@ -110,7 +110,9 @@ fn illuminate(world: vec3<f32>, depth: f32, normal: vec3<f32>, base: vec3<f32>,
         if r > size || kind == 0u { continue; }
         let glow = pow(max(0.0, 1.0 - r / size), FALLOFF);
         energy += tint * power * glow * select(0.48, 0.24, kind == WICK || kind == SPORE);
-        sprite = particle(kind, offset, tint, power, sprite);
+        let drawn = particle(kind, offset, tint, power, sprite);
+        if any(drawn != sprite) { *front = max(*front, depth_of(light.position_radius.xyz)); }
+        sprite = drawn;
     }
     let light = banded_light(energy);
     if all(light == vec3(0.0)) && all(sprite == base) { return base; }

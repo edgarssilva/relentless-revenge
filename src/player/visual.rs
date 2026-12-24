@@ -17,7 +17,7 @@ use crate::{
     layers::{local_z, world_z},
     movement::{direction::Direction, easing::EaseTo, iso_mul},
     rendering::{
-        actor_material, dagger_material, repaint::HeroPaint, toon_material, ActorOutline, PixelSnappedVisual,
+        actor_material, cape::Joint, dagger_material, repaint::HeroPaint, toon_material, ActorOutline, PixelSnappedVisual,
         ToonMaterial, ToonRamp,
     },
     state::State,
@@ -132,6 +132,9 @@ fn setup_hero(
                 if *blade == Blade::Blue {
                     commands.entity(entity).insert(ChannelHand);
                 }
+            }
+            if let Some(joint) = Joint::called(name) {
+                commands.entity(entity).insert(joint);
             }
             if name == "Eye" {
                 commands.entity(entity).insert(PlayerHead);
@@ -358,7 +361,7 @@ pub(crate) fn update_player_visual(
         let (rate, duration, drawings) = if clip == playback.walk {
             let pace = speed.map_or(1.0, |s| s.speed as f32 / 36.0)
                 * revenge.map_or(1.0, Revenge::multiplier);
-            ((0.85 * pace.sqrt()).clamp(0.55, 1.25), 0.6, 8.0)
+            ((0.95 * pace.sqrt()).clamp(0.55, 1.25), 0.6, 8.0)
         } else {
             (IDLE_SPEED, 2.0, 20.0)
         };
@@ -442,6 +445,7 @@ pub(crate) fn spawn_flip_rings(
         let material = if burst { amber } else { ice };
         let power = owner.is_some_and(|o| owners.get(o.parent()).is_ok_and(|r| r.active));
         let floor = world_z::MAP - world_z::PLAYER - local_z::PLAYER_MELEE_ATTACK;
+        let mark = floor + world_z::GROUND_MARK - world_z::MAP;
         commands.spawn((
             ChildOf(strike),
             Transform::from_xyz(0.0, 0.0, floor + 4.0),
@@ -464,7 +468,7 @@ pub(crate) fn spawn_flip_rings(
                 ChildOf(strike),
                 Mesh3d(meshes.add(Rectangle::new(2.0, 2.0))),
                 MeshMaterial3d(rings.add(crate::rendering::swoosh::BrushRing { ring })),
-                Transform::from_xyz(0.0, 0.0, floor + 0.6).with_scale(Vec3::splat(radius.0)),
+                Transform::from_xyz(0.0, 0.0, mark).with_scale(Vec3::splat(radius.0)),
             ));
             continue;
         }
@@ -472,7 +476,7 @@ pub(crate) fn spawn_flip_rings(
             ChildOf(strike),
             Mesh3d(mesh.clone()),
             MeshMaterial3d(material.clone()),
-            Transform::from_xyz(0.0, 0.0, floor + 0.6).with_scale(Vec3::splat(radius.0)),
+            Transform::from_xyz(0.0, 0.0, mark).with_scale(Vec3::splat(radius.0)),
         ));
     }
 }
@@ -625,8 +629,8 @@ mod tests {
         assert_eq!(sample(&mut app), (0.075, 0.0));
         app.insert_resource(PoseStyle::Smooth);
         let (seek, speed) = sample(&mut app);
-        assert!((seek - 0.032 * 4.0 * 0.85).abs() < 1e-5);
-        assert_eq!(speed, 0.85);
+        assert!((seek - 0.032 * 4.0 * 0.95).abs() < 1e-5);
+        assert_eq!(speed, 0.95);
     }
 
     #[test]
@@ -898,7 +902,7 @@ mod tests {
                 .unwrap()
                 .speed();
             if expected == walk {
-                assert!((speed - 0.85 * (50.0_f32 / 36.0).sqrt()).abs() < 1e-5);
+                assert!((speed - 0.95 * (50.0_f32 / 36.0).sqrt()).abs() < 1e-5);
             } else {
                 assert_eq!(speed, IDLE_SPEED);
             }

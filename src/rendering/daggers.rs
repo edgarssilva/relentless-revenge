@@ -4,10 +4,9 @@ use bevy::{
     asset::{AssetEventSystems, RenderAssetUsages},
     camera::visibility::NoFrustumCulling,
     light::{NotShadowCaster, NotShadowReceiver},
-    mesh::{Indices, MeshVertexBufferLayoutRef, PrimitiveTopology},
-    pbr::{MaterialPipeline, MaterialPipelineKey},
+    mesh::{Indices, PrimitiveTopology},
     prelude::*,
-    render::render_resource::{AsBindGroup, RenderPipelineDescriptor, SpecializedMeshPipelineError},
+    render::render_resource::AsBindGroup,
     shader::ShaderRef,
     transform::TransformSystems,
 };
@@ -19,6 +18,7 @@ use super::{
 use crate::{
     attack::RecoverPhase,
     colors::{colors, Paint},
+    layers::effect_order,
     player::Player,
     state::State,
     stats::{Blade, Revenge},
@@ -103,7 +103,7 @@ struct Bits {
 }
 
 macro_rules! flat {
-    ($Kind:ty, $file:literal) => {
+    ($Kind:ty, $file:literal, $order:expr) => {
         impl Material for $Kind {
             fn fragment_shader() -> ShaderRef {
                 concat!("embedded://isometric/rendering/shaders/", $file).into()
@@ -111,17 +111,8 @@ macro_rules! flat {
             fn alpha_mode(&self) -> AlphaMode {
                 AlphaMode::Blend
             }
-            /// Whole pixels, no blending. The alpha tells the post-process to keep their color.
-            fn specialize(
-                _: &MaterialPipeline,
-                descriptor: &mut RenderPipelineDescriptor,
-                _: &MeshVertexBufferLayoutRef,
-                _: MaterialPipelineKey<Self>,
-            ) -> Result<(), SpecializedMeshPipelineError> {
-                for target in descriptor.fragment.iter_mut().flat_map(|f| f.targets.iter_mut()).flatten() {
-                    target.blend = None;
-                }
-                Ok(())
+            fn depth_bias(&self) -> f32 {
+                $order
             }
             fn enable_prepass() -> bool {
                 false
@@ -132,8 +123,8 @@ macro_rules! flat {
         }
     };
 }
-flat!(Smear, "smear.wesl");
-flat!(Bits, "bits.wesl");
+flat!(Smear, "smear.wesl", effect_order::BLADE_SMEAR);
+flat!(Bits, "bits.wesl", effect_order::BLADE_BITS);
 
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {

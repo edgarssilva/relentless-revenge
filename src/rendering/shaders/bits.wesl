@@ -13,5 +13,5 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let q = (p + 0.5) / size * 2.0 - 1.0;
         if dot(q, q) > 1.25 || hash(p + seed * 37.0) < hole { discard; }
     }
-    return vec4(in.color.rgb, 0.5);
+    return vec4(in.color.rgb, 1.0);
 }
