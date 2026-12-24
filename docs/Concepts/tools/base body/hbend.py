@@ -1,0 +1,7 @@
+"""hbend.py fit.json out.pkl : poses he was never fitted to, to check the finished file"""
+from hfit import *; from htired import pose, both, floor, TIRED; import pickle
+s, qs, xs = load(sys.argv[1]); v, j = build(s); fist = both(grip=94)
+T = {'deep crouch': pose(lean=38, spf=20, chf=24, nkf=-5, **both(thf=115, ths=22, tht=20, kne=130, anf=35, upf=40, ups=-20, elb=60), **fist), 'sprint': pose(lean=22, spf=6, chf=10, turn=8, cht=-18, thfL=85, kneL=95, anfL=10, thfR=-22, kneR=30, anfR=-30, toeR=30, upfL=-55, upsL=-35, elbL=95, upfR=60, upsR=-35, elbR=100, **fist), 'arms up': pose(spf=-6, chf=-4, **both(clu=14, ups=95, elb=25, thf=8, kne=12), **fist), 'big twist': pose(lean=12, spt=25, cht=25, nkt=20, turn=20, spf=12, chf=14, upfL=70, upsL=-30, elbL=70, upfR=-30, upsR=0, elbR=40, thfL=40, kneL=55, thfR=10, kneR=40, anfR=20, **fist), 'one knee': pose(lean=14, spf=16, chf=24, nkf=20, thfL=88, kneL=95, anfL=8, thfR=2, kneR=100, anfR=-30, toeR=45, upfL=45, elbL=45, upsL=-25, upsR=-35, elbR=20, **fist), 'flip tuck': pose(lean=60, spf=34, chf=40, nkf=35, hdf=20, **both(thf=120, kne=125, ths=8, upf=70, ups=-35, elb=95), **fist)}
+C = {}
+for n, q in list({**{k.replace(' ', ' '): qs[k] for k in NAMES}, **T}.items()): G, pos = pose_mats(q, j); P = skin(v, j, q)[0]; C[n] = dict(G=G, pos=pos, P=P, test=n in T)
+G, pos = pose_mats(Q0*0, j); pickle.dump(dict(J=j, bones=BONES, poses=C, rest=v, faces=F), open(sys.argv[2], 'wb'))

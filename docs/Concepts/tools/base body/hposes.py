@@ -1,0 +1,14 @@
+"""blender --background fin.blend --python hposes.py -- clip.npz out_prefix [size] : any list of poses (turns and places of every bone) in the ink look, on a floor with squares that stay put"""
+import bpy, sys, math, numpy as np
+from mathutils import Matrix, Vector
+f, o, *r = sys.argv[sys.argv.index('--')+1:]; px = int(r[0]) if r else 440; D = np.load(f); S = bpy.context.scene; cam = S.camera; sun = bpy.data.objects['Key light']; RIG = bpy.data.objects['Player skeleton']; BN = [str(b) for b in D['bones']]; bones = RIG.data.bones; rest = {b: bones[b].matrix_local.copy() for b in BN}; J = {b: np.array(bones[b].head_local) for b in BN}; par = {b: bones[b].parent.name if bones[b].parent else None for b in BN}
+for x in (cam, cam.data, sun, RIG): x.animation_data_clear()
+S.render.film_transparent = True; S.render.resolution_x = S.render.resolution_y = px; S.render.resolution_percentage = 100
+fl = bpy.data.materials.new('Floor'); fl.use_nodes = True; t = fl.node_tree; t.nodes.clear(); N = t.nodes.new; g = N('ShaderNodeNewGeometry'); sp = N('ShaderNodeSeparateXYZ'); cb = N('ShaderNodeCombineXYZ'); cb.inputs[2].default_value = .25; ck = N('ShaderNodeTexChecker'); ck.inputs['Scale'].default_value = 2; ck.inputs['Color1'].default_value = (.60, .60, .60, 1); ck.inputs['Color2'].default_value = (.52, .52, .52, 1); e = N('ShaderNodeEmission'); u = N('ShaderNodeOutputMaterial'); L = t.links.new
+L(g.outputs['Position'], sp.inputs[0]); L(sp.outputs[0], cb.inputs[0]); L(sp.outputs[1], cb.inputs[1]); L(cb.outputs[0], ck.inputs[0]); L(ck.outputs[0], e.inputs[0]); L(e.outputs[0], u.inputs[0])
+wide = float(D['wide']); bpy.ops.mesh.primitive_circle_add(vertices=96, radius=wide*.43, fill_type='NGON'); d = bpy.context.object; d.data.materials.append(fl); zr = lambda a: Matrix.Rotation(a, 3, 'Z'); cam.data.sensor_width = 36; cam.data.lens = 9*36/wide; cam.data.shift_x = cam.data.shift_y = 0; cam.rotation_mode = sun.rotation_mode = 'QUATERNION'; p = math.radians(float(D['pitch']))
+def m4(G, t): m = Matrix(np.asarray(G, float).tolist()).to_4x4(); m.translation = Vector([float(x) for x in t]); return m
+for k in range(len(D['G'])):
+    G, P = D['G'][k], D['P'][k]; M = {b: m4(G[i], P[i]-G[i]@J[b])@rest[b] for i, b in enumerate(BN)}
+    for b in BN: pb = RIG.pose.bones[b]; pa = par[b]; pb.matrix_basis = rest[b].inverted()@M[b] if pa is None else (rest[pa].inverted()@rest[b]).inverted()@(M[pa].inverted()@M[b])
+    c = Vector((float(D['c'][k][0]), float(D['c'][k][1]), 0)); d.location = c; m = c+Vector((0, 0, wide*.29)); a = math.radians(float(D['yaw'][k])); w = zr(a)@Vector((0, -math.cos(p), math.sin(p))); cam.location = m+w*9; cam.rotation_quaternion = w.to_track_quat('Z', 'Y'); l = (zr(a)@Vector((-.5, -.55, .66))).normalized(); sun.rotation_quaternion = l.to_track_quat('Z', 'Y'); S.render.filepath = f'{o} {k:03d}.png'; bpy.ops.render.render(write_still=True)
