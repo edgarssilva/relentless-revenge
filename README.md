@@ -24,6 +24,10 @@ Run `cargo run -- --playground` for a practice session with automatic healing, n
 
 Try **Q** once from the starting Maw Crawler to explore a generated floor. Full floor uses the regular encounters, including bosses at domain ends. Use the floor keys to travel. For an animation study, press **Q** twice from the start for an empty room, then **F6**, **C** and **T**.
 
+## A build to share
+
+`cargo run` is set up for quick rebuilds and needs Bevy's own library file next to it. For a build that runs on its own, use `cargo build --release --no-default-features` and ship it with the `assets` folder.
+
 # Theme notes
 
 **Kest** is an agile rooftop thief who leaps between enemies with two daggers. When he kills one of the Storm King's hunting beasts, one of his blades drinks its lightning and the other its shadow. From then on, [every power he has](docs/The%20two%20blades.md) comes from the blue blade, the red one or both.

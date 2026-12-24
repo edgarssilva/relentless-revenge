@@ -220,9 +220,7 @@ fn columns(strips: &[Strip]) -> ([f32; COLS], [f32; COLS]) {
         if s.to < COLS - 1 {
             slits[s.to] = s.right;
         }
-        for c in s.from..=s.to {
-            own[c] = ((i as f32 * 0.618 + 0.13).fract() - 0.5) * 2.0;
-        }
+        own[s.from..=s.to].fill(((i as f32 * 0.618 + 0.13).fract() - 0.5) * 2.0);
     }
     (slits, own)
 }

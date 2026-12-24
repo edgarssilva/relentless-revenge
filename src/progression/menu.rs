@@ -71,13 +71,13 @@ fn buttons(
     for (action, hover, mut bg) in &mut rows {
         let primary = matches!(action, Action::Retry | Action::Resume);
         let menus = &colors().menus;
-        bg.0 = match (primary, hover.0) {
+        let paint = match (primary, hover.0) {
             (true, true) => menus.main_hover,
             (true, false) => menus.main,
             (false, true) => menus.row_hover,
             _ => menus.row,
-        }
-        .color();
+        };
+        bg.set_if_neq(BackgroundColor(paint.color()));
         if hover.0 && mouse.just_released(MouseButton::Left) {
             menu.clicked = Some(*action);
         }
@@ -367,8 +367,6 @@ mod tests {
             })
             .insert_resource(GameAssets {
                 font: default(),
-                map_texture: default(),
-                shadow_texture: default(),
             })
             .add_systems(Update, buttons)
             .add_systems(Last, refresh);

@@ -128,7 +128,6 @@ materials:
   charcoal: [palette.slate.1, palette.slate.2, palette.slate.3]
   ivory: [palette.slate.4, palette.slate.6, palette.slate.7]
   rust: [palette.rust.2, palette.rust.3, palette.rust.4]
-  skin: [palette.rust.3, palette.rust.5, palette.rust.6]
   moss: [palette.moss.2, palette.moss.4, palette.moss.6]
   violet: [palette.violet.2, palette.violet.3, palette.violet.4]
   crimson: [palette.crimson.2, palette.crimson.3, palette.crimson.4]

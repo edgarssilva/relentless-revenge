@@ -101,8 +101,8 @@ pub struct Level {
     pub level: i32,
 }
 
-impl Level {
-    pub(crate) fn default() -> Level {
+impl Default for Level {
+    fn default() -> Self {
         Self { level: 1 }
     }
 }

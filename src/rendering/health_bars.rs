@@ -97,12 +97,17 @@ pub(super) fn update_bars(
         };
         let fraction = health.current as f32 / health.max.max(1) as f32;
         if let Ok(mut fill) = fills.get_mut(bar.fill) {
-            fill.width = percent(fraction * 100.0);
+            let width = percent(fraction * 100.0);
+            if fill.width != width {
+                fill.width = width;
+            }
         }
+        // Any write to a Node lays out the whole UI again, so only write real changes.
+        let mut place = node.clone();
         if boss {
-            node.left = percent(20);
-            node.width = percent(60);
-            node.bottom = px(32);
+            place.left = percent(20);
+            place.width = percent(60);
+            place.bottom = px(32);
         } else {
             let feet = actor.translation + Vec3::Z * launch.map_or(0.0, Knockup::height);
             let scale = canvas.scale.x / VIEW_WIDTH;
@@ -114,18 +119,19 @@ pub(super) fn update_bars(
             let half = canvas.scale.xy() * 0.5;
             // Keep the entire bar in the visible crop while the body is on screen.
             if head.x.abs() > half.x || project(feet).y < -half.y || head.y > half.y {
-                *visibility = Visibility::Hidden;
+                visibility.set_if_neq(Visibility::Hidden);
                 continue;
             }
             let width = (scale * 14.0).clamp(54.0, 130.0).min(canvas.scale.x);
             let limit = (half.x - width * 0.5).max(0.0);
             let x = head.x.clamp(-limit, limit);
             let y = (head.y - 10.0).max(-half.y);
-            node.width = px(width);
-            node.left = px((center.x + x - width * 0.5).round());
-            node.top = px((center.y + y).round());
+            place.width = px(width);
+            place.left = px((center.x + x - width * 0.5).round());
+            place.top = px((center.y + y).round());
         }
-        *visibility = Visibility::Visible;
+        node.set_if_neq(place);
+        visibility.set_if_neq(Visibility::Visible);
     }
 }
 

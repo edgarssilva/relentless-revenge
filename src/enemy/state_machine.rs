@@ -149,7 +149,7 @@ pub(super) fn update_maw(
                     if closest.distance_squared(target) <= hit_radius(body).powi(2)
                         && map.clip_player_move(closest, target) == target
                         && map
-                            .get_aprox_tile(&target)
+                            .get_tile_at_world_pos(&target)
                             .is_some_and(|tile| tile.walkable)
                     {
                         let lost = player_health.damage(damage);
@@ -228,7 +228,7 @@ fn clip_lunge(map: &MapResource, from: Vec2, direction: Vec2, travel: f32) -> (V
     for _ in 0..steps {
         let intended = at + step;
         let next = map.clip_player_move(at, intended);
-        if !map.get_aprox_tile(&next).is_some_and(|tile| tile.walkable) {
+        if !map.get_tile_at_world_pos(&next).is_some_and(|tile| tile.walkable) {
             return (at, true);
         }
         if next != intended {

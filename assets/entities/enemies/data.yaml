@@ -9,34 +9,10 @@ enemies:
     speed: 20
     cooldown: 1450
 
-    texture:
-      path: "monster_flesh_teeth_sheet.png"
-      tile_size: [256, 256]
-      rows: 3
-      columns: 3
-
-    scale: [0.25, 0.25]
-    hitbox: [94, 94]
-    feet_offset: 24 
-
     attack:
       type: "Ranged"
-      size: [80, 16]
       velocity: 70
       duration: 3.0
-      texture:
-        path: "arrow.png"
-        tile_size: [100, 100]
-        rows: 5
-        columns: 6
-        animation_duration: 100
-    
-    animations:
-      - name: "idle"
-        frames: [0, 1, 2, 3, 4, 5, 6]
-        duration: 250
-        
-
 
   - name: "Sporeling"
 
@@ -48,27 +24,10 @@ enemies:
     speed: 26
     cooldown: 1250
 
-    texture:
-      path: "entities/enemies/Mushroom.png"
-      tile_size: [150, 150]
-      rows: 1
-      columns: 8
-
-    scale: [1, 1]
-    hitbox: [20, 30]
-    feet_offset: 20
-
     attack:
       type: "Melee"
       size: [40, 40]
       duration: 3.0
-      knockback: 5.0
-
-    animations:
-      - name: "idle"
-        frames: [0, 1, 2, 3, 4, 5, 6, 7]
-        duration: 100
-
 
   - name: "Flying Eye"
 
@@ -80,32 +39,10 @@ enemies:
     speed: 30
     cooldown: 1050
 
-    texture:
-      path: "entities/enemies/FlyingEye.png"
-      tile_size: [150, 150]
-      rows: 1
-      columns: 8
-
-    scale: [1.2, 1.2]
-    hitbox: [20, 20]
-    feet_offset: 20 
-
     attack:
       type: "Ranged"
-      size: [100, 20]
       velocity: 48
       duration: 1.1
-      texture:
-        path: "arrow.png"
-        tile_size: [100, 100]
-        rows: 5
-        columns: 6
-        animation_duration: 100
-
-    animations:
-      - name: "idle"
-        frames: [0, 1, 2, 3, 4, 5, 6]
-        duration: 100
 
   - name: "Belfry Gargoyle"
     xp: 85
@@ -115,20 +52,10 @@ enemies:
     health: 95
     speed: 0
     cooldown: 2200
-    texture: &mesh_texture
-      path: "shadow.png"
-      tile_size: [1, 1]
-      rows: 1
-      columns: 1
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: &mesh_attack
       type: "Melee"
       size: [18, 18]
       duration: 0.85
-      knockback: 0.0
-    animations: []
 
   - name: "Reed Hopper"
     xp: 55
@@ -138,12 +65,7 @@ enemies:
     health: 80
     speed: 19
     cooldown: 1800
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Echo Conch"
     xp: 55
@@ -153,12 +75,7 @@ enemies:
     health: 70
     speed: 13
     cooldown: 2200
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Tide Cantor"
     xp: 55
@@ -168,12 +85,7 @@ enemies:
     health: 75
     speed: 15
     cooldown: 3300
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Furnace Ram"
     xp: 60
@@ -183,12 +95,7 @@ enemies:
     health: 125
     speed: 15
     cooldown: 2200
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Cinder Imp"
     xp: 60
@@ -198,12 +105,7 @@ enemies:
     health: 65
     speed: 21
     cooldown: 2000
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Anvil Crab"
     xp: 60
@@ -213,12 +115,7 @@ enemies:
     health: 135
     speed: 12
     cooldown: 2400
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Crown Lancer"
     xp: 65
@@ -228,12 +125,7 @@ enemies:
     health: 110
     speed: 18
     cooldown: 1900
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Veil Moth"
     xp: 65
@@ -243,12 +135,7 @@ enemies:
     health: 70
     speed: 21
     cooldown: 2200
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Royal Rook"
     xp: 65
@@ -258,12 +145,7 @@ enemies:
     health: 140
     speed: 11
     cooldown: 2450
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Chalice Leech"
     xp: 70
@@ -273,12 +155,7 @@ enemies:
     health: 95
     speed: 21
     cooldown: 1900
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Thorn Deacon"
     xp: 70
@@ -288,12 +165,7 @@ enemies:
     health: 80
     speed: 16
     cooldown: 2300
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Bell Widow"
     xp: 70
@@ -303,12 +175,7 @@ enemies:
     health: 105
     speed: 14
     cooldown: 2900
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Rime Hare"
     xp: 75
@@ -318,12 +185,7 @@ enemies:
     health: 85
     speed: 23
     cooldown: 1650
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Shard Lynx"
     xp: 75
@@ -333,12 +195,7 @@ enemies:
     health: 110
     speed: 21
     cooldown: 2100
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Tomb Lantern"
     xp: 75
@@ -348,12 +205,7 @@ enemies:
     health: 85
     speed: 12
     cooldown: 2400
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Briar Toad"
     xp: 80
@@ -363,12 +215,7 @@ enemies:
     health: 125
     speed: 17
     cooldown: 2450
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Pod Archer"
     xp: 80
@@ -378,12 +225,7 @@ enemies:
     health: 85
     speed: 15
     cooldown: 2000
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []
 
   - name: "Bloom Nurse"
     xp: 80
@@ -393,9 +235,4 @@ enemies:
     health: 90
     speed: 15
     cooldown: 3500
-    texture: *mesh_texture
-    scale: [1, 1]
-    hitbox: [9, 9]
-    feet_offset: 0
     attack: *mesh_attack
-    animations: []

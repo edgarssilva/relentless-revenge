@@ -32,7 +32,7 @@ enum Phase {
 
 impl Gargoyle {
     pub fn new(attack: &AttackData) -> Self {
-        let AttackData::Melee { size, duration, .. } = attack else {
+        let AttackData::Melee { size, duration } = attack else {
             panic!("Belfry Gargoyle needs a ground attack");
         };
         Self {
@@ -142,28 +142,39 @@ pub(super) enum EruptionVisual {
     Shards,
 }
 
+pub(super) struct EruptionKit {
+    ring: Handle<Mesh>,
+    warning: Handle<ToonMaterial>,
+    shard: Handle<Mesh>,
+    stone: Handle<ToonMaterial>,
+}
+
 pub(super) fn show_eruption(
     statues: Query<(&Gargoyle, &Transform), Without<EruptionVisual>>,
     added: Query<Entity, Added<Gargoyle>>,
     mut visuals: Query<(&ChildOf, &EruptionVisual, &mut Transform, &mut Visibility)>,
+    mut kit: Local<Option<EruptionKit>>,
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
 ) {
     for entity in &added {
-        let ring = meshes.add(AnnulusMeshBuilder::new(0.86, 1.0, 32));
-        let warning = materials.add(toon_material(ToonRamp::CrimsonEdge));
+        // Every gargoyle shares these, so the renderer can batch them.
+        let kit = kit.get_or_insert_with(|| EruptionKit {
+            ring: meshes.add(AnnulusMeshBuilder::new(0.86, 1.0, 32)),
+            warning: materials.add(toon_material(ToonRamp::CrimsonEdge)),
+            shard: meshes.add(Cone::new(0.31, 1.0).mesh().resolution(5)),
+            stone: materials.add(toon_material(ToonRamp::Slate)),
+        });
         commands.spawn((
             ChildOf(entity),
             EruptionVisual::Ring,
-            Mesh3d(ring),
-            MeshMaterial3d(warning),
+            Mesh3d(kit.ring.clone()),
+            MeshMaterial3d(kit.warning.clone()),
             Transform::default(),
             Visibility::Hidden,
             NotShadowCaster,
         ));
-        let shard = meshes.add(Cone::new(0.31, 1.0).mesh().resolution(5));
-        let stone = materials.add(toon_material(ToonRamp::Slate));
         commands
             .spawn((
                 ChildOf(entity),
@@ -179,8 +190,8 @@ pub(super) fn show_eruption(
                     (0.0, -0.46, 0.72),
                 ] {
                     group.spawn((
-                        Mesh3d(shard.clone()),
-                        MeshMaterial3d(stone.clone()),
+                        Mesh3d(kit.shard.clone()),
+                        MeshMaterial3d(kit.stone.clone()),
                         Transform::from_xyz(x, y, h * 0.5)
                             .with_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2))
                             .with_scale(Vec3::new(1.0, h, 1.0)),
@@ -196,11 +207,11 @@ pub(super) fn show_eruption(
             (EruptionVisual::Ring, Phase::Marking(_)) => 1.0,
             (EruptionVisual::Shards, Phase::Erupting(t)) => (1.0 - t / BURST).max(0.01),
             _ => {
-                *visibility = Visibility::Hidden;
+                visibility.set_if_neq(Visibility::Hidden);
                 continue;
             }
         };
-        *visibility = Visibility::Inherited;
+        visibility.set_if_neq(Visibility::Inherited);
         transform.translation = body.rotation.inverse()
             * (statue.target.extend(world_z::GROUND_MARK) - body.translation);
         transform.scale = Vec3::new(1.0, 1.0, height) * statue.radius;
@@ -255,7 +266,6 @@ mod tests {
                     Gargoyle::new(&AttackData::Melee {
                         size: Vec2::splat(18.0),
                         duration: 0.85,
-                        knockback: 0.0,
                     }),
                 ))
                 .id();

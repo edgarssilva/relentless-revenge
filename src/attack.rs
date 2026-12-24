@@ -1,33 +1,15 @@
-use bevy::ecs::observer::On;
-use bevy::image::Image;
-use bevy::image::TextureAtlas;
-use bevy::image::TextureAtlasLayout;
-use bevy::prelude::Bundle;
-use bevy::prelude::Event;
-use bevy::reflect::Reflect;
-use bevy::sprite::Sprite;
-use bevy::time::TimerMode;
-use bevy::{
-    prelude::{
-        default, Commands, Component, Entity, Handle, Quat, Query, Res, Transform, Vec2, Vec3,
-    },
-    time::{Time, Timer},
+use bevy::prelude::*;
+use bevy_rapier2d::prelude::{
+    ActiveCollisionTypes, ActiveEvents, Collider, CollidingEntities, CollisionGroups, Sensor,
 };
-use bevy_rapier2d::prelude::{CollidingEntities, CollisionGroups};
-use bevy_rapier2d::prelude::{ActiveCollisionTypes, ActiveEvents, Collider, Sensor};
 
 use turborand::{rng::Rng, TurboRand};
 
 use crate::layers::{local_z, world_z};
-use crate::manifest::AttackData;
 use crate::player::combat::{ComboStep, PlayerCombat, RunUpgrade, StrikePattern};
 use crate::{
     collision::BodyLayers,
-    movement::direction::Direction,
-    movement::{
-        easing::{EaseFunction, EaseTo},
-        movement::Velocity,
-    },
+    movement::easing::EaseTo,
     state::State,
     stats::{Cooldown, CriticalHit, Damage, Revenge},
 };
@@ -49,16 +31,13 @@ impl RelicBurst {
             CircularStrike(radius),
             AttackBundle::new(Collider::ball(radius), 0.18, damage, true),
             Transform::from_translation(center.extend(world_z::PLAYER + local_z::PLAYER_MELEE_ATTACK)),
-            bevy::prelude::Visibility::default(),
+            Visibility::default(),
         ));
     }
 }
 
 #[derive(Component)]
 pub struct Lifetime(pub Timer);
-
-#[derive(Component)]
-pub struct Breakable(pub u32);
 
 #[derive(Component)]
 pub struct Damageable;
@@ -129,7 +108,7 @@ impl AttackBundle {
             collision_types: ActiveCollisionTypes::default()
                 | ActiveCollisionTypes::KINEMATIC_STATIC,
             collision_groups,
-            lifetime: Lifetime(Timer::from_seconds(duration, bevy::time::TimerMode::Once)),
+            lifetime: Lifetime(Timer::from_seconds(duration, TimerMode::Once)),
             damage,
         }
     }
@@ -155,108 +134,6 @@ impl MeleeAttackBundle {
             attack: AttackBundle::new(collider, duration, damage, is_player_attack),
             transform: Transform::from_translation(position),
             knockback,
-        }
-    }
-}
-
-#[derive(Bundle)]
-pub struct ProjectileBundle {
-    attack: AttackBundle,
-    sprite: Sprite,
-    transform: Transform,
-    velocity: Velocity,
-    breakable: Breakable,
-}
-
-impl ProjectileBundle {
-    pub fn new(
-        texture: Handle<Image>,
-        atlas: Handle<TextureAtlasLayout>,
-        position: Vec3,
-        rotation: f32,
-        size: Vec2,
-        duration: f32,
-        damage: Damage,
-        is_player_attack: bool,
-        velocity: Velocity,
-    ) -> Self {
-        Self {
-            attack: AttackBundle::new(
-                Collider::cuboid(size.x / 2., size.y / 2.),
-                duration,
-                damage,
-                is_player_attack,
-            ),
-            sprite: Sprite::from_atlas_image(
-                texture.clone(),
-                TextureAtlas {
-                    layout: atlas,
-                    index: 0,
-                },
-            ),
-            transform: Transform {
-                translation: position,
-                rotation: Quat::from_rotation_z(rotation),
-                // scale: Vec3::new(size.x, size.y, 1.0),
-                ..default()
-            },
-            velocity,
-            breakable: Breakable(1),
-        }
-    }
-}
-
-#[derive(Event)]
-pub struct SpawnEnemyAttack {
-    pub data: AttackData,
-    pub position: Vec3,
-    pub direction: Vec2,
-    pub damage: Damage,
-    pub enemy_size: Vec2,
-}
-
-pub fn attack_spawner_observer(spawn_attack: On<SpawnEnemyAttack>, mut commands: Commands) {
-    match &spawn_attack.data {
-        AttackData::Melee {
-            size,
-            duration,
-            knockback,
-        } => {
-            let direction = Direction::from_vec2(spawn_attack.direction * -1.)
-                .expect("Bad knockback direction");
-
-            let offset = spawn_attack.direction * spawn_attack.enemy_size / 2.;
-
-            commands.spawn(MeleeAttackBundle::new(
-                spawn_attack.position + offset.extend(0.),
-                Collider::cuboid(size.x / 4.0, size.y / 4.0),
-                *duration,
-                spawn_attack.damage,
-                Knockback {
-                    force: *knockback,
-                    direction: Some(direction.vec()),
-                },
-                false,
-            ));
-        }
-        AttackData::Ranged {
-            texture,
-            velocity,
-            size,
-            duration,
-            atlas,
-        } => {
-            commands.spawn(ProjectileBundle::new(
-                texture.clone(),
-                atlas.clone(),
-                spawn_attack.position,
-                f32::atan2(spawn_attack.direction.y, spawn_attack.direction.x),
-                *size / 2.,
-                *duration,
-                spawn_attack.damage,
-                false,
-                Velocity(spawn_attack.direction * *velocity, false),
-            ));
         }
     }
 }
@@ -397,13 +274,13 @@ pub fn charge_phase_system(
                     }
                     if let Some(radius) = radius {
                         swing
-                            .insert((CircularStrike(radius), bevy::prelude::Visibility::default()));
+                            .insert((CircularStrike(radius), Visibility::default()));
                     }
                 });
             if step.lunge > 0.0 {
                 commands.entity(entity).insert(EaseTo::new(
                     transform.translation.truncate() + forward * step.lunge,
-                    EaseFunction::EaseOutQuad,
+                    EaseFunction::QuadraticOut,
                     step.active,
                 ));
             }
@@ -451,16 +328,7 @@ pub fn lifetimes(
         lifetime.0.tick(time.delta());
 
         if lifetime.0.is_finished() {
-            commands.entity(entity).despawn();
-        }
-    }
-}
-
-//TODO: Check the collisions in its own system
-pub fn projectile_break(mut commands: Commands, query: Query<(Entity, &Breakable)>) {
-    for (entity, breakable) in query.iter() {
-        if breakable.0 == 0 {
-            commands.entity(entity).despawn();
+            commands.entity(entity).try_despawn();
         }
     }
 }
@@ -494,7 +362,7 @@ pub(crate) fn echo_cuts(
             commands.entity(id).remove::<PendingCut>().insert((
                 AttackBundle::new(dagger_sweep(cut.size), 0.20, cut.damage, true),
                 DaggerSwing { size: cut.size, combo: 2, revenge: false },
-                bevy::prelude::Visibility::default(),
+                Visibility::default(),
             ));
         }
     }
@@ -518,7 +386,7 @@ pub(crate) fn heavy_landing(
             if (13.0..=radius * 2.0).contains(&delta.length()) {
                 let goal = center + delta.normalize() * 13.0;
                 let end = crate::movement::easing::clip_player_ease(&map, from, goal, false);
-                commands.entity(target).try_insert(EaseTo::new(end, EaseFunction::EaseInQuad, charge.step.windup * 0.85));
+                commands.entity(target).try_insert(EaseTo::new(end, EaseFunction::QuadraticIn, charge.step.windup * 0.85));
             }
         }
     }
@@ -538,7 +406,7 @@ mod tests {
     use super::*;
     use crate::{
         collision::damageable_collision,
-        game_states::loading::GameAssets,
+        movement::direction::Direction,
         player::{Player, PlayerHit},
         stats::Health,
     };
@@ -567,11 +435,6 @@ mod tests {
             60,
         )))
         .add_message::<PlayerHit>()
-        .insert_resource(GameAssets {
-            font: default(),
-            map_texture: default(),
-            shadow_texture: default(),
-        })
         .add_systems(
             Update,
             (
@@ -655,7 +518,7 @@ mod tests {
         let mut input = ActionState::default();
         input.press(&PlayerActions::Dash);
         let player = app.world_mut().spawn((
-            Player, State::Idle, Direction::SOUTH, Controlled::default(), input,
+            Player, State::Idle, Direction::South, Controlled::default(), input,
             Transform::from_xyz(100., 0., world_z::PLAYER), build, Damage::new(20),
             Cooldown::new(650), MovementSpeed::new(36),
         )).id();
@@ -790,7 +653,7 @@ mod tests {
             .world_mut()
             .spawn((
                 State::Attacking(0),
-                Direction::SOUTH,
+                Direction::South,
                 Transform::from_xyz(0., 0., world_z::PLAYER).with_rotation(rotation),
                 Player,
                 Damage::new(4),

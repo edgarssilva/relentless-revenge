@@ -16,7 +16,6 @@ use crate::boss::{spawn_slime, Boss, BossKind, HookReady};
 use crate::controller::{Combo, Controlled, DASH_DISTANCE};
 use crate::game_states::ingame::InGameSet;
 use crate::helper::IsometricCameraFollow;
-//use crate::enemy::state_machine::Idle;
 use crate::layers::world_z;
 use crate::manifest::boss::BossManifest;
 use crate::manifest::enemy::EnemyManifest;
@@ -25,7 +24,7 @@ use crate::manifest::player::PlayerManifest;
 use crate::map::generation::{build_3d_map_system, MapResource};
 use crate::map::map::{generate_map, Map, Room};
 use crate::map::walkable::{restrict_movement, travel_through_portal, PortalProgress};
-use crate::movement::{easing::EaseTo, movement::Velocity};
+use crate::movement::easing::EaseTo;
 use crate::pickup::{spawn_pickups, Pickup};
 use crate::player::powers;
 use crate::player::{
@@ -315,7 +314,6 @@ fn move_player(
         state.set(State::Idle);
         commands.entity(entity).remove::<(
             EaseTo,
-            Velocity,
             ChargePhase,
             AttackPhase,
             RecoverPhase,
@@ -492,7 +490,7 @@ fn spawn_enemies(
                 Some((
                     *weight,
                     data,
-                    kind.load(&assets, materials, region.palette, false).from_region(region),
+                    kind.load(&assets, materials, region.palette, false).for_region(region),
                 ))
             })
             .collect::<Vec<_>>()
@@ -548,7 +546,7 @@ fn spawn_enemies(
                 elite_spawn = Some((
                     remaining.swap_remove(index),
                     data,
-                    kind.load(&assets, &mut materials, palette, true).from_region(mix.current),
+                    kind.load(&assets, &mut materials, palette, true).for_region(mix.current),
                 ));
             }
         } else {
@@ -792,7 +790,7 @@ mod tests {
             let entrance = &map.blueprint.rooms[0];
             let from = entrance.pos.as_vec2() * crate::map::generation::TILE_SIZE;
             let positions: Vec<_> = map.tiles.values()
-                .filter(|t| t.firt_room && t.spawnable)
+                .filter(|t| t.first_room && t.spawnable)
                 .map(|t| map.tile_to_world_2d(t))
                 .collect();
             let pack = dash_pack(&positions, from, &map);

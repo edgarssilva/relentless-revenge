@@ -4,24 +4,31 @@ rust-version = "1.97.1"
 name = "isometric"
 version = "0.1.0"
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+[features]
+default = ["dev"]
+# Fast rebuilds, live asset reloading and debug tools for everyday work.
+# A build to give to someone else: cargo build --release --no-default-features
+dev = ["bevy/dynamic_linking", "bevy/dev"]
 
 [dependencies]
-bevy = {version = "0.20.1", features = ["dynamic_linking", "dev", "bevy_camera_controller", "free_camera"] }
+bevy = "0.20.1"
 bevy_rapier2d = "0.37"
 
 leafwing-input-manager = "0.22"
-leafwing_manifest = {version = "0.8", features = ["yaml"]}
+leafwing_manifest = { version = "0.8", features = ["yaml"] }
 
 turborand = "0.10.1"
 dirs = "7.0"
 serde = "1.0"
 serde_yaml = "0.9"
 bevy-persistent = { version = "0.12", features = ["all"] }
-bevy_spritesheet_animation = "8.0.1"
-bevy-inspector-egui = "0.38"
 
-# Otimizations to speed up compilation in debug mode
+[lints.clippy]
+# Bevy systems take what they need as arguments, and queries are long types.
+too_many_arguments = "allow"
+type_complexity = "allow"
+module_inception = "allow"
+
 # Enable a small amount of optimization in debug mode
 [profile.dev]
 opt-level = 1
@@ -29,3 +36,7 @@ opt-level = 1
 # Enable high optimizations for dependencies (incl. Bevy), but not for our code:
 [profile.dev.package."*"]
 opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

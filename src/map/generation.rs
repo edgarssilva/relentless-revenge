@@ -63,12 +63,7 @@ impl MapResource {
     }
 
     pub fn get_tile_at_world_pos(&self, world_pos: &Vec2) -> Option<&Tile> {
-        let tile_coords = self.world_to_tile(world_pos);
-        self.get_tile(tile_coords)
-    }
-
-    pub fn get_aprox_tile(&self, world_pos_2d: &Vec2) -> Option<&Tile> {
-        self.get_tile(self.world_to_tile(world_pos_2d))
+        self.get_tile(self.world_to_tile(world_pos))
     }
 
     pub fn exit_position(&self) -> Option<Vec2> {
@@ -143,9 +138,9 @@ pub fn build_3d_map_system(
     let kit = (!lamps.is_empty()).then(|| super::lamps::LampKit::new(&mut meshes, &mut materials));
 
     for tile in map_resource.tiles.values() {
-        let world_pos_2d = map_resource.tile_to_world_2d(tile);
+        let world_pos = map_resource.tile_to_world_2d(tile);
         let has_pillar = map_resource.has_pillar(tile.pos);
-        let world_pos_3d = world_pos_2d.extend(world_z::MAP - MAP_HEIGHT / 2.0);
+        let world_pos_3d = world_pos.extend(world_z::MAP - MAP_HEIGHT / 2.0);
 
         let room_index = map_resource.blueprint.rooms.iter().position(|room| {
             (tile.pos - room.pos).abs().max_element() <= room.radius
@@ -161,10 +156,10 @@ pub fn build_3d_map_system(
         let mut edges = 0;
         for side in &tile.empty_neighbors {
             edges |= match side {
-                Direction::WEST => 1,
-                Direction::EAST => 2,
-                Direction::SOUTH => 4,
-                Direction::NORTH => 8,
+                Direction::West => 1,
+                Direction::East => 2,
+                Direction::South => 4,
+                Direction::North => 8,
             };
         }
         let material = stone_materials.entry(edges).or_insert_with(|| {
@@ -210,12 +205,12 @@ pub fn build_3d_map_system(
 
         if tile.spawnable && !has_pillar {
             if let Some(index) = room_index {
-                spawn_rooms[index].push(world_pos_2d);
+                spawn_rooms[index].push(world_pos);
             }
         }
 
         if tile.is_center {
-            if tile.firt_room {
+            if tile.first_room {
                 ec.insert(PlayerSpawnTile);
             }
             if is_exit {

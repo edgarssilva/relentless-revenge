@@ -229,7 +229,7 @@ pub(crate) struct EnemyModel {
 
 impl EnemyModel {
     /// As strong as the region it comes from.
-    pub(crate) fn from_region(mut self, region: &crate::manifest::floor::EnemyRegion) -> Self {
+    pub(crate) fn for_region(mut self, region: &crate::manifest::floor::EnemyRegion) -> Self {
         self.health = region.health;
         self.damage = region.damage;
         self
@@ -440,7 +440,7 @@ fn step_on_floor(transform: &mut Transform, map: &MapResource, step: Vec2) {
     let from = transform.translation.xy();
     let try_step = |start, target| {
         let end = map.clip_player_move(start, target);
-        if map.get_aprox_tile(&end).is_some_and(|tile| tile.walkable) {
+        if map.get_tile_at_world_pos(&end).is_some_and(|tile| tile.walkable) {
             end
         } else {
             start

@@ -1,8 +1,24 @@
 pub mod direction;
 pub mod easing;
-pub mod movement;
 
-use bevy::prelude::Vec2;
+use bevy::prelude::*;
+
+use crate::GameState;
+
+pub struct MovementPlugin;
+
+impl Plugin for MovementPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(
+            Update,
+            easing::ease_to_position
+                .after(crate::controller::dash_ability)
+                .after(crate::rendering::cinematic::on_spawn)
+                .run_if(crate::rendering::cinematic::playing)
+                .run_if(in_state(GameState::InGame)),
+        );
+    }
+}
 
 pub const ISO_VEC: Vec2 = Vec2::new(1.0, 1.0);
 

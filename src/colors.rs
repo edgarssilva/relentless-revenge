@@ -115,7 +115,7 @@ colors! {
     }
     materials: Materials {
         slate: [Paint; 3], charcoal: [Paint; 3], ivory: [Paint; 3], rust: [Paint; 3],
-        skin: [Paint; 3], moss: [Paint; 3], violet: [Paint; 3], crimson: [Paint; 3],
+        moss: [Paint; 3], violet: [Paint; 3], crimson: [Paint; 3],
         warning: [Paint; 3], cobalt: [Paint; 3], ice: [Paint; 3], tide: [Paint; 3],
         amber: [Paint; 3],
     }

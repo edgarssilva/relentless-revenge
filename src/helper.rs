@@ -1,14 +1,8 @@
-use crate::movement::movement::Follow;
 use crate::player::{combat::PlayerCombat, Player};
 use crate::stats::Damage;
-use bevy::camera::Projection;
-use bevy::input::ButtonInput;
 use bevy::prelude::{
-    Camera, Component, KeyCode, Query, Res, Resource, Time, Transform, Vec2, Vec3, With, Without,
+    Camera, Component, Query, Res, StableInterpolate, Time, Transform, Vec2, Vec3, With, Without,
 };
-
-#[derive(Component)]
-pub struct Parallax;
 
 #[derive(Component, Default)]
 pub struct Shake {
@@ -66,37 +60,6 @@ pub struct IsometricCameraFollow {
     pub smoothness: f32,
 }
 
-//Helper camera controller
-pub fn helper_camera_controller(
-    mut query: Query<(&mut Projection, &mut Transform), With<Follow>>,
-    keys: Res<ButtonInput<KeyCode>>,
-    time: Res<Time>,
-) {
-    if let Ok((mut projection, mut transform)) = query.single_mut() {
-        if keys.pressed(KeyCode::ArrowUp) {
-            transform.translation.y += 150.0 * time.delta_secs();
-        }
-        if keys.pressed(KeyCode::ArrowLeft) {
-            transform.translation.x -= 150.0 * time.delta_secs();
-        }
-        if keys.pressed(KeyCode::ArrowDown) {
-            transform.translation.y -= 150.0 * time.delta_secs();
-        }
-        if keys.pressed(KeyCode::ArrowRight) {
-            transform.translation.x += 150.0 * time.delta_secs();
-        }
-
-        if let Projection::Orthographic(ortho_projection) = projection.as_mut() {
-            if keys.pressed(KeyCode::KeyZ) {
-                ortho_projection.scale -= 1. * time.delta_secs();
-            }
-            if keys.pressed(KeyCode::KeyX) {
-                ortho_projection.scale += 1. * time.delta_secs();
-            }
-        }
-    }
-}
-
 pub fn follow_player_camera(
     mut camera_query: Query<
         (&mut Transform, &IsometricCameraFollow),
@@ -111,31 +74,10 @@ pub fn follow_player_camera(
 
     for (mut camera_transform, follow) in camera_query.iter_mut() {
         let target_pos = player_transform.translation + follow.offset;
-        let lerp_factor = (follow.smoothness * time.delta_secs()).clamp(0.0, 1.0);
-        camera_transform.translation = camera_transform.translation.lerp(target_pos, lerp_factor);
-    }
-}
-
-#[derive(Resource)]
-pub struct KeyMaps {
-    pub walk_up: KeyCode,
-    pub walk_left: KeyCode,
-    pub walk_down: KeyCode,
-    pub walk_right: KeyCode,
-    pub attack: KeyCode,
-    pub dash: KeyCode,
-}
-
-impl Default for KeyMaps {
-    fn default() -> Self {
-        KeyMaps {
-            walk_up: KeyCode::KeyW,
-            walk_left: KeyCode::KeyA,
-            walk_down: KeyCode::KeyS,
-            walk_right: KeyCode::KeyD,
-            attack: KeyCode::KeyJ,
-            dash: KeyCode::Space,
-        }
+        // Catches up at the same pace at any frame rate.
+        camera_transform
+            .translation
+            .smooth_nudge(&target_pos, follow.smoothness, time.delta_secs());
     }
 }
 

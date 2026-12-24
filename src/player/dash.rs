@@ -140,7 +140,7 @@ mod tests {
                 DashStrike::new(Vec2::ZERO, Damage::new(20)),
                 EaseTo::new(
                     Vec2::new(20.0, 0.0),
-                    crate::movement::easing::EaseFunction::EaseOutQuad,
+                    EaseFunction::QuadraticOut,
                     0.5,
                 ),
             ))

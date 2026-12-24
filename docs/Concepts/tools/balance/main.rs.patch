@@ -1,8 +1,8 @@
 diff --git i/src/main.rs w/src/main.rs
-index 854e913..e6985c6 100644
+index 25e59c0..b00a0cc 100644
 --- i/src/main.rs
 +++ w/src/main.rs
-@@ -7,6 +7,7 @@ use stats::*;
+@@ -6,6 +6,7 @@ use stats::*;
  mod animation;
  mod attack;
  mod boss;
@@ -10,7 +10,7 @@ index 854e913..e6985c6 100644
  mod collision;
  mod colors;
  mod controller;
-@@ -38,8 +39,15 @@ enum GameState {
+@@ -34,8 +35,15 @@ enum GameState {
  }
  
  fn main() {
@@ -26,5 +26,5 @@ index 854e913..e6985c6 100644
 +    }
 +    app
          .add_plugins(colors::ColorsPlugin)
-         .insert_resource(KeyMaps::default())
          .init_state::<GameState>()
+         .add_plugins(LoadingPlugin)

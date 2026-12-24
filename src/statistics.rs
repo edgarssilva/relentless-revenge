@@ -1,7 +1,4 @@
-use std::time::Duration;
-
 use bevy::prelude::*;
-use bevy::time::{Timer, TimerMode};
 use bevy_persistent::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -22,17 +19,9 @@ pub struct Statistics {
     pub healing: u32,
 }
 
-pub fn auto_save(
-    time: Res<Time>,
-    statistics: ResMut<Persistent<Statistics>>,
-    mut timer: Local<Timer>,
-) {
-    timer.set_duration(Duration::from_secs_f32(25.));
-    timer.set_mode(TimerMode::Repeating);
-    timer.tick(time.delta());
-
-    if timer.just_finished() {
-        let _ = statistics.persist();
+pub fn auto_save(statistics: Res<Persistent<Statistics>>) {
+    if let Err(error) = statistics.persist() {
+        warn!("Could not save the statistics: {error}");
     }
 }
 

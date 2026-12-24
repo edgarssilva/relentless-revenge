@@ -1,53 +1,38 @@
-use bevy::{
-    math::Vec3Swizzles,
-    prelude::{Commands, Component, Entity, Has, Query, Res, Transform, Vec2},
-    time::Time,
-};
+use bevy::{math::Vec3Swizzles, prelude::*};
 
 use crate::{
     map::generation::{MapResource, TILE_SIZE},
     player::Player,
 };
 
-#[allow(dead_code)]
-pub enum EaseFunction {
+/// How the way is spread over the time.
+#[derive(Clone, Copy)]
+pub enum Easing {
+    /// Matches the Dash clip in hero.blend. Plant through frame 20, travel
+    /// in sixteen frames, then hold the follow-through at the destination.
     Dash,
-    EaseInSine,
-    EaseOutSine,
-    EaseInOutSine,
-    EaseInQuad,
-    EaseOutQuad,
-    EaseInOutQuad,
-    EaseInCubic,
-    EaseOutCubic,
-    EaseInOutCubic,
-    EaseInQuart,
-    EaseOutQuart,
-    EaseInOutQuart,
-    EaseInQuint,
-    EaseOutQuint,
-    EaseInOutQuint,
-    EaseInExpo,
-    EaseOutExpo,
-    EaseInOutExpo,
-    EaseInCirc,
-    EaseOutCirc,
-    EaseInOutCirc,
-    EaseInBack,
-    EaseOutBack,
-    EaseInOutBack,
-    EaseInElastic,
-    EaseOutElastic,
-    EaseInOutElastic,
-    EaseInBounce,
-    EaseOutBounce,
-    EaseInOutBounce,
+    Curve(EaseFunction),
+}
+
+impl From<EaseFunction> for Easing {
+    fn from(function: EaseFunction) -> Self {
+        Self::Curve(function)
+    }
+}
+
+impl Easing {
+    fn at(self, x: f32) -> f32 {
+        match self {
+            Self::Dash => EaseFunction::SmoothStep.sample_clamped((x * 60.0 - 20.0) / 16.0),
+            Self::Curve(function) => function.sample_clamped(x),
+        }
+    }
 }
 
 #[derive(Component)]
 pub struct EaseTo {
     pub position: Vec2,
-    pub function: EaseFunction,
+    pub easing: Easing,
     pub duration: f32,
     pub(crate) elapsed: f32,
     pub(crate) start: Option<Vec2>,
@@ -55,10 +40,10 @@ pub struct EaseTo {
 }
 
 impl EaseTo {
-    pub fn new(position: Vec2, function: EaseFunction, duration: f32) -> Self {
+    pub fn new(position: Vec2, easing: impl Into<Easing>, duration: f32) -> Self {
         Self {
             position,
-            function,
+            easing: easing.into(),
             duration,
             elapsed: 0.0,
             start: None,
@@ -100,12 +85,12 @@ pub fn ease_to_position(
         let start = ease
             .start
             .unwrap()
-            .lerp(ease.position, ease_function(percentage, &ease.function));
+            .lerp(ease.position, ease.easing.at(percentage));
 
         // The dash's last few frames settle in place. Keep its animation clock
         // running even when the remaining travel falls below the snap threshold.
         let reached = percentage >= 1.0
-            || (!matches!(ease.function, EaseFunction::Dash)
+            || (!matches!(ease.easing, Easing::Dash)
                 && start.distance(ease.position) < 0.015);
         let target = if reached { ease.position } else { start };
         // Knocked back enemies stop at the edge too. Off the stone nobody could reach them.
@@ -127,7 +112,7 @@ pub(crate) fn clip_player_ease(map: &MapResource, from: Vec2, to: Vec2, crosses_
     let mut last_walkable = from;
     for step in 1..=steps {
         let point = from.lerp(end, step as f32 / steps as f32);
-        if map.get_aprox_tile(&point).is_some_and(|tile| tile.walkable) {
+        if map.get_tile_at_world_pos(&point).is_some_and(|tile| tile.walkable) {
             last_walkable = point;
         } else if !crosses_gaps {
             break;
@@ -135,242 +120,6 @@ pub(crate) fn clip_player_ease(map: &MapResource, from: Vec2, to: Vec2, crosses_
     }
     last_walkable
 }
-
-fn ease_function(x: f32, function: &EaseFunction) -> f32 {
-    match function {
-        // Match the Dash clip in hero.blend. Plant through frame 20, travel
-        // in sixteen frames, then hold the follow-through at the destination.
-        EaseFunction::Dash => {
-            let t = ((x * 60.0 - 20.0) / 16.0).clamp(0.0, 1.0);
-            t * t * (3.0 - 2.0 * t)
-        }
-        EaseFunction::EaseInSine => ease_in_sine(x),
-        EaseFunction::EaseOutSine => ease_out_sine(x),
-        EaseFunction::EaseInOutSine => ease_in_out_sine(x),
-        EaseFunction::EaseInQuad => ease_in_quad(x),
-        EaseFunction::EaseOutQuad => ease_out_quad(x),
-        EaseFunction::EaseInOutQuad => ease_in_out_quad(x),
-        EaseFunction::EaseInCubic => ease_in_cubic(x),
-        EaseFunction::EaseOutCubic => ease_out_cubic(x),
-        EaseFunction::EaseInOutCubic => ease_in_out_cubic(x),
-        EaseFunction::EaseInQuart => ease_in_quart(x),
-        EaseFunction::EaseOutQuart => ease_out_quart(x),
-        EaseFunction::EaseInOutQuart => ease_in_out_quart(x),
-        EaseFunction::EaseInQuint => ease_in_quint(x),
-        EaseFunction::EaseOutQuint => ease_out_quint(x),
-        EaseFunction::EaseInOutQuint => ease_in_out_quint(x),
-        EaseFunction::EaseInExpo => ease_in_expo(x),
-        EaseFunction::EaseOutExpo => ease_out_expo(x),
-        EaseFunction::EaseInOutExpo => ease_in_out_expo(x),
-        EaseFunction::EaseInCirc => ease_in_circ(x),
-        EaseFunction::EaseOutCirc => ease_out_circ(x),
-        EaseFunction::EaseInOutCirc => ease_in_out_circ(x),
-        EaseFunction::EaseInBack => ease_in_back(x),
-        EaseFunction::EaseOutBack => ease_out_back(x),
-        EaseFunction::EaseInOutBack => ease_in_out_back(x),
-        EaseFunction::EaseInElastic => ease_in_elastic(x),
-        EaseFunction::EaseOutElastic => ease_out_elastic(x),
-        EaseFunction::EaseInOutElastic => ease_in_out_elastic(x),
-        EaseFunction::EaseInBounce => ease_in_bounce(x),
-        EaseFunction::EaseOutBounce => ease_out_bounce(x),
-        EaseFunction::EaseInOutBounce => ease_in_out_bounce(x),
-    }
-}
-
-fn ease_in_sine(x: f32) -> f32 {
-    1. - (1. - x).cos()
-}
-
-fn ease_out_sine(x: f32) -> f32 {
-    x.sin()
-}
-
-fn ease_in_out_sine(x: f32) -> f32 {
-    -(0.5 * (x * std::f32::consts::PI - 0.5).cos())
-}
-
-fn ease_in_quad(x: f32) -> f32 {
-    x * x
-}
-
-fn ease_out_quad(x: f32) -> f32 {
-    1. - (1. - x) * (1. - x)
-}
-
-fn ease_in_out_quad(x: f32) -> f32 {
-    if x < 0.5 {
-        2. * x * x
-    } else {
-        1. - (-2. * x + 2.).powi(2) / 2.
-    }
-}
-
-fn ease_in_cubic(x: f32) -> f32 {
-    x * x * x
-}
-
-fn ease_out_cubic(x: f32) -> f32 {
-    1. - (1. - x).powi(3)
-}
-
-fn ease_in_out_cubic(x: f32) -> f32 {
-    if x < 0.5 {
-        4. * x * x * x
-    } else {
-        1. - (-2. * x + 2.).powi(3) / 2.
-    }
-}
-
-fn ease_in_quart(x: f32) -> f32 {
-    x * x * x * x
-}
-
-fn ease_out_quart(x: f32) -> f32 {
-    1. - (1. - x).powi(4)
-}
-
-fn ease_in_out_quart(x: f32) -> f32 {
-    if x < 0.5 {
-        8. * x * x * x * x
-    } else {
-        1. - (-2. * x + 2.).powi(4) / 2.
-    }
-}
-
-fn ease_in_quint(x: f32) -> f32 {
-    x * x * x * x * x
-}
-
-fn ease_out_quint(x: f32) -> f32 {
-    1. - (1. - x).powi(5)
-}
-
-fn ease_in_out_quint(x: f32) -> f32 {
-    if x < 0.5 {
-        16. * x * x * x * x * x
-    } else {
-        1. - (-2. * x + 2.).powi(5) / 2.
-    }
-}
-
-fn ease_in_expo(x: f32) -> f32 {
-    if x == 0. {
-        0.
-    } else {
-        2f32.powf(10. * x - 10.)
-    }
-}
-
-fn ease_out_expo(x: f32) -> f32 {
-    if x == 1. {
-        1.
-    } else {
-        1. - 2f32.powf(-10. * x)
-    }
-}
-
-fn ease_in_out_expo(x: f32) -> f32 {
-    if x == 0. {
-        0.
-    } else if x == 1. {
-        1.
-    } else if x < 0.5 {
-        2f32.powf(20. * x - 10.) / 2.
-    } else {
-        (2. - 2f32.powf(-20. * x + 10.)) / 2.
-    }
-}
-
-fn ease_in_circ(x: f32) -> f32 {
-    1. - (1. - x * x).sqrt()
-}
-
-fn ease_out_circ(x: f32) -> f32 {
-    (1. - (1. - x).powi(2)).sqrt()
-}
-
-fn ease_in_out_circ(x: f32) -> f32 {
-    if x < 0.5 {
-        (1. - (1. - 2. * x).powi(2)).sqrt() / 2.
-    } else {
-        (1. + (2. * x - 1.).powi(2)).sqrt() / 2.
-    }
-}
-
-fn ease_in_back(x: f32) -> f32 {
-    2.70158 * x * x * x - 1.70158 * x * x
-}
-
-fn ease_out_back(x: f32) -> f32 {
-    1. - (2.70158 * (1. - x) * (1. - x) * (1. - x) - 1.70158 * (1. - x) * (1. - x))
-}
-
-fn ease_in_out_back(x: f32) -> f32 {
-    if x < 0.5 {
-        2. * (2.70158 * x * x * x - 1.70158 * x * x)
-    } else {
-        1. - 2. * (2.70158 * (1. - x) * (1. - x) * (1. - x) - 1.70158 * (1. - x) * (1. - x))
-    }
-}
-
-fn ease_in_elastic(x: f32) -> f32 {
-    if x == 0. {
-        0.
-    } else if x == 1. {
-        1.
-    } else {
-        -(2f32.powf(10. * x - 10.)) * (2. * std::f32::consts::PI * (x - 0.1) / 0.4).sin()
-    }
-}
-
-fn ease_out_elastic(x: f32) -> f32 {
-    if x == 0. {
-        0.
-    } else if x == 1. {
-        1.
-    } else {
-        2f32.powf(-10. * x) * (2. * std::f32::consts::PI * (x - 0.1) / 0.4).sin() + 1.
-    }
-}
-
-fn ease_in_out_elastic(x: f32) -> f32 {
-    if x == 0. {
-        0.
-    } else if x == 1. {
-        1.
-    } else if x < 0.5 {
-        -(2f32.powf(20. * x - 10.)) * (2. * std::f32::consts::PI * (20. * x - 11.5) / 4.).sin() / 2.
-    } else {
-        2f32.powf(-20. * x + 10.) * (2. * std::f32::consts::PI * (20. * x - 11.5) / 4.).sin() / 2.
-            + 1.
-    }
-}
-
-fn ease_in_bounce(x: f32) -> f32 {
-    1. - ease_out_bounce(1. - x)
-}
-
-fn ease_out_bounce(x: f32) -> f32 {
-    if x < 4. / 11. {
-        (121. * x * x) / 16.
-    } else if x < 8. / 11. {
-        (363. / 40. * x * x) - (99. / 10. * x) + 17. / 5.
-    } else if x < 9. / 10. {
-        (4356. / 361. * x * x) - (35442. / 1805. * x) + 16061. / 1805.
-    } else {
-        (54. / 5. * x * x) - (513. / 25. * x) + 268. / 25.
-    }
-}
-
-fn ease_in_out_bounce(x: f32) -> f32 {
-    if x < 0.5 {
-        (1. - ease_out_bounce(1. - 2. * x)) / 2.
-    } else {
-        (1. + ease_out_bounce(2. * x - 1.)) / 2.
-    }
-}
-
-// Ease in with time startvalue and change
 
 #[cfg(test)]
 mod tests {
@@ -381,7 +130,7 @@ mod tests {
 
     #[test]
     fn dash_loads_bursts_and_brakes_without_reversing() {
-        let travel = |t| ease_function(t, &EaseFunction::Dash);
+        let travel = |t| Easing::Dash.at(t);
         assert_eq!(travel(0.0), 0.0);
         assert_eq!(travel(1.0), 1.0);
         assert_eq!(travel(20.0 / 60.0), 0.0);
@@ -411,7 +160,7 @@ mod tests {
             .world_mut()
             .spawn((
                 Transform::from_xyz(20.0, 0.0, 0.0),
-                EaseTo::new(Vec2::new(40.0, 0.0), EaseFunction::EaseOutQuad, 0.2),
+                EaseTo::new(Vec2::new(40.0, 0.0), EaseFunction::QuadraticOut, 0.2),
             ))
             .id();
         for _ in 0..5 {
@@ -420,7 +169,7 @@ mod tests {
         let end = app.world().get::<Transform>(enemy).unwrap().translation.xy();
         assert!(end.x < 26.0);
         let map = app.world().resource::<MapResource>();
-        assert!(map.get_aprox_tile(&end).is_some_and(|tile| tile.walkable));
+        assert!(map.get_tile_at_world_pos(&end).is_some_and(|tile| tile.walkable));
     }
 
     #[test]
@@ -444,7 +193,7 @@ mod tests {
             .spawn((
                 Player,
                 Transform::from_xyz(-20.0, 0.0, 0.0),
-                EaseTo::new(Vec2::new(50.0, 0.0), EaseFunction::Dash, 0.48).across_gaps(),
+                EaseTo::new(Vec2::new(50.0, 0.0), Easing::Dash, 0.48).across_gaps(),
             ))
             .id();
         app.update();

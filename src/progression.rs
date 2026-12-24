@@ -357,7 +357,7 @@ fn roll_offer(floor: &mut FloorResource, build: &PlayerCombat) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::movement::easing::EaseFunction;
+    use crate::movement::easing::Easing;
 
     #[test]
     fn purchases_stop_at_funds_and_rank_limits() {
@@ -392,7 +392,7 @@ mod tests {
         app.world_mut().flush();
         app.add_systems(Update, (record_dash, bank))
             .add_systems(Last, save_changes);
-        let dash = || EaseTo::new(Vec2::X, EaseFunction::Dash, 0.5);
+        let dash = || EaseTo::new(Vec2::X, Easing::Dash, 0.5);
         let player = app
             .world_mut()
             .spawn((
@@ -434,7 +434,7 @@ mod tests {
 
     #[test]
     fn retry_after_death_restores_purchases_and_unlocks_the_old_arena() {
-        use crate::{animation::DirectionalAnimations, manifest::player::PlayerData};
+        use crate::manifest::player::PlayerData;
         let dir = std::env::temp_dir().join(format!("rr-retry-{}", Rng::new().u64(..)));
         let mut app = App::new();
         app.add_plugins((MinimalPlugins, AssetPlugin::default()))
@@ -447,8 +447,6 @@ mod tests {
                     damage: 30,
                     speed: 36,
                     cooldown: 650,
-                    size: Vec2::ONE,
-                    hitbox: Vec2::ONE,
                     xp: 0,
                     growth: crate::manifest::player::Growth {
                         xp_curve: 80,
@@ -459,10 +457,6 @@ mod tests {
                     },
                     crit_chance: 0.15,
                     crit_multiplier: 1.75,
-                    feet_offset: None,
-                    texture: default(),
-                    atlas: default(),
-                    animations: DirectionalAnimations(default()),
                 },
             })
             .insert_resource(FloorResource {

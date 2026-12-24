@@ -7,21 +7,18 @@ use bevy::{
     prelude::{App, Commands, Plugin, Query, Transform, With},
 };
 use bevy_rapier2d::{prelude::*, rapier::prelude::CollisionEventFlags};
-use std::time::Duration;
 
-use crate::attack::{CircularStrike, CriticalStrike, DaggerSwing, EntitiesHit, Lifetime};
+use crate::attack::{CircularStrike, CriticalStrike, DaggerSwing, EntitiesHit};
 use crate::enemy::{BodyContact, Elite, Enemy, EnemyKind, HitFlash, Knockup, MawState};
-use crate::game_states::loading::GameAssets;
-use crate::layers::world_z;
 use crate::stats::{Blade, Revenge};
 use crate::attack::RelicBurst;
 use crate::player::combat::{PlayerCombat, RunUpgrade};
 use crate::{
-    attack::{Breakable, Damageable, Knockback},
+    attack::{Damageable, Knockback},
     boss::Boss,
     helper::Shake,
     rendering::impact::{Impact, Sparks},
-    movement::easing::{EaseFunction, EaseTo},
+    movement::easing::EaseTo,
     player::{Player, PlayerHit},
     stats::{Damage, Health, Level},
     GameState,
@@ -61,7 +58,6 @@ pub fn damageable_collision(
         &Damage,
         Option<&mut EntitiesHit>,
         Option<&Knockback>,
-        Option<&mut Breakable>,
         Option<&ChildOf>,
         Option<&GlobalTransform>,
         Has<CriticalStrike>,
@@ -87,7 +83,6 @@ pub fn damageable_collision(
     mut camera_shake: Query<&mut Shake>,
     mut commands: Commands,
     mut player_hits: MessageWriter<PlayerHit>,
-    game_assets: Res<GameAssets>,
 ) -> Result {
     let started = events.read().filter_map(|event| match *event {
         CollisionEvent::Started(a, b, flags)
@@ -125,7 +120,6 @@ pub fn damageable_collision(
                 damage,
                 entities_hit,
                 knockback,
-                breakable,
                 child_of,
                 hit_transform,
                 critical,
@@ -138,9 +132,8 @@ pub fn damageable_collision(
             if let Some(mut entities_hit) = entities_hit {
                 if entities_hit.0.contains(&damaged_entity) {
                     continue;
-                } else {
-                    entities_hit.0.push(damaged_entity);
                 }
+                entities_hit.0.push(damaged_entity);
             }
 
             let (mut health, transform, enemy, player, boss, maw, contact) =
@@ -150,13 +143,6 @@ pub fn damageable_collision(
             let blade = swing.map_or(Blade::Both, |swing| swing.blade());
             if player && damage_dealt > 0 {
                 player_hits.write(PlayerHit(damage_dealt));
-            }
-
-            //TODO: Handle on separate system
-            if let Some(mut breakable) = breakable {
-                if breakable.0 > 0 {
-                    breakable.0 -= 1;
-                }
             }
 
             let direction = knockback.and_then(|k| k.direction).unwrap_or_else(|| {
@@ -179,7 +165,7 @@ pub fn damageable_collision(
                     }
                     commands.get_entity(damaged_entity)?.insert(EaseTo::new(
                         new_pos,
-                        EaseFunction::EaseOutExpo,
+                        EaseFunction::ExponentialOut,
                         if enemy { 0.18 } else { 0.5 },
                     ));
                 }
@@ -253,29 +239,6 @@ pub fn damageable_collision(
                     shake.add_damage(Shake::weigh(damage_dealt, basic), levels.single().map_or(1, |level| level.level));
                 }
             }
-
-            /*
-            //TODO: Move this into a separate system using events
-            commands.spawn((
-                Text::new(format!("-{}", damage.amount)),
-                TextLayout::new_with_justify(Justify::Center),
-                TextColor(Color::WHITE),
-                TextFont {
-                    font: game_assets.font.clone(),
-                    font_size: Px(12.0),
-                    ..default()
-                },
-                Transform::from_translation(
-                    transform.translation.xy().extend(world_z::FLOATING_TEXT),
-                ),
-                EaseTo::new(
-                    transform.translation.xy() + Vec2::new(0., 20.),
-                    EaseFunction::EaseOutExpo,
-                    1.,
-                ),
-                Lifetime(Timer::new(Duration::from_secs_f32(1.), TimerMode::Once)),
-            ));
-            */
         }
     }
 

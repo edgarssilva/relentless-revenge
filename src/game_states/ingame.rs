@@ -1,18 +1,15 @@
-use bevy::camera::ScalingMode;
-use bevy::camera_controller::free_camera::{FreeCamera, FreeCameraPlugin};
+use std::time::Duration;
+
 use bevy::prelude::*;
+use bevy::time::common_conditions::on_timer;
 use bevy::transform::TransformSystems;
 use bevy::ui::UiSystems;
 use bevy_persistent::prelude::*;
 use leafwing_input_manager::prelude::InputManagerPlugin;
 
-use crate::attack::{
-    attack_phase_system, attack_spawner_observer, charge_phase_system, recover_phase_system,
-};
-use crate::effects::spawn_shadows;
+use crate::attack::{attack_phase_system, charge_phase_system, recover_phase_system};
 use crate::floor::{resolve_boss_defeat, CombatPlaytest, TriggerNextFloorMessage};
 use crate::game_states::ingame::InGameSet::{Normal, Post};
-use crate::manifest::player::PlayerManifest;
 use crate::map::debug::{setup_debug_grid, update_combat_debug, update_debug_grid};
 use crate::map::shockwave::update_ground_shockwave;
 use crate::pickup::collect_pickups;
@@ -23,17 +20,16 @@ use crate::player::{
     PlayerLevelUp,
 };
 use crate::rendering::{plugin::PixelRenderPlugin, KEY_LIGHT_POSITION};
-//use crate::sorting::ysort;
 use crate::stats::{level_up, revenge_mode};
 use crate::{
     animation::AnimationPlugin,
-    attack::{lifetimes, projectile_break, tick_cooldown},
+    attack::{lifetimes, tick_cooldown},
     collision::CollisionPlugin,
     controller::{attack_ability, dash_ability, finish_dash, move_player},
     enemy::EnemyBehaviourPlugin,
     floor::FloorPlugin,
-    helper::{follow_player_camera, helper_camera_controller, IsometricCameraFollow},
-    movement::movement::MovementPlugin,
+    helper::follow_player_camera,
+    movement::MovementPlugin,
     player::PlayerActions,
     statistics::{auto_save, statistics, Statistics},
     stats::trigger_enemy_death,
@@ -63,10 +59,9 @@ impl Plugin for InGamePlugin {
             .add_plugins(MovementPlugin)
             .add_plugins(PixelRenderPlugin)
             .add_systems(Startup, setup_debug_grid)
-            //.add_plugins(FreeCameraPlugin)
             .add_systems(
                 Update,
-                (auto_save, statistics)
+                (auto_save.run_if(on_timer(Duration::from_secs(25))), statistics)
                     .run_if(in_state(GameState::InGame))
                     .run_if(CombatPlaytest::disabled),
             )
@@ -80,12 +75,10 @@ impl Plugin for InGamePlugin {
                     .chain(),
             )
             //TODO: Check system ordering and optimize it
-            .add_observer(attack_spawner_observer)
             .add_systems(
                 Update,
                 (
                     follow_player_camera,
-                    helper_camera_controller,
                     (
                         tick_cooldown,
                         recover_phase_system,
@@ -99,7 +92,6 @@ impl Plugin for InGamePlugin {
                     )
                         .chain(),
                     lifetimes,
-                    projectile_break,
                     collect_pickups.before(level_up),
                     level_up,
                     revenge_mode.before(move_player).before(charge_phase_system),
@@ -111,7 +103,6 @@ impl Plugin for InGamePlugin {
                 Update,
                 (
                     update_debug_grid,
-                    spawn_shadows,
                     update_dash_strike.after(crate::movement::easing::ease_to_position),
                     resolve_boss_defeat
                         .after(update_dash_strike)
@@ -126,7 +117,6 @@ impl Plugin for InGamePlugin {
                     spawn_flip_rings,
                     trigger_enemy_death.after(update_dash_strike),
                     update_player_hud.after(trigger_enemy_death),
-                    //ysort,
                 )
                     .in_set(Post)
                     .after(Normal)
@@ -164,24 +154,6 @@ fn setup_game(
         );
     }
 
-    /*commands.spawn((
-        FreeCamera::default(),
-        IsometricCameraFollow {
-            offset: Vec3::new(10.0, -10.0, 10.0),
-            smoothness: 9.0,
-        },
-        Camera3d::default(),
-        Projection::Orthographic(OrthographicProjection {
-            /*scaling_mode: ScalingMode::FixedVertical {
-                viewport_height: 30.0, // Clean zoom level
-            },*/
-            scale: 0.1,
-            near: -1000.0, // Expands the front clipping plane
-            far: 1000.0,   // Expands the back clipping plane
-            ..OrthographicProjection::default_3d()
-        }),
-        Transform::from_xyz(100.0, -100.0, 100.0).looking_at(Vec3::new(0.0, 0.0, 0.0), Vec3::Z),
-    ));*/
     commands.spawn((
         DirectionalLight {
             illuminance: 5000.0,

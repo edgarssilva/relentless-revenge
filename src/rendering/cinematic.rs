@@ -597,9 +597,9 @@ fn frame(
     }
     for (mut visible, root) in &mut hud {
         if director.shot != Shot::Restore {
-            *visible = Visibility::Hidden;
+            visible.set_if_neq(Visibility::Hidden);
         } else if root {
-            *visible = Visibility::Inherited;
+            visible.set_if_neq(Visibility::Inherited);
         }
     }
 }

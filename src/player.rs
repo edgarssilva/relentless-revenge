@@ -10,7 +10,6 @@ use leafwing_input_manager::prelude::InputMap;
 use crate::controller::Controlled;
 use crate::layers::world_z;
 use crate::manifest::player::PlayerManifest;
-use crate::sorting::{self, YSort};
 use crate::Progression;
 use crate::{
     attack::Damageable,
@@ -69,7 +68,7 @@ pub(crate) fn spawn_player_entity(
             Transform::from_xyz(80., 80., world_z::PLAYER)
                 .with_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)),
             Controlled::default(),
-            Direction::SOUTH,
+            Direction::South,
             State::Idle,
             StatsBundle {
                 health: Health::new(data.health),
@@ -93,8 +92,6 @@ pub(crate) fn spawn_player_entity(
             Revenge::default(),
             Damageable,
             default_keybindings(),
-            YSort(sorting::ENTITIES_LAYER),
-            //Shadow,
         ))
         .id();
     visual::spawn_visual(commands, assets, player);
@@ -121,10 +118,10 @@ impl PlayerActions {
 
     pub fn direction(&self) -> Option<Direction> {
         match self {
-            PlayerActions::MoveUp => Some(Direction::NORTH),
-            PlayerActions::MoveDown => Some(Direction::SOUTH),
-            PlayerActions::MoveLeft => Some(Direction::WEST),
-            PlayerActions::MoveRight => Some(Direction::EAST),
+            PlayerActions::MoveUp => Some(Direction::North),
+            PlayerActions::MoveDown => Some(Direction::South),
+            PlayerActions::MoveLeft => Some(Direction::West),
+            PlayerActions::MoveRight => Some(Direction::East),
             _ => None,
         }
     }

@@ -10,7 +10,7 @@ use crate::{
     attack::{ChargePhase, RecoverPhase},
     movement::{
         direction::Direction,
-        easing::{EaseFunction, EaseTo},
+        easing::{EaseTo, Easing},
         iso_mul,
     },
     player::{combat::PlayerCombat, dash::DashStrike, Player, PlayerActions},
@@ -174,7 +174,7 @@ pub fn dash_ability(
                 * DASH_SPEED_MULTIPLIER;
             let duration = distance / dash_speed;
             let mut player = commands.get_entity(entity)?;
-            player.insert(EaseTo::new(new_pos, EaseFunction::Dash, duration).across_gaps());
+            player.insert(EaseTo::new(new_pos, Easing::Dash, duration).across_gaps());
             if combat
                 .is_some_and(|(build, _)| build.has(crate::player::combat::RunUpgrade::ChainHook))
             {
@@ -335,7 +335,7 @@ mod tests {
                 Player,
                 State::Attacking(0),
                 Transform::default(),
-                Direction::SOUTH,
+                Direction::South,
                 MovementSpeed::new(36),
                 Controlled::default(),
                 input,
@@ -372,7 +372,7 @@ mod tests {
                     Player,
                     State::Idle,
                     Transform::default(),
-                    Direction::SOUTH,
+                    Direction::South,
                     Controlled::default(),
                     input,
                     cooldown,
@@ -419,7 +419,7 @@ mod tests {
                 State::Idle,
                 ActionState::<PlayerActions>::default(),
                 Transform::default(),
-                Direction::SOUTH,
+                Direction::South,
                 Controlled::default(),
                 Damage::new(10),
                 combat,

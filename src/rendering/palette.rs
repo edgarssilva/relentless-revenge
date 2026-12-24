@@ -16,7 +16,6 @@ pub(crate) enum ToonRamp {
     Rust,
     Moss,
     Charcoal,
-    Skin,
     Ivory,
     Violet,
     Crimson,
@@ -32,7 +31,7 @@ impl ToonRamp {
     fn swatches(self) -> RangeInclusive<usize> {
         match self {
             Self::Slate | Self::Charcoal | Self::Ivory => 4..=10,
-            Self::Rust | Self::Skin => 11..=16,
+            Self::Rust => 11..=16,
             Self::Moss => 17..=23,
             Self::Violet => 24..=27,
             Self::Crimson | Self::CrimsonEdge => 28..=31,
@@ -49,7 +48,6 @@ impl ToonRamp {
             Self::Rust => paints.rust,
             Self::Moss => paints.moss,
             Self::Charcoal => paints.charcoal,
-            Self::Skin => paints.skin,
             Self::Ivory => paints.ivory,
             Self::Violet => paints.violet,
             Self::Crimson => paints.crimson,

@@ -40,9 +40,7 @@ impl EyeAttack {
 
     pub fn new(attack: &AttackData) -> Self {
         let (speed, duration) = match attack {
-            AttackData::Ranged {
-                velocity, duration, ..
-            } => (*velocity, *duration),
+            AttackData::Ranged { velocity, duration } => (*velocity, *duration),
             _ => (48.0, 1.1),
         };
         Self {

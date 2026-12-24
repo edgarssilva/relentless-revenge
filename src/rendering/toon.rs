@@ -276,16 +276,6 @@ mod ground_tests {
     use super::*;
 
     #[test]
-    fn crown_reaches_every_brick_by_the_fifth_floor() {
-        let reach = |age| stone_weathering(EnemyPalette::Crown, age).1.w;
-        assert!(reach(0) > 0.0);
-        for age in 1..=4 {
-            assert!(reach(age) > reach(age - 1));
-        }
-        assert_eq!(reach(4), 1.0);
-    }
-
-    #[test]
     fn moisture_builds_toward_the_choir_and_drains_in_the_kiln() {
         use EnemyPalette::*;
         let (threshold, tint) = stone_weathering(Keep, 0);

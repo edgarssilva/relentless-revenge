@@ -83,11 +83,11 @@ pub(crate) fn update_debug_grid(
             .single()
             .map_or((None, None), |(transform, controlled)| {
                 let current = map
-                    .get_aprox_tile(&transform.translation.xy())
+                    .get_tile_at_world_pos(&transform.translation.xy())
                     .map(|tile| tile.pos);
                 let next = controlled
                     .move_to
-                    .and_then(|pos| map.get_aprox_tile(&pos))
+                    .and_then(|pos| map.get_tile_at_world_pos(&pos))
                     .map(|tile| tile.pos);
                 (current, next)
             });

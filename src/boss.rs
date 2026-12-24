@@ -275,7 +275,7 @@ pub(crate) fn update_slime(
                 let (attack, duration) = if slime.next_slam {
                     let target = map.clip_player_move(position, player_position);
                     let target = if map
-                        .get_aprox_tile(&target)
+                        .get_tile_at_world_pos(&target)
                         .is_some_and(|tile| tile.walkable)
                     {
                         target
@@ -289,17 +289,15 @@ pub(crate) fn update_slime(
                         },
                         SLAM_WINDUP,
                     )
+                } else if kind == Some(&BossKind::BellKeeper) {
+                    (
+                        Move::Hook {
+                            target: player_position,
+                        },
+                        SLAM_WINDUP,
+                    )
                 } else {
-                    if kind == Some(&BossKind::BellKeeper) {
-                        (
-                            Move::Hook {
-                                target: player_position,
-                            },
-                            SLAM_WINDUP,
-                        )
-                    } else {
-                        (Move::Spread { direction }, SPREAD_WINDUP)
-                    }
+                    (Move::Spread { direction }, SPREAD_WINDUP)
                 };
                 slime.phase = Phase::Windup {
                     attack,
@@ -446,9 +444,9 @@ pub(crate) fn update_slime_visuals(
         {
             pose.translation =
                 boss.rotation.inverse() * (target.extend(world_z::GROUND_MARK) - boss.translation);
-            *visible = Visibility::Inherited;
+            visible.set_if_neq(Visibility::Inherited);
         } else {
-            *visible = Visibility::Hidden;
+            visible.set_if_neq(Visibility::Hidden);
         }
     }
 }

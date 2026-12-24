@@ -1,6 +1,6 @@
 use bevy::{
     platform::collections::{HashMap, HashSet},
-    prelude::{IVec2, Vec2},
+    prelude::IVec2,
 };
 use turborand::{rng::Rng, SeededCore, TurboRand};
 
@@ -46,7 +46,7 @@ pub struct Tile {
     pub empty_neighbors: Vec<Direction>,
     pub variant: TileVariant,
     pub spawnable: bool,
-    pub firt_room: bool,
+    pub first_room: bool,
     pub last_room: bool,
 }
 
@@ -70,7 +70,6 @@ impl Map {
 
                     let pos = room.pos + IVec2::new(x, y);
                     let world_pos = pos * TILE_SIZE as i32;
-                    //let walkable = x * x + y * y <= room.radius * room.radius;
                     let is_center = x == 0 && y == 0;
 
                     tiles.insert(
@@ -82,7 +81,7 @@ impl Map {
                             empty_neighbors: Vec::new(),
                             variant: TileVariant::Standard,
                             spawnable: true,
-                            firt_room: i == 0,
+                            first_room: i == 0,
                             last_room: i == self.rooms.len() - 1,
                         },
                     );
@@ -112,7 +111,7 @@ impl Map {
                 empty_neighbors: Vec::new(),
                 variant: TileVariant::Bridge,
                 spawnable: false,
-                firt_room: false,
+                first_room: false,
                 last_room: false,
             });
         }
@@ -265,7 +264,7 @@ mod tests {
         }
         let start = map.rooms.first().unwrap().pos * tile_size;
         let exit = map.rooms.last().unwrap().pos * tile_size;
-        assert!(tiles[&start].is_center && tiles[&start].firt_room);
+        assert!(tiles[&start].is_center && tiles[&start].first_room);
         assert!(tiles[&exit].is_center && tiles[&exit].last_room);
 
         let mut visited = HashSet::from([start]);

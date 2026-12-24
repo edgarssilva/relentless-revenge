@@ -61,7 +61,7 @@ pub(super) fn spawn_visual(commands: &mut Commands, assets: &AssetServer, player
             ChildOf(player),
             PixelSnappedVisual,
             PlayerVisual::default(),
-            Transform::from_rotation(heading(iso_mul(Direction::SOUTH.vec()))),
+            Transform::from_rotation(heading(iso_mul(Direction::South.vec()))),
             Visibility::default(),
         ))
         .id();
@@ -424,7 +424,7 @@ pub(crate) fn spawn_flip_rings(
     time: Option<Res<Time>>,
     mut rings: Option<ResMut<Assets<crate::rendering::swoosh::BrushRing>>>,
     mut camera_shake: Query<&mut Shake>,
-    mut kit: Local<Option<(Handle<Mesh>, Handle<ToonMaterial>, Handle<ToonMaterial>)>>,
+    mut kit: Local<Option<(Handle<Mesh>, Handle<Mesh>, Handle<ToonMaterial>, Handle<ToonMaterial>)>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
     mut commands: Commands,
@@ -435,9 +435,10 @@ pub(crate) fn spawn_flip_rings(
                 shake.land_flip();
             }
         }
-        let (mesh, ice, amber) = kit.get_or_insert_with(|| {
+        let (mesh, brush, ice, amber) = kit.get_or_insert_with(|| {
             (
                 meshes.add(AnnulusMeshBuilder::new(0.82, 1.0, 48)),
+                meshes.add(Rectangle::new(2.0, 2.0)),
                 materials.add(toon_material(ToonRamp::Ice)),
                 materials.add(toon_material(ToonRamp::Amber)),
             )
@@ -466,7 +467,7 @@ pub(crate) fn spawn_flip_rings(
             let ring = Vec4::new(time.elapsed_secs_wrapped(), 0.18, power as u32 as f32, (strike.index_u32() % 97) as f32);
             commands.spawn((
                 ChildOf(strike),
-                Mesh3d(meshes.add(Rectangle::new(2.0, 2.0))),
+                Mesh3d(brush.clone()),
                 MeshMaterial3d(rings.add(crate::rendering::swoosh::BrushRing { ring })),
                 Transform::from_xyz(0.0, 0.0, mark).with_scale(Vec3::splat(radius.0)),
             ));
@@ -607,7 +608,7 @@ mod tests {
             .world_mut()
             .spawn((
                 Player,
-                Direction::SOUTH,
+                Direction::South,
                 Controlled::default(),
                 State::Walking,
             ))
@@ -645,7 +646,7 @@ mod tests {
             .world_mut()
             .spawn((
                 Player,
-                Direction::SOUTH,
+                Direction::South,
                 Controlled::default(),
                 AttackPhase {
                     timer,
@@ -695,7 +696,7 @@ mod tests {
         app.insert_resource(PoseStyle::Smooth);
         let mut dash = EaseTo::new(
             Vec2::X,
-            crate::movement::easing::EaseFunction::EaseOutQuad,
+            EaseFunction::QuadraticOut,
             0.4,
         );
         dash.elapsed = 0.1;
@@ -790,7 +791,7 @@ mod tests {
             .world_mut()
             .spawn((
                 Player,
-                Direction::SOUTH,
+                Direction::South,
                 Controlled::default(),
                 State::Attacking(3),
                 ChargePhase {
@@ -863,7 +864,7 @@ mod tests {
             .world_mut()
             .spawn((
                 Player,
-                Direction::SOUTH,
+                Direction::South,
                 State::Idle,
                 Transform::from_rotation(player_rotation),
                 crate::controller::Controlled::default(),

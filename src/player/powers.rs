@@ -197,7 +197,9 @@ pub(crate) fn update(
         }
         return;
     }
-    root.display = Display::Flex;
+    if root.display != Display::Flex {
+        root.display = Display::Flex;
+    }
     for (choice, interaction, mut color) in &mut buttons {
         let selected = match choice {
             Choice::Power(p) => panel.draft.contains(p),
@@ -205,13 +207,13 @@ pub(crate) fn update(
             Choice::Clear => false,
         };
         let menus = &colors().menus;
-        color.0 = match (selected, interaction.0) {
+        let paint = match (selected, interaction.0) {
             (true, true) => menus.main_hover,
             (true, false) => menus.main,
             (false, true) => menus.row_hover,
             (false, false) => menus.row,
-        }
-        .color();
+        };
+        color.set_if_neq(BackgroundColor(paint.color()));
     }
     if let Ok(mut text) = summary.single_mut() {
         let choir = panel.draft.contains(&RunUpgrade::Backblast)

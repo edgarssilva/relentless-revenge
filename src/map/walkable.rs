@@ -33,7 +33,7 @@ pub fn restrict_movement(
             let try_move = |from, to| {
                 let end = map_resource.clip_player_move(from, to);
                 if map_resource
-                    .get_aprox_tile(&end)
+                    .get_tile_at_world_pos(&end)
                     .is_some_and(|tile| tile.walkable)
                 {
                     end

@@ -211,7 +211,7 @@ fn tile(p: Vec2) -> IVec2 {
 }
 
 fn walkable(map: &MapResource, p: Vec2) -> bool {
-    map.get_aprox_tile(&p).is_some_and(|t| t.walkable)
+    map.get_tile_at_world_pos(&p).is_some_and(|t| t.walkable)
 }
 
 fn clear(map: &MapResource, a: Vec2, b: Vec2) -> bool {

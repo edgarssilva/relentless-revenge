@@ -311,7 +311,7 @@ impl Manifest for DomainManifest {
         let domains: HashMap<Id<DomainData>, DomainData> = raw_manifest
             .domains
             .iter()
-            .map(|raw| (Id::from_name(&raw.name.as_str()), raw.clone()))
+            .map(|raw| (Id::from_name(&raw.name), raw.clone()))
             .collect();
 
         let mut transitions = raw_manifest.transitions;

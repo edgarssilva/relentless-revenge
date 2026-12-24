@@ -115,7 +115,7 @@ fn route_clear(map: &MapResource, from: Vec2, to: Vec2) -> bool {
     let samples = ((from.distance(to) / (TILE_SIZE / 4.0)).ceil() as u32).max(1);
     (1..=samples).all(|step| {
         let point = from.lerp(to, step as f32 / samples as f32);
-        map.get_aprox_tile(&point).is_some_and(|tile| tile.walkable)
+        map.get_tile_at_world_pos(&point).is_some_and(|tile| tile.walkable)
     })
 }
 

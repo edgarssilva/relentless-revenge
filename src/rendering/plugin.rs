@@ -284,7 +284,7 @@ fn setup_pixel_camera(
     ));
 
     commands.spawn((
-        Camera2d::default(),
+        Camera2d,
         IsDefaultUiCamera,
         pixel_camera.camera_layer.clone(),
     ));
@@ -541,7 +541,7 @@ const STRIKE_DURATION: f32 = 0.30;
 
 fn strike_target(map: &MapResource, origin: Vec2, right: Vec2, beat: u32) -> Option<Vec2> {
     let toward = Vec2::new(right.y, -right.x);
-    let side = if beat % 2 == 0 { -1.0 } else { 1.0 };
+    let side = if beat.is_multiple_of(2) { -1.0 } else { 1.0 };
     let reach = 6.0 + (beat.wrapping_mul(7) % 11) as f32 * 0.24;
     for distance in [reach, 4.0] {
         for sign in [side, -side] {

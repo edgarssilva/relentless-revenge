@@ -90,7 +90,7 @@ mod tests {
         });
         for y in -4..=3 {
             assert_eq!(
-                exposed_pair(&map, IVec2::new(4, y), Direction::EAST),
+                exposed_pair(&map, IVec2::new(4, y), Direction::East),
                 matches!(y, -3 | -2 | 1 | 2),
                 "bay starting at y={y}"
             );
