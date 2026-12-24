@@ -102,6 +102,15 @@ cape:
   revenge_blue_shade: cape.blue_shade
   revenge_line: "#9fe4ff"
 
+# ------------------------------------------------------------------- XP and his gold
+
+# Jade means XP, everywhere: the orbs, the line on top, his level and the words for a new one.
+# Change it here and all of them follow.
+rewards:
+  experience: ["#2f8a70", "#5cbf9a", "#bfe8d5"] # glow, body, core
+  coin: ["#8f5c30", "#d9a150", "#f2dfab"]
+  coin_edge: "#4a2c22"
+
 # ----------------------------------------------------------------------- The world
 
 # The world is drawn with only these colors, everything in it moves to the closest one.
@@ -155,9 +164,6 @@ effects:
   relic_sparks: [palette.amber.3, palette.amber.5]
   elite_stripes: ["#e57c27", "#ffe3a0"] # they glow back and forth
   kiln_cracks: "#e76c27"
-  experience_orb: "#42d994"
-  money_orb: "#ffa833"
-  orb_middle: "#fffaf0"
 
 # ---------------------------------------------------------------------- The screen
 
@@ -166,8 +172,9 @@ hud:
   white: "#ffffff"
   off: palette.ink.3 # not ready yet
   ahead: "#8a7a92" # floors he has not reached
-  level: palette.cobalt.6
-  experience: palette.slate.5
+  level: rewards.experience.2
+  experience: rewards.experience.2 # the thin line on top
+  experience_new: rewards.experience.3 # the part he just earned, and the whole line on a new level
   gold: "#ffe285"
   dim_gold: "#c0a64e"
   here: ["#ffffff", palette.slate.6] # the floor he is on

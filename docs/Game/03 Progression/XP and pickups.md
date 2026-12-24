@@ -2,7 +2,20 @@
 
 # XP and pickups
 
-Ordinary enemies drop separate XP and coin pickups. They scatter for 0.24 s, then pull toward a living player within 23 units. Sweep the room before descending. Uncollected drops disappear on a floor change.
+Ordinary enemies drop separate XP and coin pickups. They scatter for 0.24 s, then fly to a living player within **44 units**, almost a quarter of the screen (it was 23). Uncollected drops disappear on a floor change.
+
+**Jade is the color of XP.** Orbs, the line on top, his level and the words for a new level all use it. Red and blue are the blades, purple is Revenge and bosses, gold is money. All of it follows `rewards: experience` in `assets/colors.yaml`.
+
+- **Three orbs per creature**, five when it gives 100 XP or more. They split the same XP as before.
+- **They are pure energy**: a light core in a soft, flickering glow, with no outline. A black edge made them look like solid balls, and the first jade was too vibrant.
+- **Gold is a spinning coin**, so shape tells them apart too.
+- What he just earned shows light on the XP line, then turns jade.
+
+![[Media/XP orbs/Before and after.png|900]]
+
+*Top left is before, the rest is now.*
+
+The range is `MAGNET_RADIUS` in `src/pickup.rs`, the drawing is `src/rendering/orb.rs`.
 
 **Boss reward** · 1,500 XP goes straight to the surviving player along with the [[Boss rotation|stolen power]].
 

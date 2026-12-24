@@ -73,7 +73,7 @@ Close up, on dark water and on pale stone:
 ![[Media/Two blades/Rage close up.png|1200]]
 
 - **It hardly grows.** A hit makes that side one pixel thicker for a moment, and the ends have no white.
-- **The XP line is gray**, so it does not mix with the blue side.
+- **The XP line is jade**, like the orbs, so it does not mix with the blue side. It was gray before 24 December.
 
 ### They can meet anywhere
 

@@ -238,12 +238,13 @@ pub(crate) fn update_progress_toast(
     floor: Res<FloorResource>,
     time: Res<Time>,
     mut remaining: Local<f32>,
-    mut toast: Query<(&mut Text, &mut Visibility), With<ProgressToast>>,
+    mut toast: Query<(Entity, &mut Text, &mut Visibility), With<ProgressToast>>,
+    mut commands: Commands,
 ) {
     let level = levels.read().last();
     let boss = bosses.read().last();
     let entered_floor = floors.read().last().is_some() && !playtest.0;
-    let Ok((mut text, mut visibility)) = toast.single_mut() else {
+    let Ok((toast, mut text, mut visibility)) = toast.single_mut() else {
         return;
     };
 
@@ -269,6 +270,12 @@ pub(crate) fn update_progress_toast(
     };
 
     if let Some(notice) = notice {
+        // A new level has the color of XP.
+        commands.entity(toast).insert(words(if notice.starts_with("LEVEL") {
+            |c| c.hud.level
+        } else {
+            |c| c.hud.news
+        }));
         text.0 = notice;
         *remaining = 2.5;
     } else {

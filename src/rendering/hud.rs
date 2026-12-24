@@ -103,6 +103,7 @@ struct Memory {
     dash_ready: bool,
     dash_flash: f32,
     xp: f32,
+    earned: f32,
     level: i32,
     level_flash: f32,
     powers: usize,
@@ -137,6 +138,7 @@ impl Memory {
             dash_ready: true,
             dash_flash: 0.,
             xp: 0.,
+            earned: 0.,
             level,
             level_flash: 0.,
             powers: 0,
@@ -364,8 +366,9 @@ fn paint(
     old.xp = if earned < old.xp {
         earned
     } else {
-        old.xp + (earned - old.xp) * ease(14., dt)
+        old.xp + (earned - old.xp) * ease(5., dt)
     };
+    old.earned = earned;
     bars(&mut pen, old, rage, power, now);
     for shard in &old.shards {
         let size = (1 + i32::from(shard.left > 0.1) + i32::from(shard.left > 0.22)).min(shard.size);
@@ -471,9 +474,12 @@ fn bar_sparks(pen: &mut Pen, sides: Vec2, now: f32) {
 fn bars(pen: &mut Pen, old: &Memory, rage: &Revenge, power: f32, now: f32) {
     let c = colors();
     if old.level_flash > 0. {
-        pen.rect(0, 0, W, 1, c.hud.white);
+        pen.rect(0, 0, W, 1, c.hud.experience_new);
     } else {
-        pen.rect(0, 0, (old.xp * W as f32).round() as i32, 1, c.hud.experience);
+        // What he just earned stays light until the line has caught up.
+        let [caught_up, earned] = [old.xp, old.earned].map(|part| (part * W as f32).round() as i32);
+        pen.rect(0, 0, earned, 1, c.hud.experience_new);
+        pen.rect(0, 0, caught_up.min(earned), 1, c.hud.experience);
     }
     let at = |part: f32| (part * W as f32).round() as i32;
     if rage.active {

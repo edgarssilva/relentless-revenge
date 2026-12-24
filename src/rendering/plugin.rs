@@ -47,7 +47,6 @@ use bevy::{
 use crate::{
     enemy::Knockup,
     floor::{FloorResource, SpawnFloorEntitiesMessage},
-    pickup::setup_pickups,
     helper::{IsometricCameraFollow, Shake},
     layers::world_z,
     manifest::floor::{DomainManifest, EnemyPalette},
@@ -125,11 +124,11 @@ impl Plugin for PixelRenderPlugin {
         load_shader_library!(app, "shaders/ambient_occlusion.wesl");
         load_shader_library!(app, "shaders/contact_shadows.wesl");
         embedded_asset!(app, "shaders/toon.wesl");
-        embedded_asset!(app, "shaders/pickup_orb.wesl");
         embedded_asset!(app, "shaders/toon_prepass.wesl");
         super::hud::register(app);
         super::feedback::register(app);
         super::smoke::register(app);
+        super::orb::register(app);
         super::daggers::register(app);
         super::cape::register(app);
         app.insert_resource(PixelCamera {
@@ -137,7 +136,7 @@ impl Plugin for PixelRenderPlugin {
             world_layer: RenderLayers::layer(0),
             camera_layer: RenderLayers::layer(1),
         })
-        .add_systems(Startup, (setup_pixel_camera, setup_pickups))
+        .add_systems(Startup, setup_pixel_camera)
         .add_systems(First, restore_camera_translation)
         .add_systems(
             PostUpdate,
@@ -174,7 +173,6 @@ impl Plugin for PixelRenderPlugin {
             super::impact::ImpactPlugin,
             Material2dPlugin::<PixelCanvas>::default(),
             MaterialPlugin::<ToonMaterial>::default(),
-            MaterialPlugin::<super::OrbMaterial>::default(),
             ExtractComponentPlugin::<PixelPostProcessSettings>::default(),
             UniformComponentPlugin::<PixelPostProcessSettings>::default(),
         ));

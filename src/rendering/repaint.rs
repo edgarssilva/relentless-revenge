@@ -7,7 +7,7 @@ use bevy::{
 };
 
 use super::{
-    palette::prepare_palette, pipeline::PixelPostProcessSettings, OrbMaterial, ToonMaterial,
+    palette::prepare_palette, pipeline::PixelPostProcessSettings, ToonMaterial,
 };
 use crate::colors::{colors, shader_module, Paint, Recolored};
 
@@ -120,7 +120,6 @@ fn repaint(
     mut shaders: ResMut<Assets<Shader>>,
     mut images: ResMut<Assets<Image>>,
     mut toons: ResMut<Assets<ToonMaterial>>,
-    mut orbs: ResMut<Assets<OrbMaterial>>,
     mut cameras: Query<&mut PixelPostProcessSettings>,
 ) {
     let _ = shaders.insert(&module.0, Shader::from_wesl(shader_module(), MODULE));
@@ -128,9 +127,6 @@ fn repaint(
         let _ = images.insert(image, picture);
     }
     for (_, material) in toons.iter_mut() {
-        material.extension.repaint();
-    }
-    for (_, material) in orbs.iter_mut() {
         material.extension.repaint();
     }
     for mut camera in &mut cameras {

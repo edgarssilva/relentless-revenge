@@ -108,6 +108,9 @@ colors! {
         line: Paint, rags: Paint, revenge_blue: [Paint; 3], revenge_blue_shade: [Paint; 3],
         revenge_line: Paint,
     }
+    rewards: Rewards {
+        experience: [Paint; 3], coin: [Paint; 3], coin_edge: Paint,
+    }
     palette: Palette {
         night: Paint, ink: [Paint; 3], slate: [Paint; 7], rust: [Paint; 6], moss: [Paint; 7],
         violet: [Paint; 4], crimson: [Paint; 4], cobalt: [Paint; 6], tide: [Paint; 5],
@@ -126,10 +129,9 @@ colors! {
     effects: Effects {
         spark_shadow: Paint, heal_sparks: [Paint; 2], enemy_strike_sparks: [Paint; 2],
         relic_sparks: [Paint; 2], elite_stripes: [Paint; 2], kiln_cracks: Paint,
-        experience_orb: Paint, money_orb: Paint, orb_middle: Paint,
     }
     hud: Hud {
-        ink: Paint, white: Paint, off: Paint, ahead: Paint, level: Paint, experience: Paint,
+        ink: Paint, white: Paint, off: Paint, ahead: Paint, level: Paint, experience: Paint, experience_new: Paint,
         gold: Paint, dim_gold: Paint, here: [Paint; 2], boss_gem: [Paint; 2], blood: Paint,
         face: [Paint; 4], face_hurt: [Paint; 4], face_revenge: [Paint; 4], elite_health: Paint,
         boss_health: Paint, health_back: Paint, boss_name: Paint, hint_back: Paint, news: Paint,
@@ -439,7 +441,9 @@ pub(crate) fn shader_module() -> String {
         ("ELITE_STRIPES", &c.effects.elite_stripes),
         ("KILN_CRACKS", &[c.effects.kiln_cracks]),
         ("SPARK_SHADOW", &[c.effects.spark_shadow]),
-        ("ORB_MIDDLE", &[c.effects.orb_middle]),
+        ("EXPERIENCE", &c.rewards.experience),
+        ("COIN", &c.rewards.coin),
+        ("COIN_EDGE", &[c.rewards.coin_edge]),
     ] {
         for (n, paint) in paints.iter().enumerate() {
             module += &format!("const {name}_{} = {};\n", n + 1, number(paint.linear()));

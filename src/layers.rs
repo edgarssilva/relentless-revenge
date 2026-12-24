@@ -22,6 +22,7 @@ pub mod local_z {
 /// depends on where he stands. The steps are larger than any distance in the world.
 pub mod effect_order {
     pub const GROUND_RING: f32 = 10_000.0;
+    pub const PICKUP: f32 = 15_000.0;
     pub const DASH_SMOKE: f32 = 20_000.0;
     pub const BLADE_SMEAR: f32 = 30_000.0;
     pub const CUT: f32 = 40_000.0;
