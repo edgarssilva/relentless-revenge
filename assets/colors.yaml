@@ -1,0 +1,198 @@
+# Every color of the game. Save this file while the game runs and it changes at once.
+#
+#   "#d23549"          a color: red, green, blue
+#   "#0f0d1ce6"        the last two say how solid it is (00 is invisible, ff is solid)
+#   palette.crimson.3  the third color of that list, so one change reaches many places
+#   materials.ice      a whole list from somewhere else
+#
+# Three colors in a row are always: in shadow, normal, in the light.
+# A mistake never breaks the game. It keeps the last good colors and says what is wrong.
+
+# ------------------------------------------------------------------ The two blades
+
+red_blade:
+  # The dagger in his left hand.
+  metal: ["#161723", "#232836", "#313949"]
+  back: ["#30374a", "#47546c", "#626f89"]
+  edge: ["#8e1d32", "#d23549", "#ed4753"]
+  glow: ["#e53b4e", "#ff715f", "#ffa18c"]
+  shine: ["#bac3d2", "#dce4e7", "#f4f4ed"]
+  # The brush stroke of a cut: outline, trail, body, thin line.
+  cut: [palette.night, palette.night, palette.ink.1, palette.crimson.2]
+  cut_critical: palette.crimson.3 # the thin line on a critical hit
+  sparks: [palette.crimson.3, palette.crimson.4] # on a hit: late, early
+  dash: ["#120d1d", red_blade.cut.4] # the smoke he leaves: ink, color
+  ring: ["#191227", red_blade.cut.4] # his half of the ring under a flip landing: ink, line
+  bar: ["#c4303a", "#7a1c28", "#3c101a", "#0b0710"] # his side of Rage, top to bottom
+  # The mist at the border when hurt and under the bar, from the inside to the edge.
+  mist: ["#4c0b16", "#4c0b16", "#4f0b16", "#540c17", "#5e0d1a", "#6e0e1c"]
+
+blue_blade:
+  # The dagger in his right hand.
+  metal: ["#161723", "#232836", "#313949"]
+  back: ["#30374a", "#47546c", "#626f89"]
+  edge: ["#bac3d2", "#dce4e7", "#f4f4ed"]
+  glow: ["#6984cd", "#98b7fb", "#beddff"]
+  cut: ["#4a66bd", "#7c99e0", "#aec4f3", "#e6eeff"]
+  sparks: [palette.cobalt.5, palette.cobalt.6]
+  bolt: [palette.cobalt.4, palette.cobalt.5] # lightning on those he dashed through: edge, end
+  ring: ["#adc4f2", blue_blade.cut.2]
+  flash: "#76aaf3" # light on the floor when a flip lands
+  bar: ["#a6cbfb", "#7cb4f8", "#7cb4f8", "#5c94e4"]
+  mist: ["#1c3875", "#1c3875", "#214285", "#2b549e", "#3b6bbd", "#4c85d9"]
+
+# Both blades together: the third cut, and everything in Revenge.
+both_blades:
+  third_sparks: [palette.slate.6, palette.slate.7]
+  cut: [palette.violet.2, palette.night, palette.ink.1, palette.violet.4]
+  sparks: [palette.violet.3, palette.violet.4]
+  dash: ["#120d1d", both_blades.sparks.1]
+  ring: ["#191227", "#ad81df"]
+  flash: "#b389f3"
+  lightning: ["#7f53be", "#e6d5f5", "#8a55d6"] # around him: edge, core, light on the stone
+  bolt: [palette.violet.2, palette.violet.3, palette.violet.4, "#ffffff"] # on the screen, dark to light
+  bar: [palette.violet.4, palette.violet.3, palette.violet.2, "#2a1a40"]
+  mist: ["#331c5c", "#331c5c", "#381f66", "#452678", "#57338f", "#7047ad"]
+
+# ------------------------------------------------------------------------ The hero
+
+hero:
+  eye: ["#e8fdff", "#aff6ff", "#7cdfff"] # core, glow, tip
+  skin: ["#995841", "#e2a37d", "#ffc9a3"]
+  shaded_skin: ["#361f24", "#814333", "#b87352"] # ears and neck
+  hair_under: ["#0e0f19", "#181a26", "#252a37"]
+  hair: ["#0e101b", "#232836", "#3d4352"]
+  hair_locks: ["#10121f", "#343b4c", "#474f5f"]
+  hair_shine: ["#374051", "#667086", "#99a2b0"] # also on his shoes
+  scarf: ["#481c2c", "#852d3c", "#9e3949"]
+  scarf_dark: ["#200e1c", "#341324", "#501d2e"]
+  scarf_edge: ["#572131", "#933444", "#a94151"]
+  sweater: ["#171924", "#404656", "#545f73"]
+  folds: ["#11131e", "#292d3d", "#41495b"]
+  seams: ["#12131e", "#1b1e2c", "#34394b"]
+  elbow: ["#41495b", "#7d8594", "#aab4c8"]
+  trousers: ["#11131e", "#303340", "#525767"]
+  knee: ["#292d3d", "#464e60", "#656d80"]
+  strings: ["#857368", "#c9b89e", "#f1e0c6"] # hood strings and hand wraps
+  wraps: ["#392d31", "#68534e", "#9e8d80"]
+  metal: ["#bac3d2", "#dce4e7", "#f4f4ed"] # tips of the strings
+  shoes: ["#626c80", "#a3adbe", "#d4dbde"]
+  soles: ["#0c0d15", "#12131e", "#1c1d2a"] # and the darkest ink on him
+
+# ----------------------------------------------------------------------- The world
+
+# The world is drawn with only these colors, everything in it moves to the closest one.
+# Each list goes from dark to light. Portals, water, lava and the far background use them too.
+palette:
+  night: "#140019" # the empty screen, and most outlines
+  ink: ["#21182e", "#35283f", "#504057"]
+  slate: ["#272b3b", "#383e50", "#4a5365", "#626e80", "#7d8b98", "#a2acb0", "#d5d3bf"]
+  rust: ["#3c2734", "#59333b", "#774547", "#985853", "#b7765e", "#d69e79"]
+  moss: ["#213525", "#344c31", "#456843", "#578655", "#72a45d", "#95bd73", "#c3cf8b"]
+  violet: ["#34284f", "#523772", "#8055ad", "#b989e6"]
+  crimson: ["#541522", "#9c2633", "#ea3b42", "#ff7770"]
+  cobalt: ["#202c59", "#293f7e", "#3f5cb3", "#5d7ee0", "#9cb6f4", "#d1dfff"]
+  tide: ["#102637", "#195159", "#287a78", "#52af9f", "#93dfbf"]
+  amber: ["#4b2720", "#99421e", "#e47c29", "#ffb343", "#ffe6a2"]
+  # Only where a lamp shines: warm stone, brass and gold in the water.
+  lamplight: ["#403b36", "#625752", "#796963", "#987451", "#4a504a", "#827646", "#c0a64e",
+    "#ffe285", "#375256", "#506865", "#6c8073", "#89936c", "#aca96f", "#8e7978", "#6e6271",
+    "#514653", "#737380", "#857981", "#9b8182", "#615d66"]
+
+# What creatures, stones and props are made of.
+materials:
+  slate: [palette.slate.2, palette.slate.3, palette.slate.4]
+  charcoal: [palette.slate.1, palette.slate.2, palette.slate.3]
+  ivory: [palette.slate.4, palette.slate.6, palette.slate.7]
+  rust: [palette.rust.2, palette.rust.3, palette.rust.4]
+  skin: [palette.rust.3, palette.rust.5, palette.rust.6]
+  moss: [palette.moss.2, palette.moss.4, palette.moss.6]
+  violet: [palette.violet.2, palette.violet.3, palette.violet.4]
+  crimson: [palette.crimson.2, palette.crimson.3, palette.crimson.4]
+  warning: [palette.crimson.3, palette.crimson.4, palette.crimson.4]
+  cobalt: [palette.cobalt.2, palette.cobalt.3, palette.cobalt.4]
+  ice: [palette.cobalt.4, palette.cobalt.5, palette.cobalt.6]
+  tide: [palette.tide.1, palette.tide.3, palette.tide.5]
+  amber: [palette.amber.1, palette.amber.3, palette.amber.5]
+
+lights:
+  torch: "#ff9937"
+  candle: "#ffbd55"
+  flame: ["#ffef9e", "#fffadb"] # inside a flame, and its middle
+  mushroom: "#50ffd7"
+  fireflies: ["#ffce61", "#fff161"] # each one somewhere between these two
+  embers: ["#ff792c", "#ffd761"] # light, middle
+  stars: ["#bf99ff", "#ecf5ff"]
+  eye_shot: "#ff3c50"
+  relic_burst: "#ffad50"
+
+effects:
+  spark_shadow: "#35243c"
+  heal_sparks: [palette.moss.4, palette.moss.6]
+  enemy_strike_sparks: [palette.amber.3, palette.amber.5]
+  relic_sparks: [palette.amber.3, palette.amber.5]
+  elite_stripes: ["#e57c27", "#ffe3a0"] # they glow back and forth
+  kiln_cracks: "#e76c27"
+  experience_orb: "#42d994"
+  money_orb: "#ffa833"
+  orb_middle: "#fffaf0"
+
+# ---------------------------------------------------------------------- The screen
+
+hud:
+  ink: palette.night # the edge around every picture
+  white: "#ffffff"
+  off: palette.ink.3 # not ready yet
+  ahead: "#8a7a92" # floors he has not reached
+  level: palette.cobalt.6
+  experience: palette.slate.5
+  gold: "#ffe285"
+  dim_gold: "#c0a64e"
+  here: ["#ffffff", palette.slate.6] # the floor he is on
+  boss_gem: [palette.crimson.3, palette.crimson.2]
+  blood: "#ea283a"
+  face: [palette.night, palette.ink.3, "#8a7a92", "#f4ecf0"]
+  face_hurt: [palette.night, palette.crimson.2, palette.crimson.4, "#ffffff"]
+  face_revenge: ["#2a1a40", palette.violet.2, palette.violet.4, "#ffffff"]
+  elite_health: "#ffb343"
+  boss_health: palette.violet.4
+  health_back: "#21182e"
+  boss_name: palette.cobalt.6
+  hint_back: "#0f0d1ce6"
+  news: "#d9f5ff"
+  news_back: "#122138f0"
+
+menus:
+  title: "#ffce80"
+  text: "#fff2de"
+  quiet: "#b9b2d2"
+  good: "#7ce4cc"
+  panel: "#151327"
+  border: "#736498"
+  row: "#29253d"
+  row_hover: "#51476c"
+  main: "#175c5f"
+  main_hover: "#267e79"
+  behind: "#06040fd1"
+
+story:
+  black_bars: "#0a0510"
+  words: "#ffd79a"
+
+# Only seen while making the game.
+tools:
+  powers_title: "#ffcd78"
+  powers_behind: "#05050fd9"
+  panel: "#0e0b1aed"
+  panel_border: "#e9aa67"
+  panel_text: "#ffe6bd"
+  tile: "#00e6e6"
+  tile_here: "#fff21a"
+  tile_next: "#1af2ff"
+  tile_bridge: "#ba8ae6"
+  tile_blocked: "#ff3333"
+  hitbox: "#ff5980"
+  hitbox_critical: "#ba8ae6"
+  body: "#ffffff"
+  charge: "#ff3d2e"
+  charge_warning: "#ffa633"

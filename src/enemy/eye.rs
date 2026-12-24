@@ -231,7 +231,8 @@ pub(super) fn attach_bolt_visuals(
         });
         commands.entity(entity).insert((
             crate::rendering::lights::PixelLight {
-                color: Vec3::new(1.0, 0.045, 0.08),
+                color: |c| c.lights.eye_shot,
+                toward: None,
                 radius: 12.0,
                 intensity: 1.0,
             },

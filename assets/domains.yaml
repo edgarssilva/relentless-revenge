@@ -16,21 +16,48 @@ enemy_regions:
   - start: 6
     palette: Choir
     enemies:
-      - [2, "Maw Crawler"]
-      - [2, "Flying Eye"]
+      - [4, "Reed Hopper"]
+      - [2, "Echo Conch"]
+      - [1, "Tide Cantor"]
       - [1, "Sporeling"]
+
   - start: 11
     palette: Kiln
     enemies:
-      - [4, "Maw Crawler"]
-      - [2, "Sporeling"]
-      - [1, "Belfry Gargoyle"]
+      - [4, "Furnace Ram"]
+      - [2, "Cinder Imp"]
+      - [1, "Anvil Crab"]
+
   - start: 16
     palette: Crown
     enemies:
-      - [2, "Flying Eye"]
-      - [2, "Maw Crawler"]
-      - [1, "Belfry Gargoyle"]
+      - [4, "Crown Lancer"]
+      - [2, "Veil Moth"]
+      - [1, "Royal Rook"]
+
+  - start: 21
+    palette: Cathedral
+    enemies:
+      - [4, "Chalice Leech"]
+      - [2, "Thorn Deacon"]
+      - [1, "Bell Widow"]
+      - [1, "Sporeling"]
+
+  - start: 26
+    palette: Crypt
+    enemies:
+      - [4, "Rime Hare"]
+      - [2, "Shard Lynx"]
+      - [1, "Tomb Lantern"]
+      - [1, "Sporeling"]
+
+  - start: 31
+    palette: Garden
+    enemies:
+      - [4, "Briar Toad"]
+      - [2, "Pod Archer"]
+      - [1, "Bloom Nurse"]
+      - [1, "Sporeling"]
 
 # Rooms and enemies_per_room are targets at the first and last regular
 # floor of each stage. Other pairs are inclusive ranges in tiles.
@@ -68,6 +95,33 @@ generation_profiles:
     narrow_percent: 10
     enemies_per_room: [7, 8]
 
+  nave:
+    rooms: [6, 7]
+    room_radius: [5, 7]
+    bridge_width: [4, 5]
+    bridge_length: [3, 5]
+    turn_percent: 15
+    narrow_percent: 0
+    enemies_per_room: [8, 8]
+
+  catacombs:
+    rooms: [7, 8]
+    room_radius: [5, 6]
+    bridge_width: [3, 4]
+    bridge_length: [6, 9]
+    turn_percent: 60
+    narrow_percent: 0
+    enemies_per_room: [8, 8]
+
+  grove:
+    rooms: [7, 8]
+    room_radius: [5, 7]
+    bridge_width: [3, 5]
+    bridge_length: [3, 6]
+    turn_percent: 70
+    narrow_percent: 0
+    enemies_per_room: [9, 10]
+
 domains:
   - name: "Entrance"
     floors: [1, 5]
@@ -78,9 +132,45 @@ domains:
 
   - name: "Dungeon"
     floors: [6, 20]
-    elites: [[9, "Flying Eye"], [14, "Maw Crawler"], [19, "Belfry Gargoyle"]]
+    elites: [[9, "Echo Conch"], [14, "Cinder Imp"], [19, "Veil Moth"]]
     generation:
       - { start: 6, profile: galleries }
       - { start: 11, profile: foundry }
       - { start: 16, profile: ramparts, curve: EaseIn }
+    boss: "Demon Slime"
+
+  - name: "The Bleeding Cathedral"
+    floors: [21, 25]
+    elites: [[24, "Thorn Deacon"]]
+    generation:
+      - { start: 21, profile: nave }
+      - start: 23
+        profile: nave
+        overrides:
+          rooms: [7, 7]
+          turn_percent: 75
+          bridge_width: [2, 3]
+          enemies_per_room: [8, 9]
+    boss: "Demon Slime"
+
+  - name: "The Frozen Crypt"
+    floors: [26, 30]
+    elites: [[29, "Shard Lynx"]]
+    generation:
+      - { start: 26, profile: catacombs }
+      - start: 28
+        profile: catacombs
+        overrides:
+          rooms: [8, 8]
+          room_radius: [5, 7]
+          bridge_length: [4, 6]
+          bridge_width: [2, 3]
+          enemies_per_room: [8, 9]
+    boss: "Demon Slime"
+
+  - name: "The Rotten Garden"
+    floors: [31, 35]
+    elites: [[34, "Pod Archer"]]
+    generation:
+      - { start: 31, profile: grove }
     boss: "Demon Slime"

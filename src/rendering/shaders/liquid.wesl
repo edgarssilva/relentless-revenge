@@ -1,3 +1,4 @@
+import super::electricity::portal_energy;
 import super::pixel_lights::reflected_lights;
 import super::scene::{scene_depth, scene_color, view, style};
 import super::entrance_ruins::mist;
@@ -18,14 +19,27 @@ fn reflection(pixel: vec2<i32>, size: vec2<f32>, level: f32, wobble: i32) -> vec
     if x < 0 || f32(x) >= size.x {
         return vec4(0.0);
     }
-    for (var i = 1; i <= 18; i += 1) {
-        let h = f32(i) * 0.86;
-        let q = vec2(x, pixel.y - i32(round(h * pixels)));
-        if q.y < 0 { break; }
+    // Project every source texel onto one mirror row. A fixed world-space
+    // stride skips rows and a wide height tolerance repeats the same texel.
+    let rows = min(pixel.y, i32(ceil(15.5 * pixels)));
+    var previous_error = 0.0;
+    var previous_valid = false;
+    for (var row = 1; row <= rows; row += 1) {
+        let q = vec2(x, pixel.y - row);
         let above = height_at(q, size) - level;
-        if above > 0.3 && abs(above - h) < 1.05 {
-            return vec4(textureLoad(scene_color, q, 0).rgb, 1.0 - h / 18.0);
+        let error = above * pixels - f32(row);
+        let valid = above > 0.0;
+        // Steep surfaces can straddle the target between texel centers.
+        // Bridge small gaps only, so silhouettes don't smear across the water.
+        let crosses = previous_valid && error * previous_error < 0.0
+            && abs(error - previous_error) <= 3.0;
+        if valid && (i32(round(above * pixels)) == row || crosses) {
+            let nearer = crosses && abs(previous_error) < abs(error);
+            let source = q + vec2(0, select(0, 1, nearer));
+            return vec4(textureLoad(scene_color, source, 0).rgb, 1.0 - f32(row) / (18.0 * pixels));
         }
+        previous_valid = valid;
+        previous_error = error;
     }
     return vec4(0.0);
 }
@@ -39,13 +53,48 @@ struct Liquid {
     reflectivity: f32,
 }
 
-fn liquid_surface(pixel: vec2<i32>, size: vec2<f32>, point: vec2<f32>, level: f32,
-                  thickness: f32, bed: vec3<f32>, fluid: Liquid) -> vec3<f32> {
-    let px = floor(vec2(point.x + point.y, point.x - point.y) / vec2(0.424264, 0.734847));
+fn basin_pixel(point: vec2<f32>) -> vec2<f32> {
+    return floor(vec2(point.x + point.y, point.x - point.y) / vec2(0.424264, 0.734847));
+}
+
+// Dark plates separated by incandescent channels. Quantize the crust, then
+// move short horizontal streaks of light through the exposed liquid.
+fn lava_basin(px: vec2<f32>, seconds: f32) -> vec3<f32> {
+    let bank = floor(px / vec2(3.0, 2.0));
+    let broken = mist(bank / vec2(4.0, 2.0));
+    let shelf = mist(px / vec2(54.0, 27.0) + broken * 0.38);
+    let channel = abs(shelf - 0.5) + (broken - 0.5) * 0.15;
+    let tick = floor(seconds * 6.0);
+    let streak = mist((px + vec2(tick, 0.0)) / vec2(17.0, 3.0));
+    let basalt = style.palette[0].linear_rgb;
+    let red = style.palette[43].linear_rgb;
+    let fire = style.palette[44].linear_rgb;
+    var rock = mix(basalt, red, select(0.14, 0.25, broken > 0.48));
+    if channel < 0.13 {
+        rock = mix(basalt, red, 0.45);
+    }
+    if channel < 0.085 {
+        rock = mix(basalt, red, 0.85);
+    }
+    if channel < 0.034 && streak > 0.56 {
+        rock = mix(red, fire, 0.28);
+    }
+    return rock;
+}
+
+fn wave_pattern(px: vec2<f32>) -> vec2<f32> {
     let tick = floor(style.electricity.x * 8.0) / 8.0;
     let swell = mist(px / vec2(32.0, 6.0) + vec2(tick * 0.32, 0.0));
     let chop = mist(px / vec2(9.0, 1.9) - vec2(tick * 0.46, 0.0));
     let wave = 0.58 * swell + 0.42 * chop;
+    return vec2(wave, chop);
+}
+
+fn liquid_surface(pixel: vec2<i32>, size: vec2<f32>, point: vec2<f32>, level: f32,
+                  thickness: f32, bed: vec3<f32>, fluid: Liquid, reflection_light: ptr<function, vec3<f32>>) -> vec3<f32> {
+    let pattern = wave_pattern(basin_pixel(point));
+    let wave = pattern.x;
+    let chop = pattern.y;
     let scale = (size.x - 2.0 * style.guard_texels) / 640.0;
     let shift = i32(round(round((wave - 0.5) * 7.0) * scale));
     let haze = saturate(thickness * fluid.absorption);
@@ -62,7 +111,9 @@ fn liquid_surface(pixel: vec2<i32>, size: vec2<f32>, point: vec2<f32>, level: f3
     }
     let lit = mix(bottom * fluid.transmission, fluid.tint, 0.30);
     var color = mix(lit, fluid.deep, haze);
-    let mirror = reflection(pixel, size, level, shift);
+    // Keep the shallow mirror coherent while the bed still ripples.
+    let mirror_shift = i32(round((wave - 0.5) * 2.0 * scale));
+    let mirror = reflection(pixel, size, level, mirror_shift);
     color = mix(color, mirror.rgb * 0.72, mirror.a * fluid.reflectivity);
     if wave > 0.65 {
         color = mix(color, fluid.tint, 0.24);
@@ -70,8 +121,13 @@ fn liquid_surface(pixel: vec2<i32>, size: vec2<f32>, point: vec2<f32>, level: f3
     if wave > 0.76 && chop > 0.65 {
         color = mix(color, fluid.crest, select(0.15, 0.46, wave > 0.82));
     }
-    let lights = reflected_lights(vec3(point, level), f32(shift) / scale, chop);
-    return color + lights * fluid.reflectivity;
+    let lights = reflected_lights(vec3(point, level), f32(mirror_shift) / scale, chop);
+    *reflection_light = lights * fluid.reflectivity;
+    if style.discharge > 0.0 || (style.portal.z > 0.0 && style.channel < 1.0) {
+        let mirror_point = vec3(point, level) + view.world_from_view[0].xyz * (f32(mirror_shift) * 0.36 / scale);
+        *reflection_light += portal_energy(mirror_point, true) * fluid.reflectivity * select(0.18, 0.78, chop > 0.38);
+    }
+    return color;
 }
 
 fn pool_depth(point: vec2<f32>) -> f32 {
@@ -80,7 +136,7 @@ fn pool_depth(point: vec2<f32>) -> f32 {
 }
 
 fn choir_water(pixel: vec2<i32>, size: vec2<f32>, world: vec3<f32>, depth: f32,
-               bed: vec3<f32>, basin: bool) -> vec3<f32> {
+               bed: vec3<f32>, basin: bool, reflection_light: ptr<function, vec3<f32>>) -> vec3<f32> {
     let tide = select(1.0, style.tide, style.abyss == 1u);
     let level = select(0.56, -14.0 + tide * 5.0, basin);
     if depth > 0.0 && world.z > level { return bed; }
@@ -100,7 +156,7 @@ fn choir_water(pixel: vec2<i32>, size: vec2<f32>, world: vec3<f32>, depth: f32,
     let water = Liquid(deep, select(tint, style.palette[39].linear_rgb, basin),
         select(foam, tint * 0.35, basin), vec3(0.38, 0.75, 0.79),
         select(0.21, 0.085, basin), select(0.88, 0.46, basin));
-    var color = liquid_surface(pixel, size, point, level, thickness, bed, water);
+    var color = liquid_surface(pixel, size, point, level, thickness, bed, water, reflection_light);
     if !basin {
         for (var i = 0u; i < 2u; i += 1u) {
             let ring = style.ripples[i];

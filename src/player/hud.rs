@@ -1,43 +1,24 @@
 use bevy::prelude::*;
 
-use crate::stats::{
-    Cooldown, CriticalHit, Damage, Health, Level, Money, MovementSpeed, Progression, Revenge, XP,
-};
+use crate::stats::{CriticalHit, Damage, Health, Money, MovementSpeed, Progression, Revenge};
 
-use super::{combat::PlayerCombat, Player, PlayerHit, PlayerLevelUp};
+use super::{combat::PlayerCombat, Player, PlayerLevelUp};
 use crate::{
     boss::Boss,
+    colors::{back, words},
     floor::{BossDefeated, CombatPlaytest, FloorResource, GenerateFloorMessage},
     map::{generation::TILE_SIZE, walkable::PortalProgress},
-    state::State,
 };
-
-#[derive(Component)]
-pub(crate) struct DamageFrame;
-
-#[derive(Component)]
-pub(crate) struct DamageText;
 
 #[derive(Component)]
 pub(crate) struct ProgressToast;
 
-#[derive(Clone, Copy)]
-pub(crate) enum Meter {
-    Health,
-    Rage,
-    Experience,
-}
-
+/// Words that hang under the Rage bar. The painted HUD keeps them on the canvas.
 #[derive(Component)]
-pub(crate) struct Fill {
-    meter: Meter,
-    fraction: Option<f32>,
-}
+pub(crate) struct UnderBars;
 
 #[derive(Component)]
 pub(crate) enum Readout {
-    Meter(Meter),
-    Actions,
     Objective,
     Details,
 }
@@ -53,74 +34,19 @@ fn pixel_font(font: &Handle<Font>) -> TextFont {
 
 pub(crate) fn spawn_player_hud(
     mut commands: Commands,
-    assets: Res<AssetServer>,
     game: Res<crate::game_states::loading::GameAssets>,
 ) {
     let font = pixel_font(&game.font);
     commands
         .spawn(Node {
             position_type: PositionType::Absolute,
-            left: px(16),
-            top: px(16),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Start,
             ..default()
         })
+        .insert((UnderBars, crate::rendering::cinematic::GameplayHud))
         .with_children(|hud| {
-            for (meter, path, base, light, shade) in [
-                (Meter::Health, "ui/hp.png", 0xea3b42, 0xff7770, 0x9c2633),
-                (Meter::Rage, "ui/rage.png", 0xf06530, 0xffb945, 0xa5312b),
-                (Meter::Experience, "ui/xp.png", 0x3f5cb3, 0x9cb6f4, 0x293f7e),
-            ] {
-                // The 154 x 19 frames are drawn at 2x, with a 125 x 10 inset.
-                hud.spawn((
-                    ImageNode::new(assets.load(path)),
-                    Node {
-                        width: px(308),
-                        height: px(38),
-                        ..default()
-                    },
-                ))
-                .with_children(|row| {
-                    row.spawn((
-                        Fill {
-                            meter,
-                            fraction: None,
-                        },
-                        Node {
-                            position_type: PositionType::Absolute,
-                            left: px(40),
-                            top: px(10),
-                            width: px(0),
-                            height: px(20),
-                            border: UiRect::vertical(px(2)),
-                            ..default()
-                        },
-                        BackgroundColor(Color::srgb_u32(base)),
-                        BorderColor {
-                            top: Color::srgb_u32(light),
-                            bottom: Color::srgb_u32(shade),
-                            ..default()
-                        },
-                    ));
-                    row.spawn((
-                        Readout::Meter(meter),
-                        Text::default(),
-                        font.clone(),
-                        TextShadow {
-                            offset: Vec2::splat(2.),
-                            color: Color::BLACK,
-                        },
-                        Node {
-                            position_type: PositionType::Absolute,
-                            left: px(48),
-                            top: px(-2),
-                            ..default()
-                        },
-                    ));
-                });
-            }
-            for label in [Readout::Actions, Readout::Objective, Readout::Details] {
+            for label in [Readout::Objective, Readout::Details] {
                 hud.spawn((
                     label,
                     Text::default(),
@@ -130,7 +56,7 @@ pub(crate) fn spawn_player_hud(
                         padding: UiRect::horizontal(px(8)),
                         ..default()
                     },
-                    BackgroundColor(Color::srgba(0.06, 0.05, 0.11, 0.9)),
+                    back(|c| c.hud.hint_back),
                 ));
             }
         });
@@ -140,46 +66,14 @@ pub(crate) fn spawn_player_hud(
 fn spawn_feedback(commands: &mut Commands, font: TextFont) {
     commands
         .spawn((
-            DamageFrame,
+            UnderBars,
             Node {
                 position_type: PositionType::Absolute,
                 width: percent(100),
-                height: percent(100),
-                border: UiRect::all(px(8)),
-                padding: UiRect::top(px(18)),
                 justify_content: JustifyContent::Center,
-                align_items: AlignItems::Start,
                 ..default()
             },
-            BorderColor::all(Color::NONE),
-            Visibility::Hidden,
-            GlobalZIndex(10),
         ))
-        .with_children(|frame| {
-            frame
-                .spawn((
-                    Node {
-                        padding: UiRect::axes(px(12), px(6)),
-                        ..default()
-                    },
-                    BackgroundColor(Color::srgba(0.17, 0.02, 0.04, 0.92)),
-                ))
-                .with_child((
-                    DamageText,
-                    Text::default(),
-                    TextColor(Color::srgb(1.0, 0.68, 0.65)),
-                    font.clone(),
-                ));
-        });
-
-    commands
-        .spawn(Node {
-            position_type: PositionType::Absolute,
-            top: px(66),
-            width: percent(100),
-            justify_content: JustifyContent::Center,
-            ..default()
-        })
         .with_child((
             ProgressToast,
             Node {
@@ -187,9 +81,9 @@ fn spawn_feedback(commands: &mut Commands, font: TextFont) {
                 ..default()
             },
             Text::default(),
-            TextColor(Color::srgb(0.85, 0.96, 1.0)),
+            words(|c| c.hud.news),
             font.clone(),
-            BackgroundColor(Color::srgba(0.07, 0.13, 0.22, 0.94)),
+            back(|c| c.hud.news_back),
             Visibility::Hidden,
         ));
 }
@@ -197,18 +91,12 @@ fn spawn_feedback(commands: &mut Commands, font: TextFont) {
 pub(crate) fn update_player_hud(
     player: Query<
         (
-            &Health,
             &Revenge,
             &Damage,
             &CriticalHit,
             &MovementSpeed,
-            &Level,
-            &XP,
-            &Progression,
             &Money,
             &PlayerCombat,
-            &Cooldown,
-            &State,
             &Transform,
         ),
         With<Player>,
@@ -218,56 +106,14 @@ pub(crate) fn update_player_hud(
     portal: Res<PortalProgress>,
     bosses: Query<(&Health, &Name), With<Boss>>,
     save: Option<Res<crate::progression::Save>>,
-    time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
-    mut fills: Query<(&mut Fill, &mut Node)>,
-    mut labels: Query<(&Readout, &mut Text, &mut Node), Without<Fill>>,
+    mut labels: Query<(&Readout, &mut Text, &mut Node)>,
 ) {
     let player = player.single().ok();
-    let mut targets = [0.; 3];
-    let mut messages = [String::new(), String::new(), String::new()];
-    let mut actions = "DEFEATED".to_owned();
     let mut objective = String::new();
     let mut details = String::new();
 
-    if let Some((
-        health,
-        rage,
-        damage,
-        crit,
-        speed,
-        level,
-        xp,
-        progression,
-        money,
-        combat,
-        dash,
-        state,
-        transform,
-    )) = player
-    {
-        let (earned, needed) = level_progress(level.level, xp.amount, progression);
-        targets = [
-            health.current as f32 / health.max.max(1) as f32,
-            rage.amount / rage.total.max(1.),
-            earned as f32 / needed.max(1) as f32,
-        ];
-        let mode = if rage.active { "REVENGE" } else { "RAGE" };
-        messages = [
-            format!("HP   {} / {}", health.current, health.max),
-            format!("{mode}   {:.0} / {:.0}", rage.amount.floor(), rage.total),
-            format!("LV {}  {}/{} XP", level.level, earned, needed),
-        ];
-        let dash_status = if dash.is_ready() {
-            "READY".to_owned()
-        } else {
-            format!("{:.1}s", dash.timer.remaining_secs())
-        };
-        let upgrade = if combat.has_damaging_dash() { "+" } else { "" };
-        actions = format!("DASH{upgrade} {dash_status}   {} G   [TAB]", money.0);
-        if matches!(state, State::Attacking(3)) {
-            actions = "FLIP FINISHER   4 / 4".to_owned();
-        }
+    if let Some((rage, damage, crit, speed, money, combat, transform)) = player {
         if keys.pressed(KeyCode::Tab) {
             let multiplier = rage.multiplier();
             let combo = if combat.has_finisher() {
@@ -276,7 +122,8 @@ pub(crate) fn update_player_hud(
                 format!("3 hits - Flip at LV {}", PlayerCombat::FINISHER_LEVEL)
             };
             details = format!(
-                "DMG {:.0}   SPD {:.0}   CRIT {:.0}% x{}\n{combo}",
+                "{} gold\nDMG {:.0}   SPD {:.0}   CRIT {:.0}% x{}\n{combo}",
+                money.0,
                 damage.amount as f32 * multiplier,
                 speed.speed as f32 * multiplier,
                 crit.chance * 100.,
@@ -306,12 +153,16 @@ pub(crate) fn update_player_hud(
                         || "Defeat the boss to descend".to_owned(),
                         |(hp, name)| format!("{name}  {} / {} - Exit locked", hp.current, hp.max),
                     ),
+                Some(_) if !floor.enemies.is_empty() => {
+                    format!("Portal sealed - {} left", floor.enemies.len())
+                }
+                Some(_) if !portal.is_open() => "Portal opening...".to_owned(),
                 Some(_) if portal.fraction() >= 1.0 => "Descending...".to_owned(),
                 Some(_) if portal.fraction() > 0.0 => {
                     format!("Descending  {:.0}%", portal.fraction() * 100.0)
                 }
                 Some(destination) if position.distance(destination) <= TILE_SIZE * 2.0 => {
-                    "Stand on the exit ring".to_owned()
+                    "Stand inside the portal".to_owned()
                 }
                 Some(destination) => {
                     let offset = destination - position;
@@ -324,36 +175,23 @@ pub(crate) fn update_player_hud(
                 None => "Final floor".to_owned(),
             };
             objective = format!("F{}  {exit}", floor.floor);
+            if matches!(floor.floor, 31..=35) {
+                objective.push_str("\nDash through blooms to poison enemies");
+            }
             if matches!(floor.floor, 3 | 4) {
                 objective.push_str(&format!("\nFloor 5 boss - {}", floor.opening_boss.name()));
             }
             if floor.pending_relics > 0 && !keys.pressed(KeyCode::Tab) {
-                details = crate::progression::relic_menu(&floor.relic_offer);
+                details = crate::progression::relic_menu(&floor.relic_offer, combat);
             }
         }
     }
     if playtest.0 {
-        objective = "F5 Retry   F6 Unlock flip".to_owned();
-    } else if let Some(save) = &save {
-        let won = crate::progression::won(&floor, &portal);
-        if player.is_none() || won {
-            actions = if won { "VICTORY" } else { "DEFEATED" }.to_owned();
-            objective = format!("Reached floor {}", floor.floor);
-            details = save.shop();
-        }
+        objective = "[P] Powers   F5 Reset   F6 Flip".to_owned();
     }
 
-    for (mut fill, mut node) in &mut fills {
-        let target = player.map(|_| targets[fill.meter as usize]);
-        let width = px(fill.advance(target, time.delta_secs()));
-        if node.width != width {
-            node.width = width;
-        }
-    }
     for (label, mut text, mut node) in &mut labels {
         let value = match label {
-            Readout::Meter(meter) => &messages[*meter as usize],
-            Readout::Actions => &actions,
             Readout::Objective => &objective,
             Readout::Details => &details,
         };
@@ -371,19 +209,8 @@ pub(crate) fn update_player_hud(
     }
 }
 
-impl Fill {
-    fn advance(&mut self, target: Option<f32>, dt: f32) -> f32 {
-        // Keep subpixel progress during slow rage decay. Ease 99% of a change in 150 ms.
-        self.fraction = target.map(|value| {
-            let end = value.clamp(0., 1.);
-            let start = self.fraction.unwrap_or(end);
-            end + (start - end) * (-31. * dt).exp()
-        });
-        (125. * self.fraction.unwrap_or_default()).round() * 2.
-    }
-}
-
-fn level_progress(level: i32, xp: u32, progression: &Progression) -> (u32, u32) {
+/// Experience earned since the last level, and how much the next one needs.
+pub(crate) fn level_progress(level: i32, xp: u32, progression: &Progression) -> (u32, u32) {
     let start = if level > 1 {
         progression.xp_to_level_up(level - 1)
     } else {
@@ -454,45 +281,6 @@ pub(crate) fn update_progress_toast(
     });
 }
 
-pub(crate) fn update_player_hit_feedback(
-    mut hits: MessageReader<PlayerHit>,
-    mut remaining: Local<f32>,
-    time: Res<Time>,
-    mut frame: Query<(&mut BorderColor, &mut Visibility), With<DamageFrame>>,
-    mut label: Query<&mut Text, With<DamageText>>,
-) {
-    const LABEL_DURATION: f32 = 0.65;
-    const FLASH_DURATION: f32 = 0.26;
-
-    let damage = hits
-        .read()
-        .fold(0_u32, |total, hit| total.saturating_add(hit.0));
-    if damage > 0 {
-        *remaining = LABEL_DURATION;
-        if let Ok(mut text) = label.single_mut() {
-            text.0 = format!("-{damage} HP");
-        }
-    } else {
-        *remaining = (*remaining - time.delta_secs()).max(0.0);
-    }
-
-    if let Ok((mut border, mut visibility)) = frame.single_mut() {
-        let flash =
-            ((*remaining - (LABEL_DURATION - FLASH_DURATION)) / FLASH_DURATION).clamp(0.0, 1.0);
-        border.set_if_neq(BorderColor::all(Color::srgba(
-            1.0,
-            0.10,
-            0.17,
-            flash * 0.90,
-        )));
-        visibility.set_if_neq(if *remaining > 0.0 {
-            Visibility::Inherited
-        } else {
-            Visibility::Hidden
-        });
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
@@ -505,22 +293,6 @@ mod tests {
         assert_eq!(level_progress(1, 0, &progression), (0, 150));
         assert_eq!(level_progress(2, 150, &progression), (0, 75));
         assert_eq!(level_progress(2, 166, &progression), (16, 75));
-    }
-
-    #[test]
-    fn meters_ease_both_ways_and_snap_on_respawn() {
-        let mut fill = Fill {
-            meter: Meter::Rage,
-            fraction: None,
-        };
-        assert_eq!(fill.advance(Some(0.), 0.), 0.);
-        let rising = fill.advance(Some(1.), 0.016);
-        assert!(rising > 0. && rising < 250.);
-        assert_eq!(rising % 2., 0.);
-        assert_eq!(fill.advance(Some(1.2), 0.2), 250.);
-        assert!(fill.advance(Some(0.), 0.016) < 250.);
-        assert_eq!(fill.advance(None, 0.), 0.);
-        assert_eq!(fill.advance(Some(1.), 0.), 250.);
     }
 
     #[test]
@@ -563,35 +335,5 @@ mod tests {
             .advance_by(Duration::from_secs(3));
         app.update();
         assert_eq!(*toast.single(app.world()).unwrap().1, Visibility::Hidden);
-    }
-
-    #[test]
-    fn player_hit_feedback_combines_hits_and_expires() {
-        let mut app = App::new();
-        app.add_message::<PlayerHit>()
-            .insert_resource(Time::<()>::default())
-            .add_systems(Startup, |mut commands: Commands| {
-                spawn_feedback(&mut commands, default())
-            })
-            .add_systems(Update, update_player_hit_feedback);
-        app.update();
-
-        let mut frames = app
-            .world_mut()
-            .query_filtered::<&Visibility, With<DamageFrame>>();
-        let mut labels = app.world_mut().query_filtered::<&Text, With<DamageText>>();
-        assert_eq!(*frames.single(app.world()).unwrap(), Visibility::Hidden);
-
-        app.world_mut().write_message(PlayerHit(7));
-        app.world_mut().write_message(PlayerHit(12));
-        app.update();
-        assert_eq!(*frames.single(app.world()).unwrap(), Visibility::Inherited);
-        assert_eq!(labels.single(app.world()).unwrap().0, "-19 HP");
-
-        app.world_mut()
-            .resource_mut::<Time>()
-            .advance_by(Duration::from_secs(1));
-        app.update();
-        assert_eq!(*frames.single(app.world()).unwrap(), Visibility::Hidden);
     }
 }

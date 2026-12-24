@@ -10,6 +10,11 @@ const START_FRONT: f32 = 5.0;
 const LIFT_STEP: f32 = 0.275;
 const LIFT_STEPS: f32 = 5.0;
 
+#[derive(Message)]
+pub(crate) struct Landing {
+    pub heavy: bool,
+}
+
 pub(crate) struct GroundShockwave {
     origin: Vec2,
     elapsed: f32,
@@ -19,6 +24,7 @@ pub(crate) struct GroundShockwave {
 pub(crate) fn update_ground_shockwave(
     time: Res<Time>,
     mut floor_changes: MessageReader<GenerateFloorMessage>,
+    mut landings: MessageReader<Landing>,
     strikes: Query<(&ChildOf, &CircularStrike), Added<CircularStrike>>,
     players: Query<&Transform, With<Player>>,
     tiles: Query<&Transform, With<TileMarker>>,
@@ -34,6 +40,15 @@ pub(crate) fn update_ground_shockwave(
 
     if let Some(wave) = wave.as_mut() {
         wave.elapsed += time.delta_secs();
+    }
+    if let Some(landing) = landings.read().last() {
+        if let Ok(player) = players.single() {
+            *wave = Some(GroundShockwave {
+                origin: player.translation.truncate(),
+                elapsed: 0.0,
+                reach: TILE_SIZE * if landing.heavy { 2.6 } else { 1.7 },
+            });
+        }
     }
     for (parent, strike) in &strikes {
         if let Ok(player) = players.get(parent.parent()) {
@@ -93,6 +108,7 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<Time>()
             .add_message::<GenerateFloorMessage>()
+            .add_message::<Landing>()
             .add_systems(Update, update_ground_shockwave);
 
         let world = app.world_mut();

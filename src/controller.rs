@@ -159,7 +159,9 @@ pub fn dash_ability(
 
         if action_state.just_pressed(&PlayerActions::Dash) && cooldown.is_ready() {
             state.set(State::Dashing);
-            cooldown.reset();
+            cooldown.spend_dash(combat.is_some_and(|(build, _)| {
+                build.has(crate::player::combat::RunUpgrade::LooseSpring)
+            }));
 
             let forward = iso_mul(dir)
                 .try_normalize()
@@ -177,6 +179,18 @@ pub fn dash_ability(
                 .is_some_and(|(build, _)| build.has(crate::player::combat::RunUpgrade::ChainHook))
             {
                 player.insert(crate::boss::HookReady);
+            }
+            if let Some((_, damage)) = combat.filter(|(build, _)| {
+                build.has(crate::player::combat::RunUpgrade::Backblast)
+            }) {
+                let multiplier = revenge.map_or(1.0, Revenge::multiplier);
+                crate::attack::RelicBurst::spawn(
+                    player.commands_mut(),
+                    entity,
+                    transform.translation.xy(),
+                    24.0,
+                    Damage::new((damage.amount as f32 * 0.75 * multiplier).round() as u32),
+                );
             }
             if let Some((_, damage)) = combat.filter(|(combat, _)| combat.has_damaging_dash()) {
                 let multiplier = revenge.map_or(1.0, Revenge::multiplier);
@@ -207,6 +221,7 @@ pub fn finish_dash(
 const ATTACK_BUFFER_SECONDS: f32 = 0.40;
 
 pub fn attack_ability(
+    playground: Option<Res<crate::playground::Playground>>,
     mut query: Query<
         (
             &mut State,
@@ -251,7 +266,7 @@ pub fn attack_ability(
         return;
     }
 
-    if !(pressed || combo.buffer_remaining > 0.0) {
+    if !(pressed || combo.buffer_remaining > 0.0 || playground.is_some_and(|lab| lab.auto_attack)) {
         return;
     }
 

@@ -3,23 +3,14 @@ use std::ops::RangeInclusive;
 use bevy::{
     color::Oklaba,
     math::{UVec2, Vec3},
-    prelude::Color,
     render::render_resource::ShaderType,
 };
 
-pub(super) const PALETTE_SIZE: usize = 48;
+use crate::colors::{colors, lookup_slot, Paint};
 
-// The backdrop is followed by the slate, rust, moss, violet, crimson, cobalt, tide and amber ramps.
-const SWATCHES: [u32; PALETTE_SIZE] = [
-    0x140019, 0x21182e, 0x35283f, 0x504057, 0x272b3b, 0x383e50, 0x4a5365, 0x626e80, 0x7d8b98,
-    0xa2acb0, 0xd5d3bf, 0x3c2734, 0x59333b, 0x774547, 0x985853, 0xb7765e, 0xd69e79, 0x213525,
-    0x344c31, 0x456843, 0x578655, 0x72a45d, 0x95bd73, 0xc3cf8b, 0x34284f, 0x523772, 0x8055ad,
-    0xb989e6, 0x541522, 0x9c2633, 0xea3b42, 0xff7770, 0x202c59, 0x293f7e, 0x3f5cb3, 0x5d7ee0,
-    0x9cb6f4, 0xd1dfff, 0x102637, 0x195159, 0x287a78, 0x52af9f, 0x93dfbf, 0x4b2720, 0x99421e,
-    0xe47c29, 0xffb343, 0xffe6a2,
-];
+pub(super) const PALETTE_SIZE: usize = 68;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(crate) enum ToonRamp {
     Slate,
     Rust,
@@ -37,6 +28,7 @@ pub(crate) enum ToonRamp {
 }
 
 impl ToonRamp {
+    /// Its place in the palette, see `Palette::swatches`.
     fn swatches(self) -> RangeInclusive<usize> {
         match self {
             Self::Slate | Self::Charcoal | Self::Ivory => 4..=10,
@@ -51,26 +43,31 @@ impl ToonRamp {
     }
 
     pub(super) fn colors(self) -> [Vec3; 3] {
-        let first = *self.swatches().start();
-        let bands = match self {
-            Self::Slate | Self::Rust | Self::Violet | Self::Crimson | Self::Cobalt => [1, 2, 3],
-            Self::CrimsonEdge => [2, 3, 3],
-            Self::Ice => [3, 4, 5],
-            Self::Tide | Self::Amber => [0, 2, 4],
-            Self::Moss => [1, 3, 5],
-            Self::Charcoal => [0, 1, 2],
-            Self::Skin => [2, 4, 5],
-            Self::Ivory => [3, 5, 6],
-        };
-        bands.map(|band| linear_swatch(first + band))
+        let paints = &colors().materials;
+        match self {
+            Self::Slate => paints.slate,
+            Self::Rust => paints.rust,
+            Self::Moss => paints.moss,
+            Self::Charcoal => paints.charcoal,
+            Self::Skin => paints.skin,
+            Self::Ivory => paints.ivory,
+            Self::Violet => paints.violet,
+            Self::Crimson => paints.crimson,
+            Self::CrimsonEdge => paints.warning,
+            Self::Cobalt => paints.cobalt,
+            Self::Ice => paints.ice,
+            Self::Tide => paints.tide,
+            Self::Amber => paints.amber,
+        }
+        .map(Paint::linear)
     }
 
     pub(super) fn ember() -> Vec3 {
-        linear_swatch(ToonRamp::Amber.swatches().start() + 1)
+        colors().palette.amber[1].linear()
     }
 
     pub(super) fn molten_gold() -> Vec3 {
-        linear_swatch(ToonRamp::Amber.swatches().start() + 3)
+        colors().palette.amber[3].linear()
     }
 
     pub(super) fn stone_recess(self) -> Vec3 {
@@ -84,9 +81,8 @@ impl ToonRamp {
 }
 
 fn linear_swatch(index: usize) -> Vec3 {
-    let [_, red, green, blue] = SWATCHES[index].to_be_bytes();
-    let linear = Color::srgb_u8(red, green, blue).to_linear();
-    Vec3::new(linear.red, linear.green, linear.blue)
+    let mut swatches = colors().palette.swatches();
+    swatches.nth(index).unwrap().linear()
 }
 
 #[derive(Clone, Copy, ShaderType)]
@@ -101,9 +97,8 @@ pub(super) fn prepare_palette() -> [PaletteSwatch; PALETTE_SIZE] {
     // Pack the 128-entry sRGB lookup into four bytes per swatch. Verify hits
     // in the shader so arbitrary blended colors can safely share a bucket.
     let mut lookup = [0u32; PALETTE_SIZE];
-    for (index, color) in SWATCHES.iter().enumerate() {
-        let [_, r, g, b] = color.to_be_bytes();
-        let key = (r as usize + 4 * g as usize + 9 * b as usize) % 128;
+    for (index, color) in colors().palette.swatches().enumerate() {
+        let key = lookup_slot(color);
         lookup[key / 4] |= (index as u32) << (8 * (key % 4));
     }
     std::array::from_fn(|index| {
@@ -147,9 +142,9 @@ mod tests {
     #[test]
     fn authored_colors_have_unique_lookup_slots_and_adjacent_steps() {
         let palette = prepare_palette();
-        for (i, color) in SWATCHES.iter().enumerate() {
-            let [_, r, g, b] = color.to_be_bytes();
-            let key = (r as usize + 4 * g as usize + 9 * b as usize) % 128;
+        assert_eq!(colors().palette.swatches().count(), PALETTE_SIZE);
+        for (i, color) in colors().palette.swatches().enumerate() {
+            let key = lookup_slot(color);
             assert_eq!((palette[key / 4].lookup >> (8 * (key % 4))) & 255, i as u32);
             let steps = palette[i].neighbors;
             assert!((i.saturating_sub(1)..=i).contains(&(steps.x as usize)));

@@ -3,6 +3,7 @@ use turborand::{rng::Rng, SeededCore, TurboRand};
 
 use super::{pipeline::PixelPostProcessSettings, plugin::VIEW_WIDTH};
 use crate::{
+    colors::{colors, Pick},
     floor::SpawnFloorEntitiesMessage,
     manifest::floor::EnemyPalette,
     map::generation::{MapResource, TILE_SIZE},
@@ -11,9 +12,20 @@ use crate::{
 /// Attach to a prop or a child at its wick, spark or other luminous point.
 #[derive(Component, Clone, Copy)]
 pub(crate) struct PixelLight {
-    pub color: Vec3, // Linear RGB
+    pub color: Pick,
+    /// Leans this far towards a second color, so a swarm is not all the same.
+    pub toward: Option<(Pick, f32)>,
     pub radius: f32, // World units
     pub intensity: f32,
+}
+
+impl PixelLight {
+    fn linear(&self) -> Vec3 {
+        let color = (self.color)(colors()).linear();
+        self.toward.map_or(color, |(other, far)| {
+            color.lerp(other(colors()).linear(), far)
+        })
+    }
 }
 
 // Values shared with pixel_lights.wesl. Unmarked objects illuminate without a sprite.
@@ -130,12 +142,12 @@ pub(super) fn spawn_particles(
                     if best < 0.59 - style.kiln_heat * 0.12 {
                         continue;
                     }
-                    (Emitter::Ember, Vec3::new(1.0, 0.19, 0.025))
+                    (Emitter::Ember, (|c| c.lights.embers[0]) as Pick)
                 } else {
                     if best < 0.78 - style.tide * 0.12 {
                         continue;
                     }
-                    (Emitter::Star, Vec3::new(0.52, 0.32, 1.0))
+                    (Emitter::Star, (|c| c.lights.stars[0]) as Pick)
                 };
                 for _ in 0..rng.usize(1..=2) {
                     let home = source.extend(0.35);
@@ -150,6 +162,7 @@ pub(super) fn spawn_particles(
                         },
                         PixelLight {
                             color,
+                            toward: None,
                             radius: 8.0,
                             intensity: 0.0,
                         },
@@ -184,7 +197,8 @@ pub(super) fn spawn_particles(
                         speed: 0.75 + rng.f32() * 0.55,
                     },
                     PixelLight {
-                        color: Vec3::new(1.0, 0.62 + rng.f32() * 0.26, 0.12),
+                        color: |c| c.lights.fireflies[0],
+                        toward: Some((|c| c.lights.fireflies[1], rng.f32())),
                         radius: 8.0,
                         intensity: 0.0,
                     },
@@ -264,7 +278,7 @@ pub(super) fn collect(
             LightSample {
                 kind: kind.map_or(0, |v| *v as u32),
                 position_radius: pos.extend(light.radius),
-                color_intensity: light.color.extend(light.intensity * pulse),
+                color_intensity: light.linear().extend(light.intensity * pulse),
             },
         ));
     }

@@ -1,8 +1,12 @@
 """Build the dual-dagger player, action clips, and game export.
 
 blender --background --python assets/models/player/build_rogue.py
+Add -- --scarf to build the playable scarf rogue.
+Add -- --set-021 to build the alternate rig and standalone weapons.
 """
 
+import runpy
+import sys
 from math import cos, radians, sin, tau
 from pathlib import Path
 
@@ -10,6 +14,20 @@ import bpy
 from mathutils import Euler, Vector
 
 OUTPUT = Path(__file__).resolve().parent
+alternate = "--set-021" in sys.argv
+scarf_rogue = "--scarf" in sys.argv
+outfit = None
+model = "dual_dagger_rogue"
+thigh_length, shin_length, sole_height = 3.09, 2.95, .7
+if alternate or scarf_rogue:
+    blades = runpy.run_path(str(OUTPUT / "set_021.py"))
+if alternate:
+    model = "rogue_set_021"
+elif scarf_rogue:
+    outfit = runpy.run_path(str(OUTPUT / "scarf_rogue.py"))
+    model = "scarf_rogue"
+    thigh_length, shin_length, sole_height = outfit["THIGH"], outfit["SHIN"], outfit["SOLE"]
+
 COLORS = {
     "Charcoal": 0x383E50,
     "Slate": 0x4A5365,
@@ -94,8 +112,13 @@ def part(name, parent, pivot, *pieces, fang=None):
             sections.append(ring(z, x, y, w, d))
         mesh.loft(sections, color)
     if fang is not None:
-        add_fang(mesh, fang)
+        if alternate:
+            blades["weapon"](mesh, fang, held=True)
+        else:
+            add_fang(mesh, fang)
     obj = mesh.create(name, palette, parent)
+    if alternate and fang is not None:
+        blades["finish"](obj)
     obj.location = pivot
     return obj
 
@@ -196,22 +219,26 @@ def build_limbs(root, chest, s):
         ("Skin", (-2.21, .36, .41), (-1.02, .51, .58), (-.41, .58, .63), (.23, .45, .51)),
         ("Charcoal", (-2.26, .46, .49), (-1.62, .51, .57), (-.84, .61, .66)),
         ("Ivory", (-1.92, .53, .55), (-1.71, .54, .59)))
-    wrist = part(side+"fang", elbow, (0, 0, -2.24),
-        ("Charcoal", (-.56, .39, .41), (-.12, .54, .56), (.37, .5, .49), (.57, .37, .35)),
-        ("Slate", (-.95, .24, .24), (1.21, .24, .24)),
-        ("Crimson", (.79, .37, .36), (1.24, .35, .29, .08*s), (1.86, .02, .02, .55*s)),
-        # Hooked silhouette, with a different crest on each hand.
-        ("Charcoal", (-3.66, .03, .04, .08*s), (-2.31, .94, .68, .02*s),
-         (-1.57, 1.27, .65), (-.88, 1.34, .51), (-.62, .57, .33)),
-        ("Charcoal", (-1.59, .54, .31, .86*s), (-.77, .44, .31, 1.22*s),
-         (.46, .025, .02, 1.74*s)),
-        ("Charcoal", (-1.63, .51, .28, -.74*s), (-.86, .42, .36, -1.02*s),
-         (.08, .03, .02, -1.26*s)),
-        ("Ivory" if s > 0 else "CrimsonEdge", (-3.59, .04, .06, .18*s),
-         (-2.01, .63, .79, -.11*s), (-1.41, .74, .82), (-.94, .09, .42, .19*s)),
-        ("Ivory" if s > 0 else "Crimson", (-2.92, .04, .05, .96*s),
-         (-1.77, .62, .68, .65*s), (-1.35, .18, .34, .43*s)),
-        fang=s)
+    hand = ("Charcoal", (-.56, .39, .41), (-.12, .54, .56), (.37, .5, .49), (.57, .37, .35))
+    if alternate:
+        wrist = part(side+"fang", elbow, (0, 0, -2.24), hand, fang=s)
+    else:
+        wrist = part(side+"fang", elbow, (0, 0, -2.24),
+            hand,
+            ("Slate", (-.95, .24, .24), (1.21, .24, .24)),
+            ("Crimson", (.79, .37, .36), (1.24, .35, .29, .08*s), (1.86, .02, .02, .55*s)),
+            # Hooked silhouette, with a different crest on each hand.
+            ("Charcoal", (-3.66, .03, .04, .08*s), (-2.31, .94, .68, .02*s),
+             (-1.57, 1.27, .65), (-.88, 1.34, .51), (-.62, .57, .33)),
+            ("Charcoal", (-1.59, .54, .31, .86*s), (-.77, .44, .31, 1.22*s),
+             (.46, .025, .02, 1.74*s)),
+            ("Charcoal", (-1.63, .51, .28, -.74*s), (-.86, .42, .36, -1.02*s),
+             (.08, .03, .02, -1.26*s)),
+            ("Ivory" if s > 0 else "CrimsonEdge", (-3.59, .04, .06, .18*s),
+             (-2.01, .63, .79, -.11*s), (-1.41, .74, .82), (-.94, .09, .42, .19*s)),
+            ("Ivory" if s > 0 else "Crimson", (-2.92, .04, .05, .96*s),
+             (-1.77, .62, .68, .65*s), (-1.35, .18, .34, .43*s)),
+            fang=s)
     thigh = part(side+"thigh", root, (.87*s, 0, 0),
         ("Charcoal", (-3.26, .48, .54), (-2.24, .61, .68), (-.94, .79, .86), (.4, .8, .81)),
         ("Slate", (-1.83, .72, .78), (-1.54, .75, .82)))
@@ -243,9 +270,14 @@ def pose(body, left, right, lead, bend, trail, flex):
 def key(frame, stance, bank, shift, flick, delays):
     pitch, twist, wind, left, right, *legs = stance
     rotate(chest, pitch, bank, twist)
-    rotate(head, -pitch*.86-21, -bank*.7, -twist*.74)
-    rotate(scarf, min(wind, 58-pitch), -bank+9, -twist*.85+12)
-    rotate(tail, flick*.72, bank*.8+8, -twist*.55)
+    if outfit:
+        rotate(head, -pitch*.86-25, -bank*.7, -twist*.59+4)
+        rotate(scarf, wind*.4, -bank*.56-15, -twist*.85+17.5-wind*.91)
+        rotate(tail, flick*.34, flick*.68+bank*.35-2, -twist*.27-flick*.37)
+    else:
+        rotate(head, -pitch*.86-21, -bank*.7, -twist*.74)
+        rotate(scarf, min(wind, 58-pitch), -bank+9, -twist*.85+12)
+        rotate(tail, flick*.72, bank*.8+8, -twist*.55)
     heights = []
     for i, (s, angles) in enumerate(((-1, left), (1, right))):
         arm, elbow, wrist, thigh, shin, foot = limbs[i]
@@ -255,19 +287,29 @@ def key(frame, stance, bank, shift, flick, delays):
             arm.rotation_euler = (chest.rotation_euler.to_matrix().transposed() @ aim).to_euler()
             rotate(elbow)
             # Counter the fang's curved tip so it continues the forearm line.
-            rotate(wrist, 0, s*19)
+            rotate(wrist, 0, s*(18 if outfit else 19))
         elif len(angles) == 3:
             swing, spread, curl = angles
+            if outfit:
+                swing += s*4-2
+                spread *= .725
             rotate(arm, swing, -s*spread)
             rotate(elbow, -curl)
             # Keep the long, curved tips beside the shins, pitched forward
             # enough to clear the floor as the shoulders roll.
             forearm = (chest.rotation_euler.to_matrix() @ arm.rotation_euler.to_matrix()
                        @ elbow.rotation_euler.to_matrix())
-            # Keep each blade in the sagittal plane, edge-on from the front.
-            carry = (Euler((radians(-57), 0, 0)).to_matrix()
-                     @ Euler((0, 0, radians(-s*90))).to_matrix()
-                     @ Euler((0, radians(s*19), 0)).to_matrix())
+            if outfit:
+                # Shorter blades can hang down and out in a relaxed grip.
+                carry_angles = (9, 7, 18) if s < 0 else (2, -6, -9)
+                carry = Euler(tuple(map(radians, carry_angles))).to_matrix()
+            else:
+                # Fan the alternate pair out to show the blade faces in front view.
+                spread_angle = 22 if alternate else 0
+                carry = (Euler((0, 0, radians(s*spread_angle))).to_matrix()
+                         @ Euler((radians(-67 if alternate else -57), 0, 0)).to_matrix()
+                         @ Euler((0, 0, radians(-s*(50 if alternate else 90)))).to_matrix()
+                         @ Euler((0, radians(s*19), 0)).to_matrix())
             # Stay on the same side of the Euler seam as the torso twists.
             reference = Euler((0, 0, radians(-s*90)))
             wrist.rotation_euler = (forearm.transposed() @ carry).to_euler("XYZ", reference)
@@ -278,14 +320,17 @@ def key(frame, stance, bank, shift, flick, delays):
             rotate(wrist, blade, -s*27)
         hip, knee = legs[2*i:2*i+2]
         # Shift the hips over the supporting leg, countering at the ankle.
-        abduction = -s*9 + shift*9
+        abduction = -s*(5 if outfit else 9) + shift*9
         rotate(thigh, -hip, abduction)
         rotate(shin, knee)
         foot.rotation_euler = (thigh.rotation_euler.to_matrix() @
                                shin.rotation_euler.to_matrix()).transposed().to_euler()
-        heights.append(.7 + cos(radians(abduction)) * (
-            3.09*cos(radians(hip)) + 2.95*cos(radians(knee-hip))))
-    root.location = (shift, 0, max(heights))
+        if outfit:
+            foot.rotation_euler = (foot.rotation_euler.to_matrix()
+                                   @ Euler((0, 0, radians(s*19))).to_matrix()).to_euler()
+        heights.append(sole_height + cos(radians(abduction)) * (
+            thigh_length*cos(radians(hip)) + shin_length*cos(radians(knee-hip))))
+    root.location = (shift*root.scale.x, 0, max(heights)*root.scale.z)
     for obj in joints:
         obj.keyframe_insert(data_path="location" if obj == root else "rotation_euler",
                             frame=frame + delays.get(obj, 0))
@@ -303,6 +348,17 @@ def clip(name, keys, lag=1):
         obj.animation_data.action = bpy.data.actions.new(name+" "+obj.name)
     for frame, stance, bank, shift, flick in keys:
         key(frame, stance, bank, shift, flick, delays if 0 < frame < keys[-1][0] else {})
+    if outfit:
+        # Keep the support foot on the floor between the authored keys.
+        # The hip path is nonlinear during a weight transfer (especially Dash).
+        # The game still owns the jump arc and the bank of the Flip.
+        shoes = [leg[-1] for leg in limbs]
+        for frame in range(keys[-1][0]+1):
+            scene.frame_set(frame)
+            contact = min((shoe.matrix_world @ v.co).z
+                          for shoe in shoes for v in shoe.data.vertices)
+            root.location.z -= contact
+            root.keyframe_insert(data_path="location", index=2, frame=frame)
     for obj in joints:
         anim = obj.animation_data
         action = anim.action
@@ -384,6 +440,16 @@ def acrobatics():
     # right knee down, right hand low and the other arm trailing behind.
     landing = pose((53, -24, 8), (36, 44, -33, 18, 5), (-51, 22, 12, 14, -85),
                    82, 98, 2, 102)
+    # The right hand gathers the charge overhead, then drives it into the
+    # seal. Match the first crouch of Flip at the handoff to free fall.
+    reach = pose((-7, -18, 30), (18, 32, 54), extended(1, 12, 61), 24, 35, 9, 18)
+    clip("Channel", [START,
+        (7, pose((13, -12, 21), (12, 24, 42), extended(1, 70, 5), 26, 34, 13, 26), -3, -.10, 5),
+        (16, reach, -5, -.11, 14),
+        (32, pose((-10, -21, 43), (21, 36, 57), extended(1, 15, 70), 22, 32, 9, 18), -5, -.12, 22),
+        (37, pose((9, -5, 48), (22, 47, 43), extended(1, 24, 26), 38, 55, 24, 46), -2, -.20, 12),
+        (42, pose((39, 8, 24), extended(-1, 62, 5), extended(1, 22, -50), 65, 92, 48, 85), 5, -.32, -25),
+        (48, crouch, -6, -.28, -18)], lag=.5)
     clip("Flip", [START, (2.4, crouch, -6, -.28, -18),
         (5, pose((9, -15, 36), *wide, 42, 55, -12, 38), -4, 0, -26),
         (11, pose((13, 0, 52), *wide, 94, 129, 58, 112), 0, 0, 21),
@@ -397,13 +463,14 @@ def acrobatics():
 
     # Stay planted while coiling. The root only travels on frames 20–36
     # (EaseFunction::Dash). Hold the cut while the scarf catches up.
-    load = pose((34, -42, 12), extended(-1, -38, -3), extended(1, -61, -2), 71, 94, 35, 91)
+    load = pose((34, -42, 12), extended(-1, -38, 0 if alternate else -3), extended(1, -61, 0 if alternate else -2), 71, 94, 35, 91)
     launch = pose((57, -14, 6), extended(-1, 4, -10), extended(1, 12, 4), 72, 96, -31, 22)
     release = pose((32, 31, 25), extended(-1, 68, -14), extended(1, 112, 6), 8, 60, 67, 49)
+    recovery_left, recovery_right = (-6, -6) if alternate else (-21, -17)
     clip("Dash", [START, (11, load, -9, -.46, -26), (20, load, -9, -.46, -12),
         (27, launch, -5, -.18, 15), (36, release, 9, .47, 28),
         (41, release, 9, .47, 8), (50, release, 9, .47, -16),
-        (53, pose((21, 14, 23), extended(-1, 41, -21), extended(1, 48, -17),
+        (53, pose((21, 14, 23), extended(-1, 41, recovery_left), extended(1, 48, recovery_right),
                   16, 43, 42, 47), 5, .28, -15),
         (56, pose((16, 8, 20), (-16, 23, 60), (-16, 23, 60), 20, 33, 31, 43),
          3, .23, -14), END], lag=1)
@@ -415,12 +482,18 @@ scene = bpy.context.scene
 scene.render.fps = 60
 scene.frame_start = 0
 scene.frame_end = 120
-palette = material_palette()
 root = bpy.data.objects.new("Rogue", None)
 bpy.context.collection.objects.link(root)
-chest, head, scarf, tail = build_body(root)
-limbs = [build_limbs(root, chest, s) for s in (-1, 1)]
-joints = list(scene.objects)
+if outfit:
+    (chest, head, scarf, tail), limbs = outfit["build"](root, blades["weapon"])
+    # Scale from the soles, with a little extra height under the 35° camera.
+    size = 1.29
+    root.scale = (size, size, size*1.04)
+else:
+    palette = material_palette()
+    chest, head, scarf, tail = build_body(root)
+    limbs = [build_limbs(root, chest, s) for s in (-1, 1)]
+joints = [root, chest, head, scarf, tail, *limbs[0], *limbs[1]]
 locomotion()
 melee()
 acrobatics()
@@ -431,18 +504,50 @@ for screen in bpy.data.screens:
     for area in screen.areas:
         if area.type == "VIEW_3D":
             space = area.spaces.active
-            space.shading.color_type = "MATERIAL"
+            space.shading.color_type = "TEXTURE" if outfit else "MATERIAL"
+            if outfit:
+                space.shading.light = "FLAT"
             space.shading.show_specular_highlight = False
             space.overlay.show_overlays = False
             view = space.region_3d
             view.view_perspective = "ORTHO"
-            view.view_rotation = Vector((0.55, -1, 0.82)).to_track_quat("Z", "Y")
-            view.view_location = (0, 0, 8.25)
-            view.view_distance = 26
-bpy.ops.wm.save_as_mainfile(filepath=str(OUTPUT / "dual_dagger_rogue.blend"))
+            direction = (-.29, -1, .52) if outfit else (.55, -1, .82)
+            view.view_rotation = Vector(direction).to_track_quat("Z", "Y")
+            view.view_location = (0, 0, 8.5*size if outfit else 8.25)
+            view.view_distance = 26*size if outfit else 26
 for obj in joints:
     for track in obj.animation_data.nla_tracks:
         track.mute = False
 bpy.ops.export_scene.gltf(
-    filepath=str(OUTPUT / "dual_dagger_rogue.glb"), export_format="GLB",
-    export_animation_mode="NLA_TRACKS", export_yup=True, export_texcoords=False)
+    filepath=str(OUTPUT / f"{model}.glb"), export_format="GLB",
+    export_animation_mode="NLA_TRACKS", export_yup=True, export_texcoords=bool(outfit))
+
+# Save the artist's scene in Idle, with the portrait camera outside the GLB.
+for obj in joints:
+    for track in obj.animation_data.nla_tracks:
+        track.mute = track.name != "Idle"
+scene.frame_set(0)
+if outfit:
+    outfit["setup_studio"](scene, head, size)
+bpy.ops.wm.save_as_mainfile(filepath=str(OUTPUT / f"{model}.blend"))
+
+if alternate:
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete()
+    for side, name in [(-1, "Bloodthorn"), (1, "Ashen")]:
+        mesh = Mesh()
+        blades["weapon"](mesh, side)
+        obj = mesh.create(name, palette, None)
+        blades["finish"](obj)
+        blades["display_pose"](obj, side)
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == "VIEW_3D":
+                view = area.spaces.active.region_3d
+                view.view_rotation = Vector((0, -1, 0)).to_track_quat("Z", "Y")
+                view.view_location = (0, 0, 0)
+                view.view_distance = 18
+    bpy.ops.wm.save_as_mainfile(filepath=str(OUTPUT / "bloodthorn_ashen.blend"))
+    bpy.ops.export_scene.gltf(
+        filepath=str(OUTPUT / "bloodthorn_ashen.glb"), export_format="GLB",
+        export_animations=False, export_yup=True, export_texcoords=False)

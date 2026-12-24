@@ -1,7 +1,8 @@
 use std::time::Duration;
 
 use bevy::prelude::{
-    Bundle, Commands, Component, Entity, MessageWriter, Query, Res, Time, Timer, With, Without,
+    Bundle, Commands, Component, Entity, MessageWriter, Query, Res, Time, Timer, Vec2, With,
+    Without,
 };
 
 use crate::{
@@ -104,9 +105,21 @@ impl Level {
     }
 }
 
+/// Which of his two blades a hit belongs to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Blade {
+    Red,
+    Blue,
+    Both,
+}
+
 #[derive(Component)]
 pub struct Revenge {
     pub amount: f32,
+    /// How much of the amount came from the red blade. The rest is blue.
+    pub red: f32,
+    /// Where the two sides met, zero to one, while Revenge is on.
+    pub meet: f32,
     pub decay: f32,
     pub active_decay: f32,
     pub active: bool,
@@ -117,6 +130,8 @@ impl Default for Revenge {
     fn default() -> Self {
         Self {
             amount: 0.0,
+            red: 0.0,
+            meet: 0.5,
             decay: 2.5,
             active_decay: 14.0,
             active: false,
@@ -126,10 +141,39 @@ impl Default for Revenge {
 }
 
 impl Revenge {
-    pub fn record_damage(&mut self, damage_dealt: u32) {
+    pub fn record(&mut self, damage_dealt: u32, blade: Blade) {
+        self.fill(damage_dealt as f32 * 0.075, blade);
+    }
+
+    pub fn fill(&mut self, rage: f32, blade: Blade) {
         if !self.active {
-            self.amount = (self.amount + damage_dealt as f32 * 0.075).min(self.total);
+            let gain = rage.min(self.total - self.amount);
+            self.amount += gain;
+            self.red += gain
+                * match blade {
+                    Blade::Red => 1.0,
+                    Blade::Blue => 0.0,
+                    Blade::Both => 0.5,
+                };
         }
+    }
+
+    /// The red and the blue part of the bar, zero to one.
+    pub fn sides(&self) -> Vec2 {
+        Vec2::new(self.red, self.amount - self.red) / self.total.max(1.0)
+    }
+
+    /// What is left of the bar in Revenge. It runs out from both ends to where they met.
+    pub fn span(&self, left: f32) -> (f32, f32) {
+        (
+            self.meet * (1.0 - left),
+            self.meet + (1.0 - self.meet) * left,
+        )
+    }
+
+    /// One when red and blue met in the middle, zero when only one blade was used.
+    pub fn balance(&self) -> f32 {
+        1.0 - (self.meet * 2.0 - 1.0).abs()
     }
 
     pub fn multiplier(&self) -> f32 {
@@ -142,7 +186,8 @@ impl Revenge {
 
     fn decay(&self) -> f32 {
         match self.active {
-            true => self.active_decay,
+            // Up to 35% longer when both blades did the same work.
+            true => self.active_decay / (1.0 + 0.35 * self.balance()),
             false => self.decay,
         }
     }
@@ -150,17 +195,43 @@ impl Revenge {
 
 #[derive(Component)]
 pub struct Cooldown {
+    reserve: bool,
     pub timer: Timer,
 }
 impl Cooldown {
     pub fn new(millis: u32) -> Self {
         Self {
+            reserve: false,
             timer: Timer::from_seconds(millis as f32 / 1000., bevy::time::TimerMode::Once),
         }
     }
 
     pub fn is_ready(&self) -> bool {
-        self.timer.is_finished()
+        self.reserve || self.timer.is_finished()
+    }
+
+    pub fn charges(&self) -> u8 {
+        self.reserve as u8 + self.timer.is_finished() as u8
+    }
+
+    pub fn spend_dash(&mut self, double: bool) {
+        if self.timer.is_finished() {
+            self.timer.reset();
+            self.reserve = double;
+        } else {
+            // Spending the final charge leaves the first recharge running.
+            self.reserve = false;
+        }
+    }
+
+    pub fn recharge_dash(&mut self, time: Duration, double: bool) {
+        let overflow = time.saturating_sub(self.timer.remaining());
+        self.update(time);
+        if double && !self.reserve && self.timer.is_finished() {
+            self.reserve = true;
+            self.timer.reset();
+            self.timer.tick(overflow);
+        }
     }
 
     pub fn reset(&mut self) {
@@ -241,13 +312,18 @@ pub fn level_up(
 
 pub fn revenge_mode(mut query: Query<&mut Revenge>, time: Res<Time>) {
     for mut revenge in &mut query {
-        if revenge.amount >= revenge.total {
+        if revenge.amount >= revenge.total && !revenge.active {
             revenge.active = true;
+            revenge.meet = (revenge.red / revenge.amount).clamp(0.0, 1.0);
         }
 
-        revenge.amount = (revenge.amount - revenge.decay() * time.delta_secs()).max(0.0);
+        let before = revenge.amount;
+        revenge.amount = (before - revenge.decay() * time.delta_secs()).max(0.0);
         if revenge.amount == 0.0 {
             revenge.active = false;
+            revenge.red = 0.0;
+        } else {
+            revenge.red *= revenge.amount / before;
         }
     }
 }
@@ -259,17 +335,65 @@ mod tests {
     use super::*;
 
     #[test]
+    fn second_dash_preserves_partial_recharge() {
+        let mut dash = Cooldown::new(650);
+        dash.recharge_dash(Duration::from_millis(1300), true);
+        assert_eq!(dash.charges(), 2);
+        dash.spend_dash(true);
+        dash.recharge_dash(Duration::from_millis(550), true);
+        assert_eq!(dash.charges(), 1);
+        dash.spend_dash(true);
+        assert!(!dash.is_ready());
+        dash.recharge_dash(Duration::from_millis(110), true);
+        assert_eq!(dash.charges(), 1);
+        dash.recharge_dash(Duration::from_millis(640), true);
+        assert_eq!(dash.charges(), 2);
+    }
+
+    #[test]
     fn revenge_takes_sustained_damage_and_cannot_refill_while_active() {
         let mut revenge = Revenge::default();
-        revenge.record_damage(600);
+        revenge.record(600, Blade::Both);
         assert!(revenge.amount < revenge.total * 0.5);
 
-        revenge.record_damage(2000);
+        revenge.record(2000, Blade::Both);
         assert_eq!(revenge.amount, revenge.total);
         revenge.active = true;
         revenge.amount = 40.0;
-        revenge.record_damage(600);
+        revenge.record(600, Blade::Both);
         assert_eq!(revenge.amount, 40.0);
+    }
+
+    #[test]
+    fn both_sides_fill_one_bar_and_the_middle_lasts_longer() {
+        let seconds = |hits: &[(f32, Blade)]| {
+            let mut app = App::new();
+            app.init_resource::<Time>()
+                .add_systems(Update, revenge_mode);
+            let mut rage = Revenge::default();
+            for &(amount, blade) in hits {
+                rage.fill(amount, blade);
+            }
+            let id = app.world_mut().spawn(rage).id();
+            let mut frames = 0;
+            loop {
+                app.world_mut()
+                    .resource_mut::<Time>()
+                    .advance_by(Duration::from_millis(10));
+                app.update();
+                if !app.world().get::<Revenge>(id).unwrap().active {
+                    break;
+                }
+                frames += 1;
+            }
+            assert!(frames == 0 || app.world().get::<Revenge>(id).unwrap().red == 0.0);
+            frames as f32 / 100.0
+        };
+        let only_red = seconds(&[(125.0, Blade::Red)]);
+        let mixed = seconds(&[(60.0, Blade::Red), (60.0, Blade::Blue), (5.0, Blade::Both)]);
+        assert!((only_red - 125.0 / 14.0).abs() < 0.05, "{only_red}");
+        assert!((mixed - 125.0 * 1.35 / 14.0).abs() < 0.05, "{mixed}");
+        assert_eq!(seconds(&[(100.0, Blade::Red)]), 0.0);
     }
 
     #[test]

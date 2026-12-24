@@ -8,6 +8,7 @@ mod animation;
 mod attack;
 mod boss;
 mod collision;
+mod colors;
 mod controller;
 mod effects;
 mod enemy;
@@ -21,6 +22,7 @@ mod movement;
 mod pickup;
 mod progression;
 mod player;
+mod playground;
 mod rendering;
 mod sorting;
 mod state;
@@ -38,7 +40,7 @@ enum GameState {
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins.set(ImagePlugin::default_nearest()))
-        .insert_resource(ClearColor(Color::srgb(20. / 255., 0. / 255., 25. / 255.)))
+        .add_plugins(colors::ColorsPlugin)
         .insert_resource(KeyMaps::default())
         .init_state::<GameState>()
         .add_plugins(LoadingPlugin)

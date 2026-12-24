@@ -5,72 +5,76 @@ struct Swoosh {
     trail: vec4<f32>,
     edge: vec4<f32>,
     bevel: vec4<f32>,
-    stroke: vec4<f32>,
+    stroke: vec2<f32>,
+    other: array<vec4<f32>, 4>,
+    power: vec4<f32>,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> swing: Swoosh;
+@group(constants::MATERIAL_BIND_GROUP) @binding(1) var poses: texture_2d<f32>;
 
-// The outside edge follows the collider. Curl the leading end inward
-// and pull two uneven points out behind the broad part of the blade.
-fn band(u: f32, v: f32) -> u32 {
-    let t = swing.stroke.x;
-    let release = smoothstep(0.40, 0.55, t);
-    let tail = 0.48 * release;
-    let along = (u - tail) / (1.0 - tail);
-    if along <= 0.0 || along >= 1.0 {
-        return 0u;
-    }
+fn hash(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2(127.1, 311.7)) + swing.power.w) * 43758.5453); }
 
-    let crest = 0.36 + 0.42 * smoothstep(0.0, 0.45, t) - 0.12 * release;
-    let wake = crest - along;
-    let shoulder = 1.0 - smoothstep(0.0, 0.46, abs(wake));
-    let taper = smoothstep(0.0, 0.38, along) * smoothstep(0.0, 0.26, 1.0 - along);
-    let width = swing.stroke.z * (0.25 + 0.74 * shoulder) * taper
-        * (0.77 + 0.23 * smoothstep(0.0, 0.15, t)) * (1.0 - 0.44 * release);
-    let curl = smoothstep(0.75, 1.0, along);
-    let depth = v - 0.34 * curl * curl - 0.055 * (1.0 - taper);
+// Keep transparent borders between poses. Integer loads preserve the drawn
+// pixel clusters when the collider rotates or a weapon upgrade stretches it.
+// X is the stroke of the first blade, Y of the second.
+fn shades(p: vec2<i32>, pose: i32) -> vec2<u32> {
+    if pose >= 4 || any(p < vec2(0)) || any(p >= vec2(48, 24)) {
+        return vec2(0u);
+    }
+    let row = p.y + pose * 24;
+    let left = u32(round(3.0 * textureLoad(poses, vec2(p.x, row), 0).r));
+    let right = u32(round(3.0 * textureLoad(poses, vec2(47 - p.x, row), 0).r));
+    return vec2(select(left, 0u, swing.stroke.y < 0.0), select(right, 0u, swing.stroke.y > 0.0));
+}
 
-    // A long inner whisker joins the shoulder, separated by open pixels.
-    let spur = 1.0 - abs(wake - 0.26) / 0.26;
-    let gap = depth - width - 0.37 * wake;
-    if wake > 0.0 && abs(gap) < 0.088 * spur * (1.0 - 0.55 * release) {
-        return select(1u, 3u, abs(gap) < 0.057 * spur);
-    }
-    if depth < 0.0 || depth > width || width < 0.014 {
-        return 0u;
-    }
-    let ink = min(swing.stroke.w, width * 0.2);
-    if depth < ink || depth > width - ink {
-        return 1u;
-    }
+// Red and storm fray like dry ink: short strokes go missing, more in the thin parts.
+fn frayed(tone: u32, p: vec2<i32>, pose: i32) -> bool {
+    let strand = hash(vec2(floor(f32(p.x) / 3.0), f32(p.y)) + 13.0 * f32(pose));
+    return tone < 3u && strand < select(0.16, 0.5, tone == 1u) + 0.06 * f32(pose);
+}
 
-    let across = depth / width;
-    let notch = 1.0 - abs(wake - 0.21) / 0.19;
-    if abs(across - (1.04 - 1.85 * wake)) < 0.19 * notch {
-        return 0u;
+fn pixel(p: vec2<i32>, pose: i32) -> vec4<f32> {
+    let both = shades(p, pose);
+    let above = shades(p - vec2(0, 1), pose);
+    let red = both.x > 0u && !frayed(both.x, p, pose);
+    let storm = swing.power.x > 0.5 && swing.power.y > 0.5 && swing.stroke.y != 0.0;
+    if both.y > 0u && !(storm && frayed(both.y, p, pose)) {
+        var tones = swing.other;
+        return tones[both.y];
     }
-    if across < 0.26 && shoulder > 0.55 {
-        return 4u;
+    if red {
+        if both.x == 3u { return swing.bevel; }
+        if both.x == 2u { return swing.edge; }
+        return swing.trail;
     }
-    return select(2u, 3u, across < 0.46 + 0.25 * shoulder);
+    if above.y > 0u { return swing.other[0]; }
+    if above.x > 0u && !frayed(1u, p, pose) { return swing.ink; }
+    // A few sparks that jump off the blue one.
+    if swing.power.y > 0.5 {
+        let jump = i32(hash(vec2(f32(p.x / 2), f32(pose))) * 5.0) - 2;
+        let near = shades(p + vec2(0, jump), pose);
+        if near.y == 3u && hash(vec2(f32(p.x), 7.0 + f32(pose))) > 0.72 { return swing.other[1]; }
+    }
+    return vec4(0.0);
 }
 
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
-    let direction = swing.stroke.y;
-    let u = select(in.uv.x, 1.0 - in.uv.x, direction < 0.0);
-    var shade = band(u, in.uv.y);
-    if direction == 0.0 {
-        shade = max(shade, band(1.0 - u, in.uv.y));
+    // The second UV range is the projected shadow of the same drawing.
+    let shadow = in.uv.y > 1.5;
+    let uv = in.uv - vec2(0.0, select(0.0, 2.0, shadow));
+    let p = vec2<i32>(floor(uv * vec2(48.0, 24.0)));
+    let pose = i32(swing.stroke.x);
+    let current = pixel(p, pose);
+    let blend = fract(swing.stroke.x);
+    var color = current;
+    if blend > 0.0 {
+        // Only smooth playback samples a second drawing. The fifth row is empty.
+        color = mix(current, pixel(p, pose + 1), blend);
     }
-    if shade == 0u {
-        discard;
+    if shadow {
+        return vec4(0.0, 0.0, 0.0, color.a * 0.32);
     }
-    if shade == 1u {
-        return swing.ink;
-    }
-    if shade == 4u {
-        return swing.bevel;
-    }
-    return select(swing.trail, swing.edge, shade == 3u);
+    return vec4(color.rgb / max(color.a, 0.001), color.a * 0.86);
 }

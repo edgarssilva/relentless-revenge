@@ -6,10 +6,13 @@ use bevy::{
     shader::ShaderRef,
 };
 
+use crate::colors::{colors, Pick};
+
 pub(crate) type OrbMaterial = ExtendedMaterial<StandardMaterial, OrbGlow>;
 
 #[derive(Asset, AsBindGroup, Clone, Debug, TypePath)]
 pub(crate) struct OrbGlow {
+    paint: Pick,
     #[uniform(100)]
     tint: Vec4,
     #[uniform(100)]
@@ -22,8 +25,14 @@ impl MaterialExtension for OrbGlow {
     }
 }
 
+impl OrbGlow {
+    pub(super) fn repaint(&mut self) {
+        self.tint = (self.paint)(colors()).linear().extend(1.);
+    }
+}
+
 /// Pulse speed, stripe density, and rim strength are independent per reward.
-pub(crate) fn orb_material(tint: Color, pulse: f32, stripes: f32, rim: f32) -> OrbMaterial {
+pub(crate) fn orb_material(paint: Pick, pulse: f32, stripes: f32, rim: f32) -> OrbMaterial {
     OrbMaterial {
         base: StandardMaterial {
             unlit: true,
@@ -31,7 +40,8 @@ pub(crate) fn orb_material(tint: Color, pulse: f32, stripes: f32, rim: f32) -> O
             ..default()
         },
         extension: OrbGlow {
-            tint: Vec4::from_array(tint.to_linear().to_f32_array()),
+            paint,
+            tint: paint(colors()).linear().extend(1.),
             pattern: Vec4::new(pulse, stripes, rim, 0.0),
         },
     }

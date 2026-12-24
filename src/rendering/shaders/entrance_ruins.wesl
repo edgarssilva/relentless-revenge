@@ -66,11 +66,14 @@ fn pillar(origin: vec3<f32>, direction: vec3<f32>) -> f32 {
     return select(0.0, tone * fade, point.z <= broken_edge);
 }
 
-fn dither_stone(pixel: vec2<i32>, amount: f32, shadow: vec3<f32>, light: vec3<f32>) -> vec3<f32> {
+fn dither_threshold(pixel: vec2<i32>) -> f32 {
     let bayer = array(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
     let index = (pixel.y & 3) * 4 + (pixel.x & 3);
-    let threshold = (f32(bayer[index]) + 0.5) / 16.0;
-    return select(shadow, light, amount > threshold);
+    return (f32(bayer[index]) + 0.5) / 16.0;
+}
+
+fn banded_stone(amount: f32, shadow: vec3<f32>, light: vec3<f32>) -> vec3<f32> {
+    return mix(shadow, light, round(amount * 5.0) / 5.0);
 }
 
 fn dust_texel(
@@ -207,9 +210,7 @@ fn entrance_ruins(
 ) -> vec3<f32> {
     let direction = -view.world_from_view[2].xyz;
     let backdrop = palette[0].linear_rgb;
-    if direction.x >= -0.01 || direction.y <= 0.01 || direction.z >= -0.01 {
-        return backdrop;
-    }
+    let faces_wall = direction.x < -0.01 && direction.y > 0.01 && direction.z < -0.01;
 
     let point = vec2<f32>(pixel) + 0.5;
     let ndc = point / size * vec2(2.0, -2.0) + vec2(-1.0, 1.0);
@@ -224,8 +225,12 @@ fn entrance_ruins(
     let screen_y = (point.y - guard_texels) / visible.y;
     let far_origin = floor_point - floor_center * 0.90 + up * (0.18 * view_height);
     let near_origin = floor_point - floor_center * 0.67 + up * (0.27 * view_height);
-    let distant = arcade_wall(far_origin, direction) * smoothstep(0.24, 0.54, screen_y);
-    let near = pillar(near_origin, direction) * smoothstep(0.31, 0.58, screen_y);
+    var distant = 0.0;
+    var near = 0.0;
+    if faces_wall {
+        distant = arcade_wall(far_origin, direction) * smoothstep(0.24, 0.54, screen_y);
+        near = pillar(near_origin, direction) * smoothstep(0.31, 0.58, screen_y);
+    }
 
     let width = visible.x;
     let travel = dust_travel(size, width, ruins.xyz, view);
@@ -247,8 +252,8 @@ fn entrance_ruins(
     }
     let veil = mist((frame + travel * 135.0) / vec2(98.0, 21.0) + vec2(seconds * 0.037, 0.0));
     scene = mix(scene, dusk, smoothstep(0.32, 0.92, veil) * haze * 0.33);
-    let far_stone = dither_stone(pixel, distant, scene, mix(scene, palette[5].linear_rgb, 0.36));
-    var stone = dither_stone(pixel, near, far_stone, mix(slate, palette[5].linear_rgb, 0.42));
+    let far_stone = banded_stone(distant, scene, mix(scene, palette[5].linear_rgb, 0.36));
+    var stone = banded_stone(near, far_stone, mix(slate, palette[5].linear_rgb, 0.42));
 
     // Sparse chips falling behind the platform, on a separate plane from the rising dust.
     let chip = dust_texel(frame + travel * 178.0, 1.0, vec2(157.0, 212.0), seconds * vec2(-1.5, 23.0));

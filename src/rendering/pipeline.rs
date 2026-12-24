@@ -44,7 +44,10 @@ pub(crate) struct PixelPostProcessSettings {
     pub entrance_floor: u32,
     pub edge_light: Vec3,
     pub abyss: u32,
+    // Exit center in xyz, normalized opening progress in w.
     pub exit_light: Vec4,
+    // Stepped time, portal design, hold progress, outer radius (zero without an exit).
+    pub portal: Vec4,
     pub ruins: Vec4,
     // Ground position in xyz, with lift plus one in w. Zero w disables the shadow.
     pub player_shadow: Vec4,
@@ -56,6 +59,17 @@ pub(crate) struct PixelPostProcessSettings {
     pub ripples: [Vec4; 2],
     // World-space contact and age in seconds. Zero age disables the strike.
     pub ground_strike: Vec4,
+    // Stepped coverage, continuous shaft clock and short-wipe flag.
+    pub shaft: Vec3,
+    pub shaft_region: u32,
+    pub dust_frame: f32,
+    pub discharge: f32,
+    pub departure: u32,
+    pub channel: f32,
+    pub channel_hand: Vec4,
+    // World position and scale, then the camera-space stroke and visibility.
+    pub eye: Vec4,
+    pub eye_axis: Vec4,
     pub(super) light_count: u32,
     pub(super) lights: [LightSample; MAX_LIGHTS],
     pub(super) palette: [PaletteSwatch; PALETTE_SIZE],

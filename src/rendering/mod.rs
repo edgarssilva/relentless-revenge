@@ -1,12 +1,19 @@
+pub(crate) mod blades;
 mod canvas;
+pub(crate) mod cinematic;
 mod contact_shadows;
+pub(crate) mod feedback;
 mod health_bars;
+mod hud;
+pub(crate) mod impact;
 pub(crate) mod lights;
 mod orb;
 mod palette;
 mod pipeline;
 pub mod plugin;
-mod swoosh;
+pub(crate) mod repaint;
+mod smoke;
+pub(crate) mod swoosh;
 mod toon;
 
 pub(crate) use canvas::PixelSnappedVisual;

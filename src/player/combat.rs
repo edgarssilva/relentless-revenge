@@ -60,6 +60,11 @@ pub(crate) enum RunUpgrade {
     BloodPrice,
     Ambush,
     Cleave,
+    Backblast,
+    SplitBell,
+    LooseSpring,
+    EchoingSteel,
+    HeavyLanding,
 }
 
 #[derive(Component)]
@@ -90,6 +95,15 @@ impl PlayerCombat {
 
     pub fn has(&self, upgrade: RunUpgrade) -> bool {
         self.upgrades.contains(&upgrade)
+    }
+
+    /// In the order he stole them.
+    pub fn upgrades(&self) -> &[RunUpgrade] {
+        &self.upgrades
+    }
+
+    pub fn bell_choir(&self) -> bool {
+        self.has(RunUpgrade::SplitBell) && self.has(RunUpgrade::Backblast)
     }
 
     pub fn steps(&self) -> &[ComboStep] {
@@ -133,6 +147,11 @@ impl PlayerCombat {
             }
             RunUpgrade::DamagingDash
             | RunUpgrade::ChainHook
+            | RunUpgrade::LooseSpring
+            | RunUpgrade::EchoingSteel
+            | RunUpgrade::HeavyLanding
+            | RunUpgrade::Backblast
+            | RunUpgrade::SplitBell
             | RunUpgrade::BloodPrice
             | RunUpgrade::Ambush => {}
         }

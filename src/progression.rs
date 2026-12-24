@@ -1,3 +1,4 @@
+pub(crate) mod menu;
 use bevy::prelude::*;
 use bevy_persistent::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -63,7 +64,12 @@ pub(crate) struct Profile {
 pub(crate) type Save = Persistent<Profile>;
 
 const MILESTONE: u32 = 50;
-const RELICS: [(RunUpgrade, &str); 5] = [
+pub(crate) const RELICS: [(RunUpgrade, &str); 10] = [
+    (RunUpgrade::Backblast, "Backblast   burst where you start a dash"),
+    (RunUpgrade::SplitBell, "Split Bell   dagger kills explode"),
+    (RunUpgrade::LooseSpring, "Loose Spring   second dash charge"),
+    (RunUpgrade::EchoingSteel, "Echoing Steel   third cut repeats at 50%"),
+    (RunUpgrade::HeavyLanding, "Heavy Landing   flip pulls enemies in"),
     (RunUpgrade::Cleave, "Cleave   wider third swing"),
     (RunUpgrade::Ambush, "Ambush   double first hit after dash"),
     (RunUpgrade::LongBlades, "Long Blades   +40% reach"),
@@ -101,20 +107,6 @@ impl Profile {
         }
     }
 
-    pub fn shop(&self) -> String {
-        let cost = |rank| Self::price(rank).map_or("MAX".into(), |n| format!("{n} G"));
-        let mission = if self.combat_dashes < MILESTONE {
-            format!(
-                "Footwork   {} / {MILESTONE} combat dashes",
-                self.combat_dashes
-            )
-        } else {
-            format!("[3] Footwork   {:?}   (cycle)", self.style)
-        };
-        format!("Bank   {} G\n[1] Daggers +3%   {}/5   {}\n[2] Health +5%   {}/5   {}\n{mission}\n[F5] New run",
-            self.coins, self.blades, cost(self.blades), self.hide, cost(self.hide))
-    }
-
     pub fn apply(&self, commands: &mut Commands, player: Entity, manifest: &PlayerManifest) {
         let base = &manifest.player_data;
         let bonus =
@@ -149,6 +141,15 @@ pub(crate) fn setup(commands: &mut Commands, dir: &std::path::Path) {
 }
 
 pub(crate) fn register(app: &mut App) {
+    menu::register(app);
+    app.add_systems(
+        Update,
+        crate::boss::chain_hook
+            .run_if(in_state(GameState::InGame))
+            .run_if(crate::rendering::cinematic::playing)
+            .after(attack_ability)
+            .before(InGameSet::Post),
+    );
     app.add_systems(
         Update,
         (
@@ -158,14 +159,13 @@ pub(crate) fn register(app: &mut App) {
             record_dash
                 .after(dash_ability)
                 .before(crate::movement::easing::ease_to_position),
-            crate::boss::chain_hook
-                .after(attack_ability)
-                .before(InGameSet::Post),
+
             bank.after(crate::pickup::collect_pickups)
                 .before(InGameSet::Post),
             record_boss.after(crate::floor::resolve_boss_defeat),
             choose_relic
-                .after(crate::floor::generate_floor)
+                .run_if(crate::rendering::cinematic::playing)
+                .after(crate::rendering::cinematic::on_spawn)
                 .before(InGameSet::Normal),
         )
             .run_if(in_state(GameState::InGame))
@@ -242,6 +242,7 @@ pub(crate) fn won(floor: &FloorResource, portal: &PortalProgress) -> bool {
 }
 
 fn between_runs(
+    menu: Option<Res<menu::Menu>>,
     keys: Res<ButtonInput<KeyCode>>,
     players: Query<Entity, With<Player>>,
     mut save: ResMut<Save>,
@@ -259,16 +260,17 @@ fn between_runs(
     if !players.is_empty() && !won(&floor, &portal) {
         return;
     }
-    if keys.just_pressed(KeyCode::Digit1) {
+    let clicked = menu.as_ref().and_then(|m| m.clicked);
+    if keys.just_pressed(KeyCode::Digit1) || clicked == Some(menu::Action::Blades) {
         save.buy(true);
     }
-    if keys.just_pressed(KeyCode::Digit2) {
+    if keys.just_pressed(KeyCode::Digit2) || clicked == Some(menu::Action::Health) {
         save.buy(false);
     }
-    if keys.just_pressed(KeyCode::Digit3) {
+    if keys.just_pressed(KeyCode::Digit3) || clicked == Some(menu::Action::Style) {
         save.cycle();
     }
-    if !keys.just_pressed(KeyCode::F5) {
+    if !keys.just_pressed(KeyCode::F5) && clicked != Some(menu::Action::Retry) {
         return;
     }
     for player in &players {
@@ -285,10 +287,16 @@ fn between_runs(
     requests.write(TriggerNextFloorMessage);
 }
 
-pub(crate) fn relic_menu(offer: &[usize]) -> String {
+pub(crate) fn relic_menu(offer: &[usize], build: &PlayerCombat) -> String {
     let mut menu = String::from("Pick a relic for this run");
     for (i, &id) in offer.iter().enumerate() {
-        menu.push_str(&format!("\n[{}] {}", i + 1, RELICS[id].1));
+        let (power, description) = RELICS[id];
+        menu.push_str(&format!("\n[{}] {}", i + 1, description));
+        if (power == RunUpgrade::Backblast && build.has(RunUpgrade::SplitBell))
+            || (power == RunUpgrade::SplitBell && build.has(RunUpgrade::Backblast))
+        {
+            menu.push_str("\n    + Bell Choir   burst kills explode too");
+        }
     }
     menu
 }
@@ -298,6 +306,7 @@ pub(crate) fn relics(build: &PlayerCombat) -> String {
         .iter()
         .filter(|(power, _)| build.has(*power))
         .map(|(_, name)| format!("\n{name}"))
+        .chain(build.bell_choir().then(|| "\nBell Choir   burst kills explode too".to_owned()))
         .collect()
 }
 
@@ -332,6 +341,7 @@ fn choose_relic(
 fn roll_offer(floor: &mut FloorResource, build: &PlayerCombat) {
     floor.relic_offer = (0..RELICS.len())
         .filter(|&id| !build.has(RELICS[id].0))
+        .filter(|&id| RELICS[id].0 != RunUpgrade::HeavyLanding || build.has_finisher())
         .collect();
     Rng::new().shuffle(&mut floor.relic_offer);
     floor.relic_offer.truncate(3);

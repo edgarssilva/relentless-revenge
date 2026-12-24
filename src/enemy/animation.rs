@@ -46,6 +46,7 @@ pub(super) fn animate(
             Option<&MawState>,
             Option<&EyeAttack>,
             Option<&Gargoyle>,
+            Option<&super::Ability>,
             Has<Knockup>,
             Has<EaseTo>,
         ),
@@ -54,7 +55,7 @@ pub(super) fn animate(
     mut models: Query<(&mut Motion, &mut MorphWeights)>,
 ) {
     for (mut motion, mut morphs) in &mut models {
-        let Ok((transform, maw, eye, gargoyle, airborne, pushed)) = enemies.get(motion.owner)
+        let Ok((transform, maw, eye, gargoyle, ability, airborne, pushed)) = enemies.get(motion.owner)
         else {
             continue;
         };
@@ -102,6 +103,9 @@ pub(super) fn animate(
             attack_phase: maw.map(std::mem::discriminant),
             moving,
         };
+        if let Some(ability) = ability {
+            morphs.weights_mut()[3] = ability.crouch();
+        }
         if *style == PoseStyle::Stepped && motion.last_sample.as_ref() == Some(&sample) {
             continue;
         }

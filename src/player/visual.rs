@@ -17,7 +17,8 @@ use crate::{
     layers::{local_z, world_z},
     movement::{direction::Direction, easing::EaseTo, iso_mul},
     rendering::{
-        actor_material, toon_material, ActorOutline, PixelSnappedVisual, ToonMaterial, ToonRamp,
+        actor_material, repaint::HeroPaint, toon_material, ActorOutline, PixelSnappedVisual,
+        ToonMaterial, ToonRamp,
     },
     state::State,
     stats::{MovementSpeed, Revenge},
@@ -26,7 +27,8 @@ use crate::{
 use super::{combat::StrikePattern, Player};
 
 const IDLE_SPEED: f32 = 0.72;
-const MODEL: &str = "models/player/dual_dagger_rogue.glb";
+const MODEL: &str = "models/player/scarf_rogue.glb";
+const PALETTE: &str = "Rogue palette";
 
 #[derive(Component, Default)]
 pub(crate) struct PlayerVisual {
@@ -40,12 +42,25 @@ struct Playback {
     walk: AnimationNodeIndex,
     attacks: [AnimationNodeIndex; 4],
     dash: AnimationNodeIndex,
+    channel: AnimationNodeIndex,
 }
+
+#[derive(Component)]
+pub(crate) struct ChannelHand;
+
+/// Animated head transform for the eye shader.
+#[derive(Component)]
+pub(crate) struct PlayerHead;
 
 #[derive(Component)]
 pub(crate) struct RogueAsset(Handle<Gltf>);
 
 pub(super) fn spawn_visual(commands: &mut Commands, assets: &AssetServer, player: Entity) {
+    let model = if crate::rendering::blades::enabled() {
+        "models/player/rogue_set_021.glb"
+    } else {
+        MODEL
+    };
     let visual = commands
         .spawn((
             ChildOf(player),
@@ -62,8 +77,8 @@ pub(super) fn spawn_visual(commands: &mut Commands, assets: &AssetServer, player
     commands
         .spawn((
             ChildOf(visual),
-            RogueAsset(assets.load(MODEL)),
-            WorldAssetRoot(assets.load(GltfAssetLabel::Scene(0).from_asset(MODEL))),
+            RogueAsset(assets.load(model)),
+            WorldAssetRoot(assets.load(GltfAssetLabel::Scene(0).from_asset(model))),
             Transform::from_xyz(0.0, world_z::MAP - world_z::PLAYER, 0.0),
         ))
         .observe(setup_rogue);
@@ -75,9 +90,12 @@ fn setup_rogue(
     instances: Query<(&RogueAsset, &ChildOf)>,
     children: Query<&Children>,
     material_names: Query<&GltfMaterialName>,
+    names: Query<&Name>,
     meshes: Query<(), With<Mesh3d>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
     gltfs: Res<Assets<Gltf>>,
+    paint: Res<HeroPaint>,
+    parents: Query<&ChildOf>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
     mut animators: Query<&mut AnimationPlayer>,
     mut visuals: Query<&mut PlayerVisual>,
@@ -85,41 +103,81 @@ fn setup_rogue(
     let Ok((asset, parent)) = instances.get(ready.entity) else {
         return;
     };
-    let palette = [
-        ("Charcoal", ToonRamp::Charcoal),
-        ("Slate", ToonRamp::Slate),
-        ("Ice", ToonRamp::Ice),
-        ("Skin", ToonRamp::Skin),
-        ("Ivory", ToonRamp::Ivory),
-        ("Crimson", ToonRamp::Crimson),
-        ("CrimsonEdge", ToonRamp::CrimsonEdge),
-    ]
-    .map(|(name, ramp)| {
-        (
-            name,
-            materials.add(actor_material(ramp, ActorOutline::Player)),
-        )
-    });
+    let Some(gltf) = gltfs.get(&asset.0) else {
+        return;
+    };
+    let study = crate::rendering::blades::enabled();
+    // The scarf rig is one texture across all its joints, and one for each
+    // dagger. The separate blade study still has a named material per surface.
+    let mut palette = Vec::new();
+    for name in gltf.named_materials.keys() {
+        let ramp = match name.as_ref() {
+            PALETTE | "Charcoal" => ToonRamp::Charcoal,
+            "Slate" => ToonRamp::Slate,
+            "Ice" => ToonRamp::Ice,
+            "Skin" => ToonRamp::Skin,
+            "Ivory" => ToonRamp::Ivory,
+            "Crimson" => ToonRamp::Crimson,
+            "CrimsonEdge" => ToonRamp::CrimsonEdge,
+            _ => continue,
+        };
+        let mut material = actor_material(ramp, ActorOutline::Player);
+        if name.as_ref() == PALETTE {
+            for (blade, paint) in [("Bloodthorn", &paint.red), ("Ashen", &paint.blue)] {
+                let mut dagger = material.clone();
+                dagger.base.base_color_texture = Some(paint.clone());
+                palette.push((blade, materials.add(dagger)));
+            }
+            material.base.base_color_texture = Some(paint.body.clone());
+        }
+        palette.push((name.as_ref(), materials.add(material)));
+    }
 
     for entity in children.iter_descendants(ready.entity) {
+        if let Ok(name) = names.get(entity) {
+            let name = name.as_str();
+            if name == "Right fang" {
+                commands.entity(entity).insert(ChannelHand);
+            }
+            if !study && name == "Fringe" {
+                commands.entity(entity).insert(PlayerHead);
+            }
+            // The new blades have their own pivots under the palms. The
+            // study rig has one combined hand and weapon at each wrist.
+            let side = match (study, name) {
+                (false, "Bloodthorn") | (true, "Left fang") => Some(-1.0),
+                (false, "Ashen") | (true, "Right fang") => Some(1.0),
+                _ => None,
+            };
+            if let Some(side) = side {
+                commands.entity(entity).insert(crate::rendering::blades::Blade::new(side));
+            }
+        }
         if meshes.contains(entity) {
             commands.entity(entity).insert(NotShadowCaster);
         }
         let Ok(name) = material_names.get(entity) else {
             continue;
         };
-        if let Some((_, material)) = palette.iter().find(|(material, _)| *material == name.0) {
+        let dagger = parents
+            .get(entity)
+            .ok()
+            .and_then(|parent| names.get(parent.parent()).ok())
+            .map(Name::as_str)
+            .filter(|_| name.0 == PALETTE);
+        let find = |wanted| palette.iter().find(|(material, _)| *material == wanted);
+        if let Some((_, material)) = dagger.and_then(find).or_else(|| find(name.0.as_ref())) {
             commands
                 .entity(entity)
                 .remove::<MeshMaterial3d<StandardMaterial>>()
-                .insert(MeshMaterial3d(material.clone()));
+                .insert((
+                    MeshMaterial3d(material.clone()),
+                    crate::rendering::feedback::Skin(material.clone()),
+                ));
         }
     }
 
-    let Some(gltf) = gltfs.get(&asset.0) else {
-        return;
-    };
-    let names = ["Idle", "Walk", "Slash", "Return", "Cross", "Flip", "Dash"];
+    let names = ["Idle", "Walk", "Slash", "Return", "Cross", "Flip", "Dash", "Channel"];
     let mut clips = Vec::new();
     for name in names {
         let Some(clip) = gltf.named_animations.get(name) else {
@@ -157,6 +215,7 @@ fn setup_rogue(
         walk: nodes[1],
         attacks: [nodes[2], nodes[3], nodes[4], nodes[5]],
         dash: nodes[6],
+        channel: nodes[7],
     });
 }
 
@@ -171,6 +230,43 @@ fn heading(world: Vec2) -> Quat {
 const FLIP_WINDUP: &[f32] = &[
     1.2, 2.4, 4.8, 6.8, 8.5, 9.9, 11.2, 12.5, 13.9, 15.6, 17.6, 19.0, 20.0,
 ];
+
+const CHANNEL_KEYS: &[f32] = &[
+    0., 2., 4., 7., 10., 13., 16., 22., 28., 32., 34., 35., 37., 39., 40., 41., 42.,
+];
+
+impl PlayerVisual {
+    pub(crate) fn dive(
+        &self,
+        model: &mut Transform,
+        animators: &mut Query<(&mut AnimationPlayer, &mut AnimationTransitions)>,
+        frame: f32,
+        channeling: bool,
+    ) {
+        let Some(playback) = &self.playback else {
+            return;
+        };
+        let Ok((mut animation, mut transitions)) = animators.get_mut(playback.animator) else {
+            return;
+        };
+        let clip = if channeling { playback.channel } else { playback.attacks[3] };
+        if transitions.get_main_animation() != Some(clip) {
+            transitions.play(&mut animation, clip, Duration::ZERO);
+        }
+        let keys: &[f32] = if channeling {
+            CHANNEL_KEYS
+        } else {
+            &[24., 27., 30., 34., 36., 38., 40., 42., 44., 46., 48., 50., 52., 54., 56., 58., 59.]
+        };
+        let held = PoseStyle::Stepped.frame(frame, keys);
+        animation
+            .animation_mut(clip)
+            .unwrap()
+            .set_speed(0.)
+            .set_seek_time(held / 60.);
+        *model = Transform::from_translation(Vec3::Y * (world_z::MAP - world_z::PLAYER));
+    }
+}
 
 fn windup_fraction(style: PoseStyle, phase: &ChargePhase) -> f32 {
     let frames: &[f32] = if matches!(phase.step.pattern, StrikePattern::Flip { .. }) {
@@ -188,6 +284,7 @@ fn flight_progress(windup: f32) -> f32 {
 pub(crate) fn update_player_visual(
     style: Res<PoseStyle>,
     time: Res<Time>,
+    portal: Option<Res<crate::map::walkable::PortalProgress>>,
     players: Query<
         (
             &Direction,
@@ -229,7 +326,12 @@ pub(crate) fn update_player_visual(
         };
         // The three thirds of each one-second attack match the gameplay phases.
         // Seek from their timers so buffering and speed changes cannot drift.
+        let hold = portal.as_ref().map_or(0., |p| p.fraction());
         let (clip, seek) = match state {
+            State::Idle | State::Walking if hold > 0. => {
+                let frame = PoseStyle::Stepped.frame(32. * hold, CHANNEL_KEYS);
+                (playback.channel, Some(frame / 60.))
+            }
             State::Walking => (playback.walk, None),
             State::Dashing => {
                 let t = ease.map_or(1.0, |e| (e.elapsed / e.duration).clamp(0.0, 1.0));
@@ -340,33 +442,58 @@ pub(crate) fn update_player_attack_pose(
 }
 
 pub(crate) fn spawn_flip_rings(
-    strikes: Query<(Entity, &CircularStrike), Added<CircularStrike>>,
+    strikes: Query<(Entity, &CircularStrike, Has<crate::attack::RelicBurst>, Option<&ChildOf>), Added<CircularStrike>>,
+    owners: Query<&Revenge>,
+    time: Option<Res<Time>>,
+    mut rings: Option<ResMut<Assets<crate::rendering::swoosh::BrushRing>>>,
     mut camera_shake: Query<&mut Shake>,
-    mut kit: Local<Option<(Handle<Mesh>, Handle<ToonMaterial>)>>,
+    mut kit: Local<Option<(Handle<Mesh>, Handle<ToonMaterial>, Handle<ToonMaterial>)>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
     mut commands: Commands,
 ) {
-    for (strike, radius) in &strikes {
-        if let Ok(mut shake) = camera_shake.single_mut() {
-            shake.land_flip();
+    for (strike, radius, burst, owner) in &strikes {
+        if !burst {
+            if let Ok(mut shake) = camera_shake.single_mut() {
+                shake.land_flip();
+            }
         }
-        let (mesh, material) = kit.get_or_insert_with(|| {
+        let (mesh, ice, amber) = kit.get_or_insert_with(|| {
             (
                 meshes.add(AnnulusMeshBuilder::new(0.82, 1.0, 48)),
                 materials.add(toon_material(ToonRamp::Ice)),
+                materials.add(toon_material(ToonRamp::Amber)),
             )
         });
+        let material = if burst { amber } else { ice };
+        let power = owner.is_some_and(|o| owners.get(o.parent()).is_ok_and(|r| r.active));
         let floor = world_z::MAP - world_z::PLAYER - local_z::PLAYER_MELEE_ATTACK;
         commands.spawn((
             ChildOf(strike),
             Transform::from_xyz(0.0, 0.0, floor + 4.0),
             crate::rendering::lights::PixelLight {
-                color: Vec3::new(0.18, 0.52, 1.0),
+                color: if burst {
+                    |c| c.lights.relic_burst
+                } else if power {
+                    |c| c.both_blades.flash
+                } else {
+                    |c| c.blue_blade.flash
+                },
+                toward: None,
                 radius: radius.0,
-                intensity: 1.0,
+                intensity: if burst { 1.0 } else { 0.6 },
             },
         ));
+        if let (false, Some(rings), Some(time)) = (burst, rings.as_mut(), time.as_ref()) {
+            let ring = Vec4::new(time.elapsed_secs_wrapped(), 0.18, power as u32 as f32, (strike.index_u32() % 97) as f32);
+            commands.spawn((
+                ChildOf(strike),
+                Mesh3d(meshes.add(Rectangle::new(2.0, 2.0))),
+                MeshMaterial3d(rings.add(crate::rendering::swoosh::BrushRing { ring })),
+                Transform::from_xyz(0.0, 0.0, floor + 0.6).with_scale(Vec3::splat(radius.0)),
+            ));
+            continue;
+        }
         commands.spawn((
             ChildOf(strike),
             Mesh3d(mesh.clone()),
@@ -427,6 +554,7 @@ mod tests {
                         walk,
                         attacks: [3, 4, 5, 6].map(AnimationNodeIndex::new),
                         dash: AnimationNodeIndex::new(7),
+                        channel: AnimationNodeIndex::new(8),
                     }),
                 },
                 Transform::default(),
@@ -434,6 +562,58 @@ mod tests {
             .id();
 
         (animator, visual)
+    }
+
+    #[test]
+    fn descent_stays_upright_and_braces_at_contact() {
+        let mut app = App::new();
+        app.init_resource::<Time>().add_systems(
+            Update,
+            |clock: Res<Time>,
+             visuals: Query<&PlayerVisual>,
+             mut models: Query<&mut Transform, With<RogueAsset>>,
+             mut animators: Query<(&mut AnimationPlayer, &mut AnimationTransitions)>| {
+                visuals.single().unwrap().dive(
+                    &mut models.single_mut().unwrap(),
+                    &mut animators,
+                    clock.elapsed_secs() * 20.,
+                    clock.elapsed_secs() < 1.,
+                );
+            },
+        );
+        let player = app.world_mut().spawn(Player).id();
+        let (animator, _) = spawn_test_visual(&mut app, player);
+        let model = app
+            .world_mut()
+            .spawn((RogueAsset(default()), Transform::default()))
+            .id();
+        let sample = |app: &mut App, millis| {
+            app.world_mut()
+                .resource_mut::<Time>()
+                .advance_by(Duration::from_millis(millis));
+            app.update();
+            *app.world().get::<Transform>(model).unwrap()
+        };
+        let start = sample(&mut app, 0);
+        let mid = sample(&mut app, 720);
+        let channel = app
+            .world()
+            .get::<AnimationPlayer>(animator)
+            .unwrap()
+            .animation(AnimationNodeIndex::new(8))
+            .unwrap();
+        assert_eq!(channel.seek_time(), 13. / 60.);
+        assert_eq!(mid.rotation, Quat::IDENTITY);
+        assert_eq!(mid.translation, start.translation);
+        let landed = sample(&mut app, 480);
+        assert!(landed.translation.abs_diff_eq(start.translation, 1e-4));
+        let clip = app
+            .world()
+            .get::<AnimationPlayer>(animator)
+            .unwrap()
+            .animation(AnimationNodeIndex::new(6))
+            .unwrap();
+        assert_eq!(clip.seek_time(), 24. / 60.);
     }
 
     #[test]

@@ -50,6 +50,10 @@ fn inverted_crown(pixel: vec2<i32>, size: vec2<f32>) -> vec3<f32> {
     let visible = size.x - 2.0 * style.guard_texels;
     let frame = (vec2<f32>(pixel) + 0.5 - size * 0.5) * (640.0 / visible);
     let travel = dust_travel(size, visible, style.ruins.xyz, view);
+    return crown_sky(frame, travel);
+}
+
+fn crown_sky(frame: vec2<f32>, travel: vec2<f32>) -> vec3<f32> {
     let time = floor(style.electricity.x * 6.0) / 6.0;
     let sky = floor(frame + travel * 39.0);
     let ink = style.palette[0].linear_rgb;

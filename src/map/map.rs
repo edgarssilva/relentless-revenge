@@ -34,7 +34,8 @@ impl Bridge {
 #[derive(Clone, Debug)]
 pub enum TileVariant {
     Standard,
-    Accented,
+    Approach,
+    Bridge,
 }
 
 #[derive(Clone, Debug)]
@@ -97,7 +98,7 @@ impl Map {
                 for distance in 1..=room.radius {
                     let pos = (room.pos + step * distance) * TILE_SIZE as i32;
                     if let Some(tile) = tiles.get_mut(&pos) {
-                        tile.variant = TileVariant::Accented;
+                        tile.variant = TileVariant::Approach;
                         tile.spawnable = false;
                     }
                 }
@@ -109,7 +110,7 @@ impl Map {
                 walkable: true,
                 is_center: false,
                 empty_neighbors: Vec::new(),
-                variant: TileVariant::Accented,
+                variant: TileVariant::Bridge,
                 spawnable: false,
                 firt_room: false,
                 last_room: false,
@@ -255,8 +256,12 @@ mod tests {
         }
         let tiles = map.generate_tiles();
         assert_eq!(tiles.len(), expected, "overlap for seed {seed}");
+        let bridge_tiles = tiles.values().filter(|t| matches!(t.variant, TileVariant::Bridge));
+        assert_eq!(bridge_tiles.count(), map.bridges.iter().map(|b| b.pos.len()).sum::<usize>());
         for pos in map.bridges.iter().flat_map(|b| &b.pos) {
-            assert!(!tiles[&(*pos * tile_size)].spawnable);
+            let tile = &tiles[&(*pos * tile_size)];
+            assert!(matches!(tile.variant, TileVariant::Bridge));
+            assert!(!tile.spawnable);
         }
         let start = map.rooms.first().unwrap().pos * tile_size;
         let exit = map.rooms.last().unwrap().pos * tile_size;

@@ -115,7 +115,7 @@ enemies:
     health: 95
     speed: 0
     cooldown: 2200
-    texture:
+    texture: &mesh_texture
       path: "shadow.png"
       tile_size: [1, 1]
       rows: 1
@@ -123,9 +123,279 @@ enemies:
     scale: [1, 1]
     hitbox: [9, 9]
     feet_offset: 0
-    attack:
+    attack: &mesh_attack
       type: "Melee"
       size: [18, 18]
       duration: 0.85
       knockback: 0.0
+    animations: []
+
+  - name: "Reed Hopper"
+    xp: 55
+    money: 9
+    damage: 8
+    contact_damage: 4
+    health: 80
+    speed: 19
+    cooldown: 1800
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Echo Conch"
+    xp: 55
+    money: 9
+    damage: 6
+    contact_damage: 4
+    health: 70
+    speed: 13
+    cooldown: 2200
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Tide Cantor"
+    xp: 55
+    money: 9
+    damage: 5
+    contact_damage: 4
+    health: 75
+    speed: 15
+    cooldown: 3300
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Furnace Ram"
+    xp: 60
+    money: 10
+    damage: 10
+    contact_damage: 4
+    health: 125
+    speed: 15
+    cooldown: 2200
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Cinder Imp"
+    xp: 60
+    money: 10
+    damage: 7
+    contact_damage: 4
+    health: 65
+    speed: 21
+    cooldown: 2000
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Anvil Crab"
+    xp: 60
+    money: 10
+    damage: 12
+    contact_damage: 4
+    health: 135
+    speed: 12
+    cooldown: 2400
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Crown Lancer"
+    xp: 65
+    money: 11
+    damage: 10
+    contact_damage: 4
+    health: 110
+    speed: 18
+    cooldown: 1900
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Veil Moth"
+    xp: 65
+    money: 11
+    damage: 6
+    contact_damage: 4
+    health: 70
+    speed: 21
+    cooldown: 2200
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Royal Rook"
+    xp: 65
+    money: 11
+    damage: 7
+    contact_damage: 4
+    health: 140
+    speed: 11
+    cooldown: 2450
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Chalice Leech"
+    xp: 70
+    money: 12
+    damage: 9
+    contact_damage: 4
+    health: 95
+    speed: 21
+    cooldown: 1900
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Thorn Deacon"
+    xp: 70
+    money: 12
+    damage: 7
+    contact_damage: 4
+    health: 80
+    speed: 16
+    cooldown: 2300
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Bell Widow"
+    xp: 70
+    money: 12
+    damage: 6
+    contact_damage: 4
+    health: 105
+    speed: 14
+    cooldown: 2900
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Rime Hare"
+    xp: 75
+    money: 13
+    damage: 9
+    contact_damage: 4
+    health: 85
+    speed: 23
+    cooldown: 1650
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Shard Lynx"
+    xp: 75
+    money: 13
+    damage: 10
+    contact_damage: 4
+    health: 110
+    speed: 21
+    cooldown: 2100
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Tomb Lantern"
+    xp: 75
+    money: 13
+    damage: 8
+    contact_damage: 4
+    health: 85
+    speed: 12
+    cooldown: 2400
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Briar Toad"
+    xp: 80
+    money: 14
+    damage: 9
+    contact_damage: 4
+    health: 125
+    speed: 17
+    cooldown: 2450
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Pod Archer"
+    xp: 80
+    money: 14
+    damage: 7
+    contact_damage: 4
+    health: 85
+    speed: 15
+    cooldown: 2000
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
+    animations: []
+
+  - name: "Bloom Nurse"
+    xp: 80
+    money: 14
+    damage: 6
+    contact_damage: 4
+    health: 90
+    speed: 15
+    cooldown: 3500
+    texture: *mesh_texture
+    scale: [1, 1]
+    hitbox: [9, 9]
+    feet_offset: 0
+    attack: *mesh_attack
     animations: []

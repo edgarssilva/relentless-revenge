@@ -9,6 +9,9 @@ import bevy_pbr::render::{
 };
 
 import super::toon_ramp::ramp;
+import super::colors::{ELITE_STRIPES_1, ELITE_STRIPES_2, KILN_CRACKS_1};
+@if(VERTEX_UVS_A)
+import bevy_pbr::render::pbr_bindings::base_color_texture;
 
 import super::stone_surface::{stone_surface, stone_side, ramp_color};
 
@@ -51,7 +54,7 @@ fn enemy_surface(in: VertexOutput, band: u32) -> vec4<f32> {
         let chevron = abs(fract((p.y + 0.55 * ridge) * 0.29) - 0.5);
         if chevron < 0.068 {
             let pulse = 0.5 + 0.5 * sin(globals.time * 3.0 - p.y * 0.6);
-            return vec4(mix(vec3(0.78, 0.20, 0.02), vec3(1.0, 0.77, 0.35), pulse), 1.0);
+            return vec4(mix(ELITE_STRIPES_1, ELITE_STRIPES_2, pulse), 1.0);
         }
     }
     if ramp.biome == 1u {
@@ -65,7 +68,21 @@ fn enemy_surface(in: VertexOutput, band: u32) -> vec4<f32> {
             return ramp.accent;
         }
         if seam < 0.10 {
-            return vec4(0.8, 0.15, 0.02, 1.0);
+            return vec4(KILN_CRACKS_1, 1.0);
+        }
+    } else if ramp.biome == 6u {
+        if sin(p.y * 3.2) + cos(ridge * 4.0) > 1.77 && band > 0u {
+            return ramp.accent;
+        }
+    } else if ramp.biome == 5u {
+        let frost = fract((p.y + 0.35 * ridge) * 0.5);
+        if band > 0u && frost < 0.08 + 0.05 * sin(p.x * 4.0) {
+            return ramp.accent;
+        }
+    } else if ramp.biome == 4u {
+        let rib = abs(fract((p.y - ridge * 0.7) * 0.42) - 0.5);
+        if rib < 0.045 && band > 0u {
+            return mix(base, ramp.accent, 0.68);
         }
     } else if ramp.biome == 3u {
         let vein = sin(p.y * 1.8 + ridge + sin(p.z * 2.0));
@@ -79,6 +96,19 @@ fn enemy_surface(in: VertexOutput, band: u32) -> vec4<f32> {
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {
     let band = lighting_band(in, front_facing);
+    @if(VERTEX_UVS_A) {
+        // Each face of the scarf rig points into one palette column. Use
+        // exact texels so subpixel folds never sample an adjacent color.
+        if ramp.outline == 1u {
+            let size = textureDimensions(base_color_texture);
+            // A missing texture binds the one-pixel fallback. Use the
+            // charcoal ramp below until all three rows are available.
+            if size.y == 3u {
+                let column = min(u32(in.uv.x * f32(size.x)), size.x - 1u);
+                return textureLoad(base_color_texture, vec2<u32>(column, band), 0);
+            }
+        }
+    }
     if ramp.stone.x != 0u {
         if in.world_normal.z > 0.9 {
             return stone_surface(in.world_position.xy, band, ramp.stone.y);

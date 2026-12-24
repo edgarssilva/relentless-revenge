@@ -18,7 +18,7 @@ use crate::map::shockwave::update_ground_shockwave;
 use crate::pickup::collect_pickups;
 use crate::player::{
     dash::update_dash_strike,
-    hud::{spawn_player_hud, update_player_hit_feedback, update_player_hud, update_progress_toast},
+    hud::{spawn_player_hud, update_player_hud, update_progress_toast},
     spawn_flip_rings, spawn_player, update_player_attack_pose, update_player_visual, PlayerHit,
     PlayerLevelUp,
 };
@@ -53,6 +53,7 @@ impl Plugin for InGamePlugin {
     fn build(&self, app: &mut App) {
         crate::progression::register(app);
         app.add_message::<PlayerHit>()
+            .add_message::<crate::player::dash::BoltStrike>()
             .add_message::<PlayerLevelUp>()
             .add_plugins(InputManagerPlugin::<PlayerActions>::default())
             .add_plugins(CollisionPlugin)
@@ -90,9 +91,11 @@ impl Plugin for InGamePlugin {
                         recover_phase_system,
                         attack_phase_system,
                         charge_phase_system,
+                        crate::attack::echo_cuts,
                         move_player,
                         dash_ability,
                         attack_ability,
+                        crate::attack::heavy_landing,
                     )
                         .chain(),
                     lifetimes,
@@ -113,11 +116,14 @@ impl Plugin for InGamePlugin {
                     resolve_boss_defeat
                         .after(update_dash_strike)
                         .after(crate::collision::damageable_collision),
+                    crate::map::garden::update_blooms
+                        .after(update_dash_strike)
+                        .before(finish_dash)
+                        .before(trigger_enemy_death),
                     finish_dash.after(update_dash_strike),
                     update_player_visual,
                     update_player_attack_pose,
                     spawn_flip_rings,
-                    update_ground_shockwave,
                     trigger_enemy_death.after(update_dash_strike),
                     update_player_hud.after(trigger_enemy_death),
                     //ysort,
@@ -129,8 +135,8 @@ impl Plugin for InGamePlugin {
             .add_systems(
                 PostUpdate,
                 (
+                    update_ground_shockwave.before(TransformSystems::Propagate),
                     update_combat_debug.after(TransformSystems::Propagate),
-                    update_player_hit_feedback.before(UiSystems::Layout),
                     update_progress_toast.before(UiSystems::Layout),
                 )
                     .run_if(in_state(GameState::InGame)),

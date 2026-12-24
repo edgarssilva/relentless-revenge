@@ -15,6 +15,7 @@ pub(crate) type ToonMaterial = ExtendedMaterial<StandardMaterial, ToonLighting>;
 
 #[derive(Asset, AsBindGroup, TypePath, Clone, Debug)]
 pub(crate) struct ToonLighting {
+    made: Made,
     #[uniform(100)]
     shadow: Vec4,
     #[uniform(100)]
@@ -51,7 +52,42 @@ pub(crate) struct ToonLighting {
     core: Vec4,
 }
 
-#[derive(Clone, Copy)]
+/// What a material was made as, to paint it again when a color changes.
+#[derive(Clone, Copy, Debug)]
+enum Made {
+    Toon(ToonRamp),
+    Actor(ToonRamp, ActorOutline),
+    Enemy(ToonRamp, EnemyPalette, bool),
+    Stone {
+        seed: u32,
+        edges: u32,
+        tile_size: Vec2,
+        region: EnemyPalette,
+        age: u32,
+        kiln_heat: f32,
+    },
+}
+
+impl ToonLighting {
+    pub(super) fn repaint(&mut self) {
+        *self = match self.made {
+            Made::Toon(ramp) => toon_material(ramp),
+            Made::Actor(ramp, outline) => actor_material(ramp, outline),
+            Made::Enemy(ramp, palette, elite) => enemy_material(ramp, palette, elite),
+            Made::Stone {
+                seed,
+                edges,
+                tile_size,
+                region,
+                age,
+                kiln_heat,
+            } => aged_stone(seed, edges, tile_size, region, age, kiln_heat),
+        }
+        .extension;
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
 pub(crate) enum ActorOutline {
     Player = 1,
     Enemy = 2,
@@ -75,6 +111,7 @@ pub(crate) fn toon_material(ramp: ToonRamp) -> ToonMaterial {
             ..default()
         },
         extension: ToonLighting {
+            made: Made::Toon(ramp),
             shadow: shadow.extend(1.0),
             midtone: midtone.extend(1.0),
             highlight: highlight.extend(1.0),
@@ -105,6 +142,9 @@ fn stone_weathering(region: EnemyPalette, age: u32) -> (f32, Vec4) {
         EnemyPalette::Keep => (0.925 + 0.10 * (1.0 - t), tide.extend(0.15 * t)),
         EnemyPalette::Choir => (0.925 - 0.055 * t, tide.extend(0.20 + 0.12 * t)),
         EnemyPalette::Kiln => (0.0, ToonRamp::Amber.colors()[0].extend(0.12 + 0.085 * t)),
+        EnemyPalette::Garden => (0.0, ToonRamp::Moss.colors()[0].extend(t)),
+        EnemyPalette::Crypt => (0.0, ToonRamp::Cobalt.colors()[0].extend(t)),
+        EnemyPalette::Cathedral => (0.0, ToonRamp::Rust.colors()[0].extend(t)),
         EnemyPalette::Crown => {
             // Thresholds for the clustered noise field. The last floor covers every brick.
             let reach = [0.26, 0.40, 0.51, 0.65, 1.0][age.min(4) as usize];
@@ -114,7 +154,6 @@ fn stone_weathering(region: EnemyPalette, age: u32) -> (f32, Vec4) {
 }
 
 pub(crate) fn stone_material(
-    ramp: ToonRamp,
     seed: u32,
     edges: u32,
     tile_size: Vec2,
@@ -122,19 +161,35 @@ pub(crate) fn stone_material(
     floor: u32,
     kiln_heat: f32,
 ) -> ToonMaterial {
-    let mut material = toon_material(ramp);
-    material.extension.outline = 0;
-    let (kind, accent) = match ramp {
-        ToonRamp::Rust => (2, ToonRamp::Amber.colors()[1]),
-        _ => (1, ToonRamp::Moss.colors()[0]),
-    };
-    material.extension.stone = UVec4::new(kind, seed, edges, tile_size.x.to_bits());
-    material.extension.wall = ramp.stone_recess().extend(tile_size.y * 0.5);
-    material.extension.stone_rim = ramp.stone_rim().extend(1.0);
-    material.extension.accent = accent.extend(1.0);
     let (palette, age) = region.map_or((EnemyPalette::Keep, 0), |r| {
         (r.palette, floor.saturating_sub(r.start))
     });
+    aged_stone(seed, edges, tile_size, palette, age, kiln_heat)
+}
+
+fn aged_stone(
+    seed: u32,
+    edges: u32,
+    tile_size: Vec2,
+    palette: EnemyPalette,
+    age: u32,
+    kiln_heat: f32,
+) -> ToonMaterial {
+    let ramp = ToonRamp::Slate;
+    let mut material = toon_material(ramp);
+    material.extension.made = Made::Stone {
+        seed,
+        edges,
+        tile_size,
+        region: palette,
+        age,
+        kiln_heat,
+    };
+    material.extension.outline = 0;
+    material.extension.stone = UVec4::new(1, seed, edges, tile_size.x.to_bits());
+    material.extension.wall = ramp.stone_recess().extend(tile_size.y * 0.5);
+    material.extension.stone_rim = ramp.stone_rim().extend(1.0);
+    material.extension.accent = ToonRamp::Moss.colors()[0].extend(1.0);
     let (moss_threshold, patina) = stone_weathering(palette, age);
     material.extension.moss_threshold = moss_threshold;
     material.extension.patina = patina;
@@ -142,21 +197,34 @@ pub(crate) fn stone_material(
     material.extension.magma = ToonRamp::Amber.colors()[1].extend(1.0);
     material.extension.baked = ToonRamp::Rust.colors()[0].extend(1.0);
     material.extension.core = ToonRamp::molten_gold().extend(1.0);
-    if palette == EnemyPalette::Crown {
+    if palette == EnemyPalette::Garden {
+        material.extension.stone.x = 6;
+        material.extension.accent = ToonRamp::Moss.colors()[1].extend(1.0);
+        material.extension.stone_rim = ToonRamp::Moss.colors()[0].extend(1.0);
+        material.extension.wall = ToonRamp::Moss.stone_recess().extend(tile_size.y * 0.5);
+    } else if palette == EnemyPalette::Crypt {
+        material.extension.stone.x = 5;
+        material.extension.accent = ToonRamp::Ice.colors()[1].extend(1.0);
+        material.extension.stone_rim = ToonRamp::Slate.colors()[2].extend(1.0);
+        material.extension.wall = ToonRamp::Tide.stone_recess().extend(tile_size.y * 0.5);
+    } else if palette == EnemyPalette::Cathedral {
+        material.extension.stone.x = 4;
+        material.extension.baked = ToonRamp::Cobalt.colors()[1].extend(1.0);
+        material.extension.accent = ToonRamp::Crimson.colors()[0].extend(1.0);
+        material.extension.stone_rim = ToonRamp::Slate.colors()[2].extend(1.0);
+        material.extension.wall = ToonRamp::Crimson.stone_recess().extend(tile_size.y * 0.5);
+    } else if palette == EnemyPalette::Crown {
         material.extension.stone.x = 3;
         material.extension.accent = ToonRamp::Ice.colors()[0].extend(1.0);
         material.extension.stone_rim = ToonRamp::Violet.colors()[1].extend(1.0);
         material.extension.wall = ToonRamp::Violet.stone_recess().extend(tile_size.y * 0.5);
-        // Bridges herald the fully transformed stone from the first Crown floor.
-        if matches!(ramp, ToonRamp::Rust) {
-            material.extension.patina.w = 1.0;
-        }
     }
     material
 }
 
 pub(crate) fn actor_material(ramp: ToonRamp, outline: ActorOutline) -> ToonMaterial {
     let mut material = toon_material(ramp);
+    material.extension.made = Made::Actor(ramp, outline);
     material.extension.outline = outline as u32;
     material
 }
@@ -179,8 +247,12 @@ pub(crate) fn enemy_material(
         Choir => (Tide, 1, Tide),
         Kiln => (Charcoal, 2, Amber),
         Crown => (Violet, 3, CrimsonEdge),
+        Cathedral => (Crimson, 4, Ivory),
+        Crypt => (Cobalt, 5, Ice),
+        Garden => (Moss, 6, Amber),
     };
     let mut material = actor_material(body, ActorOutline::Enemy);
+    material.extension.made = Made::Enemy(ramp, palette, elite);
     material.extension.biome = biome;
     material.extension.elite = u32::from(elite);
     material.extension.accent = accent.colors()[2].extend(1.0);
@@ -215,7 +287,7 @@ mod ground_tests {
                 previous = (threshold, tint.w);
             }
         }
-        for region in [Kiln, Crown] {
+        for region in [Kiln, Crown, Cathedral, Crypt, Garden] {
             assert_eq!(stone_weathering(region, 0).0, 0.0);
             assert!(stone_weathering(region, 4).1.w > stone_weathering(region, 0).1.w);
             assert_eq!(stone_weathering(region, 4), stone_weathering(region, 100));

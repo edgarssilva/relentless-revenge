@@ -13,7 +13,13 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
     @if(NORMAL_PREPASS) {
         // RGB10A2 alpha identifies stone, player, enemy or generic geometry.
         var normal = in.world_normal * 0.5 + vec3(0.5);
-        if ramp.outline == 2u {
+        if ramp.outline == 1u {
+            // Textured player meshes already use hand-picked toon bands.
+            // Signal this in the low red bit, keeping nine bits for X.
+            var palette = 0u;
+            @if(VERTEX_UVS_A) { palette = 1u; }
+            normal.x = (round(saturate(normal.x) * 511.0) * 2.0 + f32(palette)) / 1023.0;
+        } else if ramp.outline == 2u {
             // Reserve the bottom three bits for attack, boss and elite flags and a
             // six-bit owner ID. Keep at least seven bits per normal channel.
             let tag = get_tag(in.instance_index);

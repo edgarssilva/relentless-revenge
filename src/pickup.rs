@@ -43,8 +43,8 @@ pub(crate) fn setup_pickups(
 ) {
     commands.insert_resource(PickupVisuals {
         sphere: meshes.add(Sphere::new(1.0).mesh().uv(16, 10)),
-        experience: materials.add(orb_material(Color::srgb(0.26, 0.85, 0.58), 5.0, 13.0, 0.30)),
-        money: materials.add(orb_material(Color::srgb(1.0, 0.66, 0.20), 8.0, 8.0, 0.58)),
+        experience: materials.add(orb_material(|c| c.effects.experience_orb, 5.0, 13.0, 0.30)),
+        money: materials.add(orb_material(|c| c.effects.money_orb, 8.0, 8.0, 0.58)),
     });
 }
 

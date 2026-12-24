@@ -164,7 +164,85 @@ fn masonry(
                 }
             }
         }
-    } else if !basalt && ramp.stone.x == 1u {
+    } else if ramp.stone.x == 4u {
+        // A broad wine stain spreads across courses and folds over ledges.
+        let age = ramp.patina.w;
+        let field = value_noise(weather / 19.0, seed ^ 331u);
+        let stain = field * 0.68 + erosion * 0.22 + wear * 0.10;
+        let dark = vec4(ramp.wall.rgb, 1.0);
+        let wine = vec4(ramp.patina.rgb, 1.0);
+        if stain > 0.65 - 0.34 * age {
+            recess = vec4(dark.rgb * 0.45, 1.0);
+            shade = select(recess, dark, !wall && band == 2u);
+            face = select(dark, wine, !wall && band == 2u && stain > 0.74 - 0.22 * age);
+            if wall {
+                face = recess;
+            }
+        } else if age >= 0.5 && !wall && band == 2u {
+            // Cool panes on the marble left between the stains.
+            let pane = floor(vec2(weather.x + weather.y, weather.x - weather.y) / 14.0);
+            if hash01(noise_key(vec2<i32>(pane), seed ^ 701u)) > 0.74 {
+                face = mix(face, ramp.baked, 0.30);
+            }
+        }
+
+        // Trace a winding contour across brick faces, independent of the mortar.
+        let reach = smoothstep(0.61 - 0.21 * age, 0.82 - 0.18 * age, stain);
+        if reach > 0.0 {
+            let flow = value_noise(weather / 11.0, seed ^ 509u);
+            let vein = abs(flow - 0.5 + (erosion - 0.5) * 0.26 + (grit - 0.5) * 0.065);
+            let width = reach * (0.025 + 0.035 * age);
+            if vein < width + 0.026 * reach {
+                if wall || vein >= width { return recess; }
+                let phase = fract(globals.time * 0.9);
+                let beat = 1.0 - smoothstep(0.0, 0.11, min(abs(phase - 0.18), abs(phase - 0.41)));
+                let pulse = select(0.0, beat, age >= 0.75);
+                return select(dark, ramp.accent, vein < width * (0.28 + 0.38 * pulse));
+            }
+        }
+        if wall { return face; }
+    } else if ramp.stone.x == 6u {
+        // Moss spreads across whole courses, broken by raised woody roots.
+        let growth = value_noise(weather / 18.0, seed ^ 815u) * 0.65
+            + erosion * 0.24 + grit * 0.11 + 0.31 * ramp.patina.w;
+        let dark = vec4(ramp.wall.rgb, 1.0);
+        if growth > 0.49 {
+            recess = dark;
+            shade = dark;
+            face = vec4(ramp.patina.rgb, 1.0);
+            let root = abs(value_noise(weather / 13.0, seed ^ 711u) - 0.5
+                + 0.24 * (erosion - 0.5) + 0.04 * (grit - 0.5));
+            let width = min(0.055, (growth - 0.49) * 0.22);
+            if root < width { return select(ramp.baked, ramp.shadow, root > width * 0.64); }
+            if wall { return select(dark, face, wear > 0.62); }
+            if growth > 0.60 && grit > 0.62 && joint > 0.42 {
+                return select(face, ramp.accent, grit > 0.78);
+            }
+            if joint < 0.32 { return dark; }
+        }
+    } else if ramp.stone.x == 5u {
+        // A single ice sheet spans several courses, with brick relief visible below.
+        let age = ramp.patina.w;
+        let cell = stone_pixel(weather);
+        let field = value_noise(weather / 21.0, seed ^ 257u);
+        let ice = field * 0.72 + erosion * 0.22 + grit * 0.06 - (0.62 - 0.47 * age);
+        if ice > 0.0 {
+            recess = vec4(ramp.wall.rgb, 1.0);
+            shade = vec4(ramp.patina.rgb, 1.0);
+            if wall { return select(recess, shade, band > 0u && wear > 0.56); }
+            let facet = value_noise(floor(cell / vec2(5.0, 3.0)) / 4.0, seed ^ 467u);
+            face = mix(shade, face, 0.14 + 0.38 * wear);
+            if ice < 0.032 && facet > 0.46 { return ramp.stone_rim; }
+            if age >= 0.25 && frozen_remains(cell, seed) {
+                return mix(shade, ramp.accent, 0.19 + 0.15 * facet);
+            }
+            // Broken, angled reflections sweep over the bones and masonry together.
+            let ray = fract((cell.x + 1.7 * cell.y + floor(globals.time * 5.0)) / 137.0);
+            if ray < 0.017 && facet > 0.67 { return ramp.accent; }
+            if ray < 0.15 && facet > 0.47 { face = mix(face, ramp.accent, 0.13); }
+            if joint < 0.32 { return recess; }
+        }
+    } else if !basalt {
         // Damp joints grow moss first. Wet brick faces catch a narrow teal glint.
         let damp = value_noise(weather / 13.0, seed ^ 53u);
         let moisture = damp + 0.52 * grit - 0.24 * joint;
@@ -181,8 +259,6 @@ fn masonry(
                 return vec4(ramp.patina.rgb, 1.0);
             }
         }
-    } else if !basalt && !wall && joint < 0.26 && grit > 0.67 && erosion > 0.42 {
-        return ramp.accent;
     }
 
     // A diagonal chip exposes the recess beneath a damaged corner.
@@ -254,7 +330,31 @@ fn masonry(
     return face;
 }
 
-// Shared by the Crown and Kiln so both effects stay on the same pixel grid.
+// Scatter little skeletons on the same pixel grid as the ice. Rotate
+// each burial independently, keeping the entire figure inside its cell.
+fn frozen_remains(pixel: vec2<f32>, seed: u32) -> bool {
+    let plot = floor(pixel / 60.0);
+    let key = noise_key(vec2<i32>(plot), seed ^ 127u);
+    if hash01(key) < 0.87 { return false; }
+    let local = pixel - plot * 60.0 - vec2(30.0);
+    let angle = hash01(key ^ 37u) * 6.283185;
+    let axis = vec2(cos(angle), sin(angle));
+    let y = round(dot(local, axis));
+    let x = abs(round(dot(local, vec2(-axis.y, axis.x))));
+    if y < -9.0 {
+        let skull = x * x + (y + 15.0) * (y + 15.0) <= 23.0;
+        let socket = abs(x - 2.0) <= 0.5 && abs(y + 15.0) <= 1.0;
+        return (skull && !socket) || (y >= -12.0 && x <= 2.0);
+    }
+    if y <= 5.0 {
+        let ribs = y < 1.0 && x <= 5.0 && (i32(y + 9.0 + floor(x * 0.4)) % 3 == 0);
+        let arm = y < 4.0 && x == round(8.0 - abs(y + 3.0) * 0.35);
+        return x == 0.0 || ribs || arm || (y >= 3.0 && x <= 3.0);
+    }
+    return y <= 19.0 && x == round(2.0 + 0.24 * (y - 5.0));
+}
+
+// Keep surface effects on the same pixel grid.
 fn stone_pixel(weather: vec2<f32>) -> vec2<f32> {
     return floor(vec2(weather.x + weather.y, weather.x - weather.y) / vec2(0.424264, 0.734847));
 }

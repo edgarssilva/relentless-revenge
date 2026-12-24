@@ -14,6 +14,13 @@ pub(super) struct PixelCanvas {
     // Crop.xy is the crop offset in source texels, .z is the guard band width.
     #[uniform(0)]
     pub crop: Vec3,
+    // Border around the world: how hurt, how much Revenge, seconds, reach in pixels.
+    #[uniform(0)]
+    pub border: Vec4,
+    // The Rage bar, which smokes: where its left part ends, where its right part starts, zero to
+    // one. In Revenge, where the purple starts and ends. The last number is one in Revenge.
+    #[uniform(0)]
+    pub bars: Vec3,
     #[texture(1)]
     #[sampler(2)]
     pub image: Handle<Image>,

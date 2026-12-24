@@ -30,6 +30,8 @@ use crate::{
 
 mod animation;
 mod eye;
+mod regional;
+use regional::{Ability, Species};
 mod gargoyle;
 mod state_machine;
 mod wander;
@@ -86,6 +88,7 @@ impl Plugin for EnemyBehaviourPlugin {
                     tick_contact_recovery,
                     tick_knockup,
                     chase_player,
+                    regional::act,
                     update_maw,
                     gargoyle::cast,
                     update_slime.after(resolve_boss_defeat),
@@ -118,6 +121,7 @@ pub(crate) enum EnemyKind {
     Eye,
     Sporeling,
     Gargoyle,
+    Regional(Species),
 }
 
 impl EnemyKind {
@@ -127,7 +131,7 @@ impl EnemyKind {
             "Maw Crawler" => Some(Self::Maw),
             "Flying Eye" => Some(Self::Eye),
             "Sporeling" => Some(Self::Sporeling),
-            _ => None,
+            _ => Species::named(name).map(Self::Regional),
         }
     }
 
@@ -135,6 +139,7 @@ impl EnemyKind {
         use ToonRamp::*;
         // Slots follow the material order emitted by build_enemies.py.
         match self {
+            Self::Regional(species) => (species.path(), &[Slate, Charcoal, Ivory, Crimson]),
             Self::Gargoyle => (
                 "models/enemies/belfry_gargoyle.glb",
                 &[Slate, Charcoal, Ivory, Moss, Crimson],
@@ -151,11 +156,23 @@ impl EnemyKind {
         }
     }
 
+    // Rest-pose mesh bounds measured along the model's Y-up axis.
+    pub(crate) fn hurtbox_heights(self, elite: bool) -> Vec2 {
+        let bounds = match self {
+            Self::Regional(species) => Vec2::new(0.0, species.height()),
+            Self::Maw => Vec2::new(0.0, 8.58),
+            Self::Sporeling => Vec2::new(0.0, 11.82),
+            Self::Eye => Vec2::new(3.42, 10.91),
+            Self::Gargoyle => Vec2::new(0.0, 12.30),
+        };
+        bounds * self.scale(elite)
+    }
+
     fn scale(self, elite: bool) -> f32 {
         match (self, elite) {
             (Self::Sporeling, false) => 0.84,
             (Self::Eye, false) => 0.90,
-            (Self::Maw | Self::Gargoyle, false) => 1.0,
+            (Self::Maw | Self::Gargoyle | Self::Regional(_), false) => 1.0,
             (Self::Maw, true) => 1.85,
             (_, true) => 1.65,
         }
@@ -182,7 +199,7 @@ impl EnemyKind {
             .collect();
 
         let radius = match self {
-            Self::Maw | Self::Gargoyle => 4.5,
+            Self::Maw | Self::Gargoyle | Self::Regional(_) => 4.5,
             Self::Eye => 3.7,
             Self::Sporeling => 4.0,
         };
@@ -254,6 +271,7 @@ impl EnemyModel {
             ))
             .id();
         let pose_count = match self.kind {
+            EnemyKind::Regional(_) => 4,
             EnemyKind::Gargoyle => 2,
             EnemyKind::Maw => 5,
             EnemyKind::Eye | EnemyKind::Sporeling => 3,
@@ -272,6 +290,9 @@ impl EnemyModel {
             ))
             .id();
         match self.kind {
+            EnemyKind::Regional(species) => {
+                commands.entity(enemy).remove::<Wander>().insert(Ability::new(species));
+            }
             EnemyKind::Gargoyle => {
                 commands.entity(enemy).remove::<Wander>().insert(gargoyle::Gargoyle::new(&data.attack));
             }
@@ -355,6 +376,7 @@ fn apply_body_contact(
             &BodyContact,
             Option<&MawState>,
             Option<&SlimeAttack>,
+            Option<&Ability>,
         ),
         (Without<Player>, Without<Knockup>),
     >,
@@ -370,16 +392,17 @@ fn apply_body_contact(
     let position = player.translation.xy();
     let strongest = bodies
         .iter()
-        .filter(|(body, health, contact, maw, slime)| {
+        .filter(|(body, health, contact, maw, slime, ability)| {
             let origin = body.translation.xy();
             health.current > 0
+                && !ability.is_some_and(Ability::committed)
                 && !maw.is_some_and(MawState::is_committed)
                 && !slime.is_some_and(SlimeAttack::is_slamming)
                 && origin.distance_squared(position)
                     <= (contact.radius + PLAYER_BODY_RADIUS).powi(2)
                 && map.clip_player_move(origin, position) == position
         })
-        .map(|(_, _, contact, _, _)| contact.damage)
+        .map(|(_, _, contact, _, _, _)| contact.damage)
         .max_by_key(|damage| damage.amount);
     if let Some(damage) = strongest {
         let lost = health.damage(&damage);
@@ -468,6 +491,7 @@ fn update_outlines(
         Option<&EyeAttack>,
         Option<&gargoyle::Gargoyle>,
         Option<&SlimeAttack>,
+        Option<&Ability>,
         Has<Elite>,
     )>,
     mut meshes: Query<(&EnemyPrimitive, &mut MeshTag)>,
@@ -479,10 +503,11 @@ fn update_outlines(
     for (owner, mut tag) in &mut meshes {
         let id = tags.len() as u32 & 63;
         let value = *tags.entry(owner.0).or_insert_with(|| {
-            let Ok((maw, eye, gargoyle, slime, elite)) = owners.get(owner.0) else {
+            let Ok((maw, eye, gargoyle, slime, ability, elite)) = owners.get(owner.0) else {
                 return id << 3;
             };
-            let attacking = maw.is_some_and(MawState::is_committed)
+            let attacking = ability.is_some_and(Ability::charging)
+                || maw.is_some_and(MawState::is_committed)
                 || eye.is_some_and(EyeAttack::is_aiming)
                 || gargoyle.is_some_and(gargoyle::Gargoyle::is_marking)
                 || slime.is_some_and(SlimeAttack::is_winding_up);

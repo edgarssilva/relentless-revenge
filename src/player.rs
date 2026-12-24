@@ -25,8 +25,12 @@ use leafwing_input_manager::Actionlike;
 pub(crate) mod combat;
 pub(crate) mod dash;
 pub(crate) mod hud;
+pub(crate) mod powers;
 mod visual;
-pub(crate) use visual::{spawn_flip_rings, update_player_attack_pose, update_player_visual, RogueAsset};
+pub(crate) use visual::{
+    spawn_flip_rings, update_player_attack_pose, update_player_visual, ChannelHand, PlayerHead,
+    PlayerVisual, RogueAsset,
+};
 
 #[derive(Component)]
 pub struct Player;

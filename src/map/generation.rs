@@ -1,9 +1,8 @@
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
-use bevy::{light::NotShadowCaster, mesh::primitives::AnnulusMeshBuilder};
 
 use crate::floor::{
-    FloorClearedMessage, FloorResource, GenerateFloorMessage, SpawnFloorEntitiesMessage,
+    FloorResource, GenerateFloorMessage, SpawnFloorEntitiesMessage,
 };
 use crate::layers::world_z;
 use crate::manifest::floor::{DomainManifest, EnemyPalette};
@@ -12,7 +11,6 @@ use crate::rendering::{stone_material, toon_material, ToonMaterial, ToonRamp};
 
 use crate::map::map::Map;
 use crate::map::map::Tile;
-use crate::map::map::TileVariant;
 
 use super::{
     pillars::{PillarPlacement, PillarProp},
@@ -129,7 +127,6 @@ pub fn build_3d_map_system(
         player_pos -= Vec2::Y * 34.0;
     }
 
-    let standard_mesh = meshes.add(Cuboid::new(TILE_SIZE, TILE_SIZE, MAP_HEIGHT));
     let patch_size = TILE_SIZE / 2.0;
     let patch_mesh = meshes.add(Cuboid::new(patch_size, patch_size, MAP_HEIGHT));
     let stone_seed = (floor.seed ^ (floor.seed >> 32)) as u32;
@@ -144,7 +141,6 @@ pub fn build_3d_map_system(
     let debris = super::debris::scatter(&map_resource, floor.seed, player_pos);
     let lamps = super::lamps::scatter(&map_resource, &debris, palette, floor.seed);
     let kit = (!lamps.is_empty()).then(|| super::lamps::LampKit::new(&mut meshes, &mut materials));
-    let exit_material = materials.add(toon_material(ToonRamp::Moss));
 
     for tile in map_resource.tiles.values() {
         let world_pos_2d = map_resource.tile_to_world_2d(tile);
@@ -161,67 +157,56 @@ pub fn build_3d_map_system(
             Transform::from_translation(world_pos_3d),
             Visibility::default(),
         ));
-        if is_exit {
-            ec.insert((
-                Mesh3d(standard_mesh.clone()),
-                MeshMaterial3d(exit_material.clone()),
-            ));
-        } else {
-            // Share the subtle edge shading across tiles with the same open sides.
-            let mut edges = 0;
-            for side in &tile.empty_neighbors {
-                edges |= match side {
-                    Direction::WEST => 1,
-                    Direction::EAST => 2,
-                    Direction::SOUTH => 4,
-                    Direction::NORTH => 8,
-                };
-            }
-            // Keep the scorched red masonry on bridges outside the rooms.
-            let accented = room_index.is_none() && matches!(tile.variant, TileVariant::Accented);
-            let material = stone_materials.entry((accented, edges)).or_insert_with(|| {
-                let ramp = if accented { ToonRamp::Rust } else { ToonRamp::Slate };
-                materials.add(stone_material(
-                    ramp,
-                    stone_seed,
-                    edges,
-                    Vec2::new(TILE_SIZE, MAP_HEIGHT),
-                    region,
-                    level.floor,
-                    kiln_heat,
-                ))
-            });
-            let offset = patch_size / 2.0;
-            let piece = debris.get(&tile.pos);
-            let lamp = lamps.get(&tile.pos);
-            ec.with_children(|tile| {
-                if let (Some(kit), Some(lamp)) = (&kit, lamp) {
-                    kit.place(tile, *lamp, Vec3::Z * (MAP_HEIGHT * 0.5));
-                }
-                for (x, y) in [
-                    (-offset, -offset),
-                    (-offset, offset),
-                    (offset, -offset),
-                    (offset, offset),
-                ] {
-                    let mut patch = tile.spawn((
-                        GroundPatch,
-                        Mesh3d(patch_mesh.clone()),
-                        MeshMaterial3d(material.clone()),
-                        Transform::from_xyz(x, y, 0.0),
-                    ));
-                    let center = Vec2::new(x, y);
-                    if let Some(piece) = piece.filter(|piece| piece.on_patch(center)) {
-                        patch.with_child(piece.bundle(
-                            center,
-                            &assets,
-                            &rubble_material,
-                            &pillar_material,
-                        ));
-                    }
-                }
-            });
+        // Share the subtle edge shading across tiles with the same open sides.
+        let mut edges = 0;
+        for side in &tile.empty_neighbors {
+            edges |= match side {
+                Direction::WEST => 1,
+                Direction::EAST => 2,
+                Direction::SOUTH => 4,
+                Direction::NORTH => 8,
+            };
         }
+        let material = stone_materials.entry(edges).or_insert_with(|| {
+            materials.add(stone_material(
+                stone_seed,
+                edges,
+                Vec2::new(TILE_SIZE, MAP_HEIGHT),
+                region,
+                level.floor,
+                kiln_heat,
+            ))
+        });
+        let offset = patch_size / 2.0;
+        let piece = debris.get(&tile.pos);
+        let lamp = lamps.get(&tile.pos);
+        ec.with_children(|tile| {
+            if let (Some(kit), Some(lamp)) = (&kit, lamp) {
+                kit.place(tile, *lamp, Vec3::Z * (MAP_HEIGHT * 0.5));
+            }
+            for (x, y) in [
+                (-offset, -offset),
+                (-offset, offset),
+                (offset, -offset),
+                (offset, offset),
+            ] {
+                let mut patch = tile.spawn((
+                    GroundPatch,
+                    Mesh3d(patch_mesh.clone()),
+                    MeshMaterial3d(material.clone()),
+                    Transform::from_xyz(x, y, 0.0),
+                ));
+                let center = Vec2::new(x, y);
+                if let Some(piece) = piece.filter(|piece| piece.on_patch(center)) {
+                    patch.with_child(piece.bundle(
+                        center,
+                        &assets,
+                        &rubble_material,
+                        &pillar_material,
+                    ));
+                }
+            }
+        });
 
         if tile.spawnable && !has_pillar {
             if let Some(index) = room_index {
@@ -239,6 +224,11 @@ pub fn build_3d_map_system(
         }
     }
 
+    if palette == EnemyPalette::Garden {
+        super::garden::plant(&mut commands, &assets, &mut meshes, &mut materials,
+            &map_resource, &debris, floor.seed, &mut spawn_rooms);
+    }
+
     super::foundations::spawn(
         &mut commands, &assets, &map_resource, rubble_material, floor.seed,
         palette == EnemyPalette::Crown,
@@ -246,16 +236,6 @@ pub fn build_3d_map_system(
 
     for pillar in &map_resource.pillars {
         pillar.spawn(&mut commands, &assets, pillar_material.clone());
-    }
-
-    if let Some(position) = portal.destination {
-        commands.spawn((
-            TileMarker,
-            Mesh3d(meshes.add(AnnulusMeshBuilder::new(3.1, 4.4, 32))),
-            MeshMaterial3d(materials.add(toon_material(ToonRamp::Ice))),
-            Transform::from_translation(position.extend(world_z::MAP + 0.35)),
-            NotShadowCaster,
-        ));
     }
 
     event_writer.write(SpawnFloorEntitiesMessage {
@@ -266,11 +246,4 @@ pub fn build_3d_map_system(
         player_pos,
         portal_pos,
     });
-}
-
-pub fn open_level_portal(mut events: MessageReader<FloorClearedMessage>) {
-    if !events.is_empty() {
-        //TODO: Set floor tile to red
-        events.clear();
-    }
 }

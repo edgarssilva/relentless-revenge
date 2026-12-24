@@ -1,5 +1,6 @@
 import bevy_render::view::position_ndc_to_world;
 import super::scene::{style, view};
+import super::colors::{LIGHTNING_1, LIGHTNING_2, LIGHTNING_3};
 
 // All coordinates are relative to the snapped feet, in camera-facing axes
 // measured in world units. Positive Z points toward the camera.
@@ -107,14 +108,14 @@ fn electricity(uv: vec2<f32>, depth: f32, normal: vec3<f32>, alpha: f32,
         }
     }
 
-    let blue = style.palette[35].linear_rgb;
-    let ice = mix(style.palette[37].linear_rgb, vec3(0.86, 1.0, 1.0), 0.7);
+    let blue = LIGHTNING_1;
+    let ice = LIGHTNING_2;
     let player = u32(round(alpha * 3.0)) == 1u;
     var lit = color;
     if depth > 0.0 && !ink {
-        let strength = floor(energy * effect.y * 8.0 + 0.35) / 8.0;
+        let strength = energy * effect.y;
         // Preserve the albedo contrast of stone joints and the player's dark armor.
-        let spill = mix(blue, vec3(0.04, 0.52, 1.0), 0.32);
+        let spill = LIGHTNING_3;
         lit += spill * strength * (0.22 + color * 2.4) * select(1.0, 0.38, player);
         if contact {
             // World-space distances keep the flash flat on the stone. Short
@@ -145,4 +146,86 @@ fn electricity(uv: vec2<f32>, depth: f32, normal: vec3<f32>, alpha: f32,
         return mix(lit, blue, energy);
     }
     return lit + blue * energy * 0.19 * (1.0 - smoothstep(1.65, 4.0, distance));
+}
+
+// Evaluate the same world-space stroke against the visible surface or
+// against its moving mirror plane. The reflected copy stays below the water.
+fn arc_stroke(point: vec3<f32>, a: vec3<f32>, b: vec3<f32>, reflected: bool) -> f32 {
+    let flip = vec3(1.0, 1.0, select(1.0, -1.0, reflected));
+    let start = (view.view_from_world * vec4((a - point) * flip, 0.0)).xyz;
+    let span = (view.view_from_world * vec4((b - a) * flip, 0.0)).xyz;
+    let segment_point = start + span * saturate(-dot(start.xy, span.xy) / max(0.001, dot(span.xy, span.xy)));
+    if !reflected && segment_point.z < -0.15 { return 0.0; }
+    let d = length(segment_point.xy);
+    return select(select(0.0, 0.115, d < 0.36), 0.82, d < 0.14);
+}
+
+fn portal_energy(point: vec3<f32>, reflected: bool) -> vec3<f32> {
+    let charge = style.channel;
+    let land = style.discharge;
+    let origin = select(style.exit_light.xyz, style.ruins.xyz, land > 0.0);
+    if distance(point.xy, origin.xy) > 40.0 { return vec3(0.0); }
+    let blue = style.palette[35].linear_rgb;
+    let ice = style.palette[37].linear_rgb;
+    var stroke = 0.0;
+    var glow = 0.0;
+    if land > 0.0 {
+        // Six uneven forks race out behind the impact front, then break up.
+        let age = floor((1.0 - land) * 18.0) / 18.0;
+        for (var ray = 0u; ray < 6u; ray += 1u) {
+            let angle = f32(ray) * 1.0472 + noise(ray + 7u) * 0.58;
+            let dir = vec2(cos(angle), sin(angle));
+            let reach = 20.0 + 9.0 * noise(ray + 48u);
+            let front = 1.0 + 7.0 * age;
+            let tail = max(0.0, front - 2.8);
+            var prev = origin + vec3(dir * 1.2, 1.1);
+            for (var i = 1u; i <= 6u; i += 1u) {
+                let key = ray * 37u + i;
+                let tip = dir * (reach * f32(i) / 6.0) + vec2(dir.y, -dir.x) * (noise(key) - 0.5) * 3.2;
+                let next = origin + vec3(tip, 1.0 + 2.0 * noise(key + 3u));
+                let start_t = saturate(tail - f32(i - 1u));
+                let end_t = saturate(front - f32(i - 1u));
+                if end_t > start_t {
+                    let a = mix(prev, next, start_t);
+                    let b = mix(prev, next, end_t);
+                    stroke = max(stroke, arc_stroke(point, a, b, reflected));
+                    glow = max(glow, 0.14 * saturate(1.0 - distance(point, b) / 4.5));
+                }
+                prev = next;
+            }
+        }
+        stroke *= 1.0 - smoothstep(0.66, 1.0, age);
+        glow *= land;
+        glow += 0.38 * land * land * saturate(1.0 - distance(point, origin) / 15.0);
+    } else if style.portal.z > 0.0 && charge < 1.0 && style.channel_hand.w > 0.0 {
+        let hand = style.channel_hand.xyz;
+        let power = 0.48 + 0.32 * style.portal.z;
+        let slam = smoothstep(0.42, 0.86, charge);
+        // Brief, independent flashes. Each endpoint stays on a particular
+        // inlay in world space even while the camera turns.
+        for (var side = 0u; side < 3u; side += 1u) {
+            let time = style.electricity.x * (5.0 + f32(side)) + f32(side) * 0.31;
+            let seed = u32(floor(time)) * 37u + 79u * side;
+            if side > 0u && noise(seed + 7u) > 0.23 + slam * 0.69 { continue; }
+            let pulse = 1.0 - smoothstep(0.32, 0.87, fract(time));
+            if pulse == 0.0 { continue; }
+            let angle = (floor(noise(seed) * 12.0) + 0.5) * 0.523599;
+            let dir = vec2(cos(angle), sin(angle));
+            let end = origin + vec3(dir * (10.4 - 6.0 * slam), 0.85);
+            let source = select(hand, style.player_shadow.xyz + vec3(0.0, 0.0, 8.0), side == 1u);
+            var prev = source;
+            for (var i = 1u; i <= 8u; i += 1u) {
+                let t = f32(i) / 8.0;
+                let zig = (noise(seed + i) - 0.5) * 3.8;
+                let bend = vec3(dir * 4.8 + vec2(dir.y, -dir.x) * zig, noise(seed + i + 12u) * 2.5);
+                let next = mix(source, end, t) + bend * (4.0 * t * (1.0 - t));
+                stroke = max(stroke, pulse * arc_stroke(point, prev, next, reflected));
+                prev = next;
+            }
+        }
+        stroke *= power + 0.26 * slam;
+        glow = power * (0.23 * saturate(1.0 - distance(point, hand) / 6.0)
+            + 0.38 * slam * saturate(1.0 - distance(point, origin) / 11.0));
+    }
+    return blue * (glow + 0.7 * stroke) + ice * stroke * stroke;
 }

@@ -22,17 +22,18 @@ use crate::manifest::boss::BossManifest;
 use crate::manifest::enemy::EnemyManifest;
 use crate::manifest::floor::{DomainData, DomainManifest, EnemyRegion};
 use crate::manifest::player::PlayerManifest;
-use crate::map::generation::{build_3d_map_system, open_level_portal, MapResource};
+use crate::map::generation::{build_3d_map_system, MapResource};
 use crate::map::map::{generate_map, Map, Room};
 use crate::map::walkable::{restrict_movement, travel_through_portal, PortalProgress};
 use crate::movement::{easing::EaseTo, movement::Velocity};
 use crate::pickup::{spawn_pickups, Pickup};
+use crate::player::powers;
 use crate::player::{
     combat::{PlayerCombat, RunUpgrade},
-    dash::{DashAfterimage, DashStrike},
+    dash::DashStrike,
     spawn_player_entity, Player,
 };
-use crate::rendering::ToonMaterial;
+use crate::rendering::{cinematic, ToonMaterial};
 use crate::state::State;
 use crate::stats::{CriticalHit, Health, XP};
 use crate::{
@@ -72,10 +73,6 @@ pub struct SpawnFloorEntitiesMessage {
 #[derive(Message)]
 pub struct EnemyKilledMessage(pub Entity); // Entity killed
 
-//TODO: This two can be made events, and observed
-#[derive(Message)]
-pub struct FloorClearedMessage; // All enemies killed
-
 #[derive(Message)]
 pub(crate) struct BossDefeated {
     pub kind: BossKind,
@@ -102,29 +99,42 @@ pub struct FloorPlugin;
 
 impl Plugin for FloorPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<FloorResource>()
+        cinematic::register(app);
+        let playground = std::env::args_os().any(|arg| arg == "--playground");
+        if playground {
+            crate::playground::register(app);
+        }
+        app.init_resource::<powers::PowerPanel>()
+            .configure_sets(Update, InGameSet::Normal.run_if(powers::closed))
+            .configure_sets(Update, InGameSet::Post.run_if(powers::closed))
+            .add_systems(bevy::prelude::OnEnter(GameState::InGame), powers::spawn.run_if(CombatPlaytest::enabled))
+            .init_resource::<FloorResource>()
             .init_resource::<MapResource>()
             .init_resource::<PortalProgress>()
             .insert_resource(CombatPlaytest(
-                std::env::args_os().any(|arg| arg == "--combat-playtest"),
+                playground || std::env::args_os().any(|arg| arg == "--combat-playtest"),
             ))
             .add_message::<GenerateFloorMessage>()
             .add_message::<SpawnFloorEntitiesMessage>()
             .add_message::<EnemyKilledMessage>()
-            .add_message::<FloorClearedMessage>()
             .add_message::<TriggerNextFloorMessage>()
             .add_message::<BossDefeated>()
             .add_systems(
                 Update,
                 (
-                    keymap_generate.run_if(CombatPlaytest::disabled),
-                    playtest_keys.run_if(CombatPlaytest::enabled),
+                    cinematic::tick,
+                    keymap_generate
+                        .run_if(CombatPlaytest::disabled)
+                        .run_if(cinematic::playing),
+                    powers::update.run_if(CombatPlaytest::enabled).run_if(crate::progression::menu::unpaused),
+                    playtest_keys.run_if(CombatPlaytest::enabled).run_if(crate::progression::menu::unpaused).run_if(powers::closed),
                     generate_floor,
                     reset_playtest_player.run_if(CombatPlaytest::enabled),
                     build_3d_map_system,
                     move_player,
                     spawn_enemies,
                     spawn_boss,
+                    cinematic::on_spawn,
                 )
                     .chain()
                     .before(InGameSet::Normal)
@@ -135,9 +145,8 @@ impl Plugin for FloorPlugin {
                 (
                     spawn_pickups.before(enemy_killed),
                     enemy_killed,
-                    open_level_portal,
-                    travel_through_portal.after(restrict_movement),
-                    restrict_movement,
+                    (travel_through_portal.after(restrict_movement).after(enemy_killed), restrict_movement)
+                        .run_if(cinematic::playing),
                 )
                     .after(InGameSet::Normal)
                     .before(InGameSet::Post)
@@ -163,14 +172,21 @@ fn playtest_keys(
 ) {
     if keys.just_pressed(KeyCode::F5) {
         requests.write(TriggerNextFloorMessage);
-    } else if keys.just_pressed(KeyCode::F6) {
-        if let Ok(mut combat) = players.single_mut() {
-            combat.grant(RunUpgrade::FlipFinisher);
+    } else if let Ok(mut combat) = players.single_mut() {
+        for (key, power) in [
+            (KeyCode::F6, RunUpgrade::FlipFinisher),
+            (KeyCode::Digit1, RunUpgrade::Backblast),
+            (KeyCode::Digit2, RunUpgrade::SplitBell),
+        ] {
+            if keys.just_pressed(key) {
+                combat.grant(power);
+            }
         }
     }
 }
 
 fn reset_playtest_player(
+    panel: Res<powers::PowerPanel>,
     mut generated: MessageReader<GenerateFloorMessage>,
     players: Query<Entity, With<Player>>,
     attacks: Query<Entity, (With<Attack>, Without<Player>)>,
@@ -186,7 +202,7 @@ fn reset_playtest_player(
     }
     // Remove random critical hits so both loadouts see comparable encounters.
     let player = spawn_player_entity(&mut commands, &assets, &manifest);
-    commands.entity(player).insert(CriticalHit {
+    commands.entity(player).insert(panel.build()).insert(CriticalHit {
         chance: 0.0,
         multiplier: manifest.player_data.crit_multiplier,
     });
@@ -200,19 +216,21 @@ pub(crate) fn generate_floor(
     mut portal: ResMut<PortalProgress>,
     domain_manifest: Res<DomainManifest>,
     playtest: Res<CombatPlaytest>,
+    lab: Option<Res<crate::playground::Playground>>,
     pickups: Query<Entity, With<Pickup>>,
-    effects: Query<Entity, bevy::prelude::Or<(With<EyeBolt>, With<DashAfterimage>)>>,
+    effects: Query<Entity, bevy::prelude::Or<(With<EyeBolt>, With<crate::attack::RelicBurst>, With<crate::attack::Phantom>)>>,
     mut commands: Commands,
 ) {
     if requests.is_empty() {
         return;
     }
     requests.clear();
-    if portal.boss_locked {
+    // New runs and the combat sandbox have no previous exit to unlock.
+    if floor.floor > 0 && !playtest.0 && !portal.is_open() {
         return;
     }
 
-    let next_floor = if playtest.0 { 1 } else { floor.floor + 1 };
+    let next_floor = if playtest.0 { lab.as_ref().map_or(1, |lab| lab.depth) } else { floor.floor + 1 };
     let Some(domain) = domain_manifest
         .domains
         .values()
@@ -222,8 +240,9 @@ pub(crate) fn generate_floor(
         return;
     };
 
-    let is_boss_floor = !playtest.0 && domain.floors.1 == next_floor;
-    let (blueprint, seed) = if playtest.0 || is_boss_floor {
+    let arena = playtest.0 && lab.as_ref().is_none_or(|lab| !lab.full_floor());
+    let is_boss_floor = !arena && domain.floors.1 == next_floor;
+    let (blueprint, seed) = if arena || is_boss_floor {
         (
             Map {
                 rooms: vec![Room::new(IVec2::new(8, 8), 5)],
@@ -232,7 +251,7 @@ pub(crate) fn generate_floor(
             1,
         )
     } else {
-        let seed = Rng::new().u64(..);
+        let seed = lab.as_ref().map_or_else(|| Rng::new().u64(..), |lab| lab.seed);
         (generate_map(&domain_manifest.floor_plan(domain, next_floor), seed), seed)
     };
     *map = MapResource::new(blueprint);
@@ -246,6 +265,7 @@ pub(crate) fn generate_floor(
     } else {
         None
     });
+    portal.set_theme(&domain_manifest, next_floor);
     portal.boss_locked = is_boss_floor;
     let boss = floor.boss.take();
     for entity in floor.enemies.drain(..).chain(boss) {
@@ -392,12 +412,14 @@ fn spawn_enemies(
     assets: Res<AssetServer>,
     mut materials: ResMut<Assets<ToonMaterial>>,
     playtest: Res<CombatPlaytest>,
+    lab: Option<Res<crate::playground::Playground>>,
     map: Res<MapResource>,
 ) {
     let (Some(event), Some(domain)) = (events.read().last(), floor.domain.as_ref()) else {
         return;
     };
-    if domain.floors.1 == floor.floor {
+    let arena = playtest.0 && lab.as_ref().is_none_or(|lab| !lab.full_floor());
+    if !arena && domain.floors.1 == floor.floor {
         return;
     }
 
@@ -407,12 +429,22 @@ fn spawn_enemies(
         return;
     };
     let palette = mix.current.palette;
-    if playtest.0 {
-        for (name, offset, health) in [
+    if arena {
+        let pack = [
             ("Maw Crawler", Vec2::new(0.0, -30.0), 135),
             ("Sporeling", Vec2::new(-32.0, 0.0), 75),
             ("Flying Eye", Vec2::new(-20.0, 20.0), 85),
-        ] {
+        ];
+        let solo;
+        let targets = match lab.as_deref().map(|lab| lab.subject()) {
+            Some(crate::playground::Subject::Empty) => &[][..],
+            Some(crate::playground::Subject::Solo(name)) => {
+                solo = [(name, Vec2::new(0., -30.), 135)];
+                &solo[..]
+            }
+            _ => &pack[..],
+        };
+        for &(name, offset, health) in targets {
             if let (Some(kind), Some(data)) =
                 (EnemyKind::from_name(name), manifest.get_by_name(name))
             {
@@ -608,26 +640,62 @@ fn spread_spawns(mut rooms: Vec<Vec<Vec2>>, count: usize) -> Vec<Vec2> {
 fn enemy_killed(
     mut event: MessageReader<EnemyKilledMessage>,
     mut level: ResMut<FloorResource>,
-    mut portal_writer: MessageWriter<FloorClearedMessage>,
     mut commands: Commands,
 ) {
     for killed in event.read() {
         level.enemies.retain(|e| *e != killed.0);
 
-        //        commands.entity(killed.0).despawn_recursive();
-        if let Ok(mut ec) = commands.get_entity(killed.0) {
-            ec.despawn();
-        }
-
-        if level.enemies.is_empty() {
-            portal_writer.write(FloorClearedMessage);
-        }
+        commands.entity(killed.0).try_despawn();
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn seal_waits_for_the_last_enemy_then_opens_before_charging() {
+        use crate::rendering::cinematic::BeginDescent;
+        use bevy::prelude::*;
+        use std::time::Duration;
+
+        let mut app = App::new();
+        let mut time = Time::<()>::default();
+        time.advance_by(Duration::from_millis(100));
+        let first = app.world_mut().spawn_empty().id();
+        let last = app.world_mut().spawn_empty().id();
+        app.world_mut().spawn((Player, Transform::default(), Health::new(100)));
+        app.insert_resource(time)
+            .insert_resource(FloorResource {
+                floor: 1,
+                enemies: vec![first, last],
+                ..default()
+            })
+            .insert_resource(PortalProgress::new(Some(Vec2::ZERO)))
+            .add_message::<EnemyKilledMessage>()
+            .add_message::<BeginDescent>()
+            .add_systems(Update, (enemy_killed, travel_through_portal).chain());
+
+        app.world_mut().write_message(EnemyKilledMessage(first));
+        for _ in 0..25 {
+            app.update();
+            let portal = app.world().resource::<PortalProgress>();
+            assert_eq!(portal.opening(), 0.0);
+            assert_eq!(portal.fraction(), 0.0);
+        }
+        app.world_mut().write_message(EnemyKilledMessage(last));
+        app.update();
+        let portal = app.world().resource::<PortalProgress>();
+        assert!(portal.opening() > 0.0 && !portal.is_open());
+        for _ in 0..6 {
+            app.update();
+        }
+        let portal = app.world().resource::<PortalProgress>();
+        assert!(portal.is_open());
+        assert_eq!(portal.fraction(), 0.0);
+        app.update();
+        assert!(app.world().resource::<PortalProgress>().fraction() > 0.0);
+    }
 
     #[test]
     fn defeating_boss_grants_power_and_opens_exit_once() {

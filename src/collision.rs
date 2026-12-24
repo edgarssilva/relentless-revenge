@@ -9,15 +9,18 @@ use bevy::{
 use bevy_rapier2d::{prelude::*, rapier::prelude::CollisionEventFlags};
 use std::time::Duration;
 
-use crate::attack::{CircularStrike, CriticalStrike, EntitiesHit, Lifetime};
-use crate::enemy::{Enemy, HitFlash, Knockup, MawState};
+use crate::attack::{CircularStrike, CriticalStrike, DaggerSwing, EntitiesHit, Lifetime};
+use crate::enemy::{BodyContact, Elite, Enemy, EnemyKind, HitFlash, Knockup, MawState};
 use crate::game_states::loading::GameAssets;
 use crate::layers::world_z;
-use crate::stats::Revenge;
+use crate::stats::{Blade, Revenge};
+use crate::attack::RelicBurst;
+use crate::player::combat::{PlayerCombat, RunUpgrade};
 use crate::{
     attack::{Breakable, Damageable, Knockback},
     boss::Boss,
     helper::Shake,
+    rendering::impact::{Impact, Sparks},
     movement::easing::{EaseFunction, EaseTo},
     player::{Player, PlayerHit},
     stats::{Damage, Health, Level},
@@ -32,7 +35,10 @@ impl Plugin for CollisionPlugin {
             .add_plugins(RapierDebugRenderPlugin::default().disabled())
             .add_systems(
                 Update,
-                damageable_collision.run_if(in_state(GameState::InGame)),
+                damageable_collision
+                    .after(crate::rendering::cinematic::on_spawn)
+                    .run_if(crate::rendering::cinematic::playing)
+                    .run_if(in_state(GameState::InGame)),
             );
     }
 }
@@ -49,6 +55,8 @@ impl BodyLayers {
 
 pub fn damageable_collision(
     mut events: MessageReader<CollisionEvent>,
+    daggers: Query<(&GlobalTransform, &CollidingEntities, Entity), With<DaggerSwing>>,
+    bodies: Query<(&Transform, Option<&EnemyKind>, Has<Elite>, Option<&Knockup>), With<Damageable>>,
     mut damage_query: Query<(
         &Damage,
         Option<&mut EntitiesHit>,
@@ -58,6 +66,9 @@ pub fn damageable_collision(
         Option<&GlobalTransform>,
         Has<CriticalStrike>,
         Has<CircularStrike>,
+        Option<&DaggerSwing>,
+        Option<&RelicBurst>,
+        Option<&crate::attack::Phantom>,
     )>,
     mut damageable_query: Query<
         (
@@ -67,34 +78,47 @@ pub fn damageable_collision(
             Has<Player>,
             Has<Boss>,
             Option<&MawState>,
+            Option<&BodyContact>,
         ),
         With<Damageable>,
     >,
-    mut player_query: Query<&mut Revenge, With<Player>>,
+    mut player_query: Query<(Option<&mut Revenge>, &Damage, Option<&PlayerCombat>), With<Player>>,
     levels: Query<&Level, With<Player>>,
     mut camera_shake: Query<&mut Shake>,
     mut commands: Commands,
     mut player_hits: MessageWriter<PlayerHit>,
     game_assets: Res<GameAssets>,
 ) -> Result {
-    for e in events.read() {
-        let (e1, e2, started, flags) = match e {
-            CollisionEvent::Started(e1, e2, flags) => (e1, e2, true, flags),
-            CollisionEvent::Stopped(e1, e2, flags) => (e1, e2, false, flags),
-        };
+    let started = events.read().filter_map(|event| match *event {
+        CollisionEvent::Started(a, b, flags)
+            if !flags.contains(CollisionEventFlags::REMOVED)
+                && !daggers.contains(a) && !daggers.contains(b) => Some((a, b)),
+        _ => None,
+    });
 
-        //If entity removed from world, don't handle collision
-        if !started || *flags == CollisionEventFlags::REMOVED {
-            continue;
-        }
-
+    // Rapier tracks XY overlap. Recheck height throughout the active swing:
+    // a target may enter the blade's vertical range without moving in XY.
+    let cuts = daggers.iter().flat_map(|(pose, overlaps, blade)| {
+        let z = pose.translation().z;
+        let bodies = &bodies;
+        overlaps.iter().filter_map(move |target| {
+            let (body, kind, elite, knockup) = bodies.get(target).ok()?;
+            let base = body.translation.z + knockup.map_or(0.0, Knockup::height);
+            // Bosses and other untyped damageables use the full body column.
+            let heights = kind.map_or(Vec2::new(0.0, 22.75), |kind| kind.hurtbox_heights(elite));
+            let intersects = base + heights.x <= z + DaggerSwing::HALF_HEIGHT
+                && base + heights.y >= z - DaggerSwing::HALF_HEIGHT;
+            intersects.then_some((blade, target))
+        })
+    });
+    for (e1, e2) in started.chain(cuts) {
         //TODO: Check what to do when both entities have damage and damageable
         if let Some((damage_entity, damaged_entity)) = match (
-            damage_query.contains(*e1) && damageable_query.contains(*e2),
-            (damage_query.contains(*e2) && damageable_query.contains(*e1)),
+            damage_query.contains(e1) && damageable_query.contains(e2),
+            (damage_query.contains(e2) && damageable_query.contains(e1)),
         ) {
-            (true, false) => Some((*e1, *e2)),
-            (false, true) => Some((*e2, *e1)),
+            (true, false) => Some((e1, e2)),
+            (false, true) => Some((e2, e1)),
             _ => None,
         } {
             let (
@@ -106,6 +130,9 @@ pub fn damageable_collision(
                 hit_transform,
                 critical,
                 circular,
+                swing,
+                burst,
+                phantom,
             ) = damage_query.get_mut(damage_entity).unwrap();
 
             if let Some(mut entities_hit) = entities_hit {
@@ -116,10 +143,11 @@ pub fn damageable_collision(
                 }
             }
 
-            let (mut health, transform, enemy, player, boss, maw) =
+            let (mut health, transform, enemy, player, boss, maw, contact) =
                 damageable_query.get_mut(damaged_entity).unwrap();
 
             let damage_dealt = health.damage(damage);
+            let blade = swing.map_or(Blade::Both, |swing| swing.blade());
             if player && damage_dealt > 0 {
                 player_hits.write(PlayerHit(damage_dealt));
             }
@@ -131,6 +159,11 @@ pub fn damageable_collision(
                 }
             }
 
+            let direction = knockback.and_then(|k| k.direction).unwrap_or_else(|| {
+                hit_transform.map_or(Vec2::ZERO, |hit| {
+                    (transform.translation.xy() - hit.translation().xy()).normalize_or_zero()
+                })
+            });
             if let Some(knockback) = knockback.filter(|knockback| {
                 damage_dealt > 0
                     && !boss
@@ -139,11 +172,6 @@ pub fn damageable_collision(
                         || !maw.is_some_and(MawState::is_committed))
             }) {
                 let position = transform.translation.xy();
-                let direction = knockback.direction.unwrap_or_else(|| {
-                    hit_transform.map_or(Vec2::ZERO, |hit| {
-                        (position - hit.translation().xy()).normalize_or_zero()
-                    })
-                });
                 let new_pos = position + knockback.force * direction;
                 if health.current > 0 {
                     if enemy && circular {
@@ -157,18 +185,69 @@ pub fn damageable_collision(
                 }
             }
 
-            if let Some(child_of) = child_of {
-                if let Ok(mut revenge) = player_query.get_mut(child_of.0) {
-                    revenge.record_damage(damage_dealt);
+            let owner = burst.map(|b| b.0).or_else(|| phantom.map(|p| p.0)).or_else(|| child_of.map(ChildOf::parent));
+            if let Some(owner) = owner {
+                if let Ok((revenge, base, build)) = player_query.get_mut(owner) {
+                    if let Some(mut revenge) = revenge {
+                        revenge.record(damage_dealt, blade);
+                    }
+                    // Only the hit that took the last HP may ring this enemy.
+                    if enemy && damage_dealt > 0 && health.current == 0
+                        && build.is_some_and(|build| {
+                            if burst.is_some() {
+                                build.bell_choir()
+                            } else {
+                                build.has(RunUpgrade::SplitBell) && (circular || daggers.contains(damage_entity))
+                            }
+                        })
+                    {
+                        RelicBurst::spawn(&mut commands, owner, transform.translation.xy(), 32.0, *base);
+                    }
                 }
             }
 
             if damage_dealt > 0 && (enemy || boss) {
                 let duration = if critical { 0.20 } else { 0.10 };
+                let tint: Sparks = if burst.is_some() {
+                    |c| c.effects.relic_sparks
+                } else if phantom.is_some() {
+                    |c| c.blue_blade.sparks
+                } else if swing.is_some_and(|s| s.revenge) {
+                    |c| c.both_blades.sparks
+                } else {
+                    match blade {
+                        Blade::Red => |c| c.red_blade.sparks,
+                        Blade::Blue => |c| c.blue_blade.sparks,
+                        Blade::Both => |c| c.both_blades.third_sparks,
+                    }
+                };
                 commands.entity(damaged_entity).try_insert(HitFlash {
                     timer: Timer::from_seconds(duration, TimerMode::Once),
                     critical,
                 });
+                let (_, kind, elite, launch) = bodies.get(damaged_entity)?;
+                let bounds = kind.map_or(Vec2::new(0.0, 22.75), |k| k.hurtbox_heights(elite));
+                let height = bounds.x.midpoint(bounds.y) + launch.map_or(0.0, Knockup::height);
+                // A wide swing can clip an enemy beside the blade. Use the
+                // attacker's position for the contact side, keeping knockback unchanged.
+                let incoming = if phantom.is_some() {
+                    hit_transform.map(|pose| pose.right().truncate())
+                } else {
+                    child_of
+                        .and_then(|child| bodies.get(child.parent()).ok())
+                        .map(|(source, ..)| (transform.translation - source.translation).xy())
+                }
+                .and_then(Vec2::try_normalize)
+                .unwrap_or(direction);
+                Impact::spawn(
+                    &mut commands,
+                    Some(damaged_entity),
+                    transform.translation + Vec3::Z * height,
+                    incoming,
+                    contact.map_or(0.0, BodyContact::radius),
+                    tint,
+                    critical,
+                );
                 if let Ok(mut shake) = camera_shake.single_mut() {
                     shake.add_damage(damage_dealt, levels.single().map_or(1, |level| level.level));
                 }

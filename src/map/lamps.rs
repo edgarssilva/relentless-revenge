@@ -3,6 +3,7 @@ use turborand::{rng::Rng, SeededCore, TurboRand};
 
 use super::{debris::Debris, generation::MapResource, map::TileVariant};
 use crate::{
+    colors::Pick,
     manifest::floor::EnemyPalette,
     rendering::{
         lights::{Emitter, PixelLight},
@@ -94,7 +95,7 @@ impl LampKit {
                 NotShadowCaster,
             ));
         };
-        let mut sources = Vec::new();
+        let mut sources: Vec<(Vec3, Emitter, Pick, f32)> = Vec::new();
         match lamp {
             Lamp::Torch => {
                 for (z, width, height, material) in [
@@ -110,7 +111,7 @@ impl LampKit {
                 sources.push((
                     Vec3::Z * 7.0,
                     Emitter::Flame,
-                    Vec3::new(1.0, 0.32, 0.038),
+                    |c| c.lights.torch,
                     15.0,
                 ));
             }
@@ -121,7 +122,7 @@ impl LampKit {
                     sources.push((
                         foot + Vec3::Z * (h + 0.4),
                         Emitter::Wick,
-                        Vec3::new(1.0, 0.51, 0.09),
+                        |c| c.lights.candle,
                         6.5,
                     ));
                 }
@@ -148,7 +149,7 @@ impl LampKit {
                 sources.push((
                     Vec3::Z * 3.1,
                     Emitter::Spore,
-                    Vec3::new(0.08, 1.0, 0.68),
+                    |c| c.lights.mushroom,
                     8.0,
                 ));
             }
@@ -159,6 +160,7 @@ impl LampKit {
                 kind,
                 PixelLight {
                     color,
+                    toward: None,
                     radius,
                     intensity: 1.0,
                 },

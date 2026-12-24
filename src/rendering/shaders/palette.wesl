@@ -1,6 +1,7 @@
 import bevy_render::color_operations::{linear_rgb_to_oklab, linear_rgb_to_srgb};
 
-const PALETTE_SIZE: u32 = 48u;
+const MATERIAL_COLORS: u32 = 48u;
+const PALETTE_SIZE: u32 = 68u;
 const INK_SWATCH: u32 = 1u;
 
 struct PaletteSwatch {
@@ -17,7 +18,7 @@ fn nearest_swatch(linear_color: vec3<f32>, lightness_shift: f32, palette: Palett
     let key = (rgb.r + 4u * rgb.g + 9u * rgb.b) % 128u;
     let index = (palette[key / 4u].lookup >> (8u * (key % 4u))) & 255u;
     let authored = palette[index];
-    if all(abs(authored.linear_rgb - linear_color) < vec3(0.001)) {
+    if index < MATERIAL_COLORS && all(abs(authored.linear_rgb - linear_color) < vec3(0.001)) {
         if abs(lightness_shift) <= 0.035 {
             return authored.linear_rgb;
         }
@@ -25,13 +26,17 @@ fn nearest_swatch(linear_color: vec3<f32>, lightness_shift: f32, palette: Palett
         return palette[step].linear_rgb;
     }
 
-    // Only blended effects and arbitrary colors need perceptual matching.
+    return match_color(linear_color, lightness_shift, palette, MATERIAL_COLORS);
+}
+
+// Only the final lighting pass can select the extra warm swatches.
+fn match_color(linear_color: vec3<f32>, lightness_shift: f32, palette: Palette, count: u32) -> vec3<f32> {
     var desired = linear_rgb_to_oklab(max(linear_color, vec3(0.0)));
     desired.x = clamp(desired.x + lightness_shift, 0.0, 1.0);
     var closest = 0u;
     var best_distance = 1e10;
 
-    for (var candidate = 0u; candidate < PALETTE_SIZE; candidate += 1u) {
+    for (var candidate = 0u; candidate < count; candidate += 1u) {
         let swatch = palette[candidate];
         let delta = swatch.oklab - desired;
         let distance = dot(delta, delta);

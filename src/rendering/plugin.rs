@@ -16,7 +16,7 @@ use bevy::{
         entity::Entity,
         hierarchy::ChildOf,
         message::MessageReader,
-        query::{With, Without},
+        query::{Has, With, Without},
         resource::Resource,
         schedule::IntoScheduleConfigs,
         system::{Commands, Local, Query, Res, ResMut},
@@ -51,7 +51,6 @@ use crate::{
     manifest::floor::{DomainManifest, EnemyPalette},
     map::generation::{GroundPatch, MapResource, MAP_HEIGHT, TILE_SIZE},
     player::{Player, RogueAsset},
-    state::State,
     stats::Revenge,
     rendering::pipeline::{
         init_post_process_pipeline, pixel_post_process_system, PixelPostProcessSettings,
@@ -67,10 +66,11 @@ use super::{
 };
 
 // The first preset is used at startup. F3 cycles in this order.
-const PIXEL_RESOLUTIONS: [UVec2; 3] = [
+const PIXEL_RESOLUTIONS: [UVec2; 4] = [
     UVec2::new(640, 360),
     UVec2::new(960, 540),
     UVec2::new(480, 270),
+    UVec2::new(1920, 1080),
 ];
 pub(super) const VIEW_WIDTH: f32 = 192.0;
 const CAMERA_NEAR: f32 = -1000.0;
@@ -82,14 +82,14 @@ pub(super) struct PixelWorldCamera {
 }
 
 #[derive(Resource)]
-struct PixelCamera {
+pub(super) struct PixelCamera {
     resolution_index: usize,
     world_layer: RenderLayers,
     camera_layer: RenderLayers,
 }
 
 impl PixelCamera {
-    fn resolution(&self) -> UVec2 {
+    pub(super) fn resolution(&self) -> UVec2 {
         PIXEL_RESOLUTIONS[self.resolution_index]
     }
 }
@@ -101,9 +101,13 @@ pub struct PixelRenderPlugin;
 
 impl Plugin for PixelRenderPlugin {
     fn build(&self, app: &mut App) {
+        super::repaint::register(app);
         load_shader_library!(app, "shaders/palette.wesl");
         load_shader_library!(app, "shaders/exit_light.wesl");
+        load_shader_library!(app, "shaders/portal.wesl");
+        load_shader_library!(app, "shaders/descent.wesl");
         load_shader_library!(app, "shaders/electricity.wesl");
+        load_shader_library!(app, "shaders/eye.wesl");
         load_shader_library!(app, "shaders/entrance_ruins.wesl");
         embedded_asset!(app, "shaders/post_processing.wesl");
         embedded_asset!(app, "shaders/canvas.wesl");
@@ -119,8 +123,12 @@ impl Plugin for PixelRenderPlugin {
         embedded_asset!(app, "shaders/toon.wesl");
         embedded_asset!(app, "shaders/pickup_orb.wesl");
         embedded_asset!(app, "shaders/toon_prepass.wesl");
+        super::hud::register(app);
+        super::feedback::register(app);
+        super::smoke::register(app);
+        let study = super::blades::enabled();
         app.insert_resource(PixelCamera {
-            resolution_index: 0,
+            resolution_index: usize::from(study),
             world_layer: RenderLayers::layer(0),
             camera_layer: RenderLayers::layer(1),
         })
@@ -129,8 +137,15 @@ impl Plugin for PixelRenderPlugin {
         .add_systems(
             PostUpdate,
             (
+                super::cinematic::direct_camera
+                    .before(snap_camera_and_update_canvas)
+                    .before(snap_visual_children)
+                    .run_if(bevy::prelude::in_state(crate::GameState::InGame)),
                 snap_camera_and_update_canvas.before(AssetEventSystems),
                 snap_visual_children,
+                super::blades::face_camera
+                    .after(bevy::app::AnimationSystems)
+                    .after(snap_visual_children),
                 (update_floor_rendering, super::lights::spawn_particles, super::lights::drift).chain(),
             )
                 .before(TransformSystems::Propagate),
@@ -151,6 +166,7 @@ impl Plugin for PixelRenderPlugin {
         .add_plugins((
             super::contact_shadows::ContactShadowPlugin,
             super::swoosh::SwooshPlugin,
+            super::impact::ImpactPlugin,
             Material2dPlugin::<PixelCanvas>::default(),
             MaterialPlugin::<ToonMaterial>::default(),
             MaterialPlugin::<super::OrbMaterial>::default(),
@@ -220,10 +236,20 @@ fn setup_pixel_camera(
             tide: 0.0,
             ripples: [Vec4::ZERO; 2],
             exit_light: Vec4::ZERO,
+            portal: Vec4::ZERO,
             ruins: Vec4::ZERO,
             player_shadow: Vec4::ZERO,
             electricity: Vec2::ZERO,
             ground_strike: Vec4::ZERO,
+            shaft: Vec3::ZERO,
+            shaft_region: 0,
+            dust_frame: 0.,
+            discharge: 0.,
+            departure: 0,
+            channel: 0.,
+            channel_hand: Vec4::ZERO,
+            eye: Vec4::ZERO,
+            eye_axis: Vec4::ZERO,
             light_count: 0,
             lights: default(),
             palette: prepare_palette(),
@@ -235,6 +261,8 @@ fn setup_pixel_camera(
         Mesh2d(meshes.add(Rectangle::new(1.0, 1.0))),
         MeshMaterial2d(canvases.add(PixelCanvas {
             crop: Vec3::new(0.0, 0.0, GUARD_TEXELS as f32),
+            border: Vec4::ZERO,
+            bars: Vec3::Y,
             image: image_handle,
         })),
         Transform::default(),
@@ -259,7 +287,7 @@ fn pixel_target(resolution: UVec2) -> Image {
     image
 }
 
-fn world_units_per_texel(resolution: UVec2) -> f32 {
+pub(super) fn world_units_per_texel(resolution: UVec2) -> f32 {
     // Scale from the visible crop so changing density keeps the same world framing.
     VIEW_WIDTH / resolution.x as f32
 }
@@ -345,7 +373,7 @@ fn restore_camera_translation(mut camera: Query<(&mut Transform, &mut PixelWorld
     }
 }
 
-fn snap_camera_and_update_canvas(
+pub(super) fn snap_camera_and_update_canvas(
     time: Res<Time>,
     mut camera: Query<(&mut Transform, &Projection, &mut PixelWorldCamera, &mut Shake)>,
     canvas: Query<&MeshMaterial2d<PixelCanvas>, With<PixelCanvasQuad>>,
@@ -378,7 +406,7 @@ fn snap_camera_and_update_canvas(
 
 pub(super) fn snap_visual_children(
     camera: Query<(&Transform, &Projection), (With<PixelWorldCamera>, Without<PixelSnappedVisual>)>,
-    parents: Query<(&Transform, Option<&Knockup>), Without<PixelSnappedVisual>>,
+    parents: Query<(&Transform, Option<&Knockup>, Has<Player>), Without<PixelSnappedVisual>>,
     mut visuals: Query<(&ChildOf, &mut Transform), With<PixelSnappedVisual>>,
 ) {
     let Ok((camera, Projection::Orthographic(projection))) = camera.single() else {
@@ -386,12 +414,19 @@ pub(super) fn snap_visual_children(
     };
 
     for (child_of, mut visual) in &mut visuals {
-        let Ok((parent, knockup)) = parents.get(child_of.parent()) else {
+        let Ok((parent, knockup, player)) = parents.get(child_of.parent()) else {
             continue;
         };
         let lift = Vec3::Z * knockup.map_or(0.0, Knockup::height);
-        let offset = lift
+        let mut offset = lift
             + grounded_visual_offset(parent.translation + lift, camera.rotation, projection.scale);
+        // Keep the rim in front of the diver, but don't let the sinking tiles
+        // cross the silhouette again. Orthographic depth leaves screen XY intact.
+        let underside = world_z::MAP - MAP_HEIGHT - 4.;
+        if player && parent.translation.z < underside {
+            let eye = camera.rotation * Vec3::Z;
+            offset += eye * ((underside - parent.translation.z) / eye.z.max(0.1));
+        }
         // Only the child mesh moves on the texel grid. The parent still drives gameplay and follow.
         let snapped_local = parent.compute_affine().inverse().transform_vector3(offset);
         if visual.translation != snapped_local {
@@ -401,6 +436,11 @@ pub(super) fn snap_visual_children(
 }
 
 fn update_floor_rendering(
+    director: Res<super::cinematic::Director>,
+    settings: Res<super::cinematic::TransitionSettings>,
+    portal: Res<crate::map::walkable::PortalProgress>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut design: Local<u8>,
     mut floors: MessageReader<SpawnFloorEntitiesMessage>,
     floor: Res<FloorResource>,
     domains: Option<Res<DomainManifest>>,
@@ -410,6 +450,10 @@ fn update_floor_rendering(
     let Ok(mut style) = camera.single_mut() else {
         return;
     };
+    style.dust_frame = director.landing_dust();
+    style.discharge = director.discharge();
+    style.channel = director.channel();
+    style.shaft = director.shaft().extend(if director.quick_wipe() { 1. } else { 0. });
     if let Some(spawn) = floors.read().last() {
         style.exit_light = spawn.portal_pos.extend(world_z::MAP).extend(1.0);
         style.entrance_floor = floor.floor;
@@ -424,6 +468,9 @@ fn update_floor_rendering(
             EnemyPalette::Choir => 1,
             EnemyPalette::Kiln => 2,
             EnemyPalette::Crown => 3,
+            EnemyPalette::Cathedral => 4,
+            EnemyPalette::Crypt => 5,
+            EnemyPalette::Garden => 6,
         };
         let entrance = floor
             .domain
@@ -434,6 +481,22 @@ fn update_floor_rendering(
             .extend(world_z::MAP)
             .extend(if entrance { 1.0 } else { 0.0 });
     }
+    // The destination loads halfway through the fall. Keep the entrance
+    // palette until the shaft has completely scrolled off the screen.
+    if style.shaft.x == 0.0 {
+        style.shaft_region = portal.theme as u32;
+        style.departure = style.abyss;
+    }
+    if keys.just_pressed(KeyCode::F8) {
+        *design = (*design + 1) % 3;
+    }
+    style.exit_light.w = portal.opening();
+    style.portal = Vec4::new(
+        (time.elapsed_secs() * settings.effect_fps).floor() / settings.effect_fps,
+        *design as f32,
+        portal.fraction(),
+        if portal.destination.is_some() { crate::map::walkable::PORTAL_RADIUS } else { 0.0 },
+    );
     if style.ruins.w > 0.0 {
         style.ruins.w = time.elapsed_secs() + 1.0;
     }
@@ -448,16 +511,13 @@ enum AuraMode {
 }
 
 impl AuraMode {
-    fn intensity(self, seconds: f32, charged: bool) -> f32 {
+    fn intensity(self, revenge: bool) -> f32 {
         match self {
             Self::Off => 0.0,
-            _ if charged => 1.0,
+            // Lightning belongs to his blue blade. It only runs over his body in Revenge.
+            _ if revenge => 0.5,
             Self::Sustained => 0.85,
-            Self::Reactive => {
-                // Short clusters with a soft attack and a longer afterglow.
-                let t = seconds % 3.2;
-                (t / 0.10).min((0.85 - t) / 0.32).clamp(0.0, 1.0) * 0.72
-            }
+            Self::Reactive => 0.0,
         }
     }
 }
@@ -498,6 +558,24 @@ fn advance_ripples(ripples: &mut [Vec4; 2], feet: Vec4, delta: f32) {
     }
 }
 
+fn eye_anchor(head: &GlobalTransform, camera: &Transform) -> (Vec4, Vec4) {
+    // Head-local glTF coordinates. The mask faces +Z, with the visible eye
+    // offset to +X. Keep the streak attached through head turns and flips.
+    let origin = head.transform_point(Vec3::new(0.52, 1.42, 1.51));
+    let scale = head.affine().transform_vector3(Vec3::X).length();
+    if scale < 1e-4 {
+        return (Vec4::ZERO, Vec4::ZERO);
+    }
+    let facing = head.rotation() * Vec3::new(0.33, 0., 0.944);
+    let visibility = facing.dot(*camera.back());
+    if visibility < 0.12 {
+        return (Vec4::ZERO, Vec4::ZERO);
+    }
+    let tip = head.transform_point(Vec3::new(2.45, 2.19, 1.39));
+    let axis = camera.rotation.inverse() * (tip - origin) / scale;
+    (origin.extend(scale), axis.extend(visibility))
+}
+
 fn update_player_effects(
     mut mode: Local<AuraMode>,
     mut contact_patch: Local<Option<Entity>>,
@@ -505,8 +583,10 @@ fn update_player_effects(
     time: Res<Time>,
     map: Res<MapResource>,
     patches: Query<(Entity, &GlobalTransform), With<GroundPatch>>,
-    actions: Query<(&State, &Revenge), With<Player>>,
+    actions: Query<&Revenge, With<Player>>,
     player: Query<&GlobalTransform, With<RogueAsset>>,
+    hand: Query<&GlobalTransform, With<crate::player::ChannelHand>>,
+    head: Query<&GlobalTransform, With<crate::player::PlayerHead>>,
     mut camera: Query<(&Transform, &mut PixelPostProcessSettings), With<PixelWorldCamera>>,
 ) {
     if keys.just_pressed(KeyCode::F4) {
@@ -517,11 +597,20 @@ fn update_player_effects(
         };
     }
     if let Ok((camera, mut style)) = camera.single_mut() {
-        let charged = actions.single().is_ok_and(|(state, revenge)| {
-            revenge.active || *state == State::Dashing
-        });
+        let revenge = actions.single().is_ok_and(|revenge| revenge.active);
         let seconds = (time.elapsed_secs_f64() % 1024.0) as f32;
-        style.electricity = Vec2::new(seconds, mode.intensity(seconds, charged));
+        style.channel_hand = hand.single().map_or(Vec4::ZERO, |wrist| {
+            wrist.transform_point(Vec3::NEG_Y * 1.65).extend(1.)
+        });
+        (style.eye, style.eye_axis) = head
+            .single()
+            .map_or((Vec4::ZERO, Vec4::ZERO), |head| eye_anchor(head, camera));
+        let surface = if style.portal.z > 0. || style.discharge > 0. {
+            0.
+        } else {
+            (1. - style.shaft.x * 4.).max(0.)
+        };
+        style.electricity = Vec2::new(seconds, surface * mode.intensity(revenge));
         style.player_shadow = player.single().map_or(Vec4::ZERO, |model| {
             let position = model.translation();
             let lift = (position.z - world_z::MAP).max(0.0);
@@ -556,7 +645,6 @@ fn update_player_effects(
                 (offset.abs().max_element() <= TILE_SIZE * 0.25).then_some(entity)
             });
         }
-        // Portal tiles have no movable patches.
         let z = contact_patch
             .and_then(|entity| patches.get(entity).ok())
             .map_or(world_z::MAP, |(_, patch)| patch.translation().z + MAP_HEIGHT * 0.5);
@@ -567,6 +655,27 @@ fn update_player_effects(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn eye_follows_the_head_and_disappears_from_behind() {
+        let camera = Transform::IDENTITY;
+        let head = Transform::from_xyz(2., -4., 7.).with_scale(Vec3::splat(1.25));
+        let (origin, stroke) = eye_anchor(&GlobalTransform::from(head), &camera);
+        assert!(origin.truncate().abs_diff_eq(
+            head.transform_point(Vec3::new(0.52, 1.42, 1.51)),
+            1e-5,
+        ));
+        assert_eq!(origin.w, 1.25);
+        assert!(stroke.x > 0. && stroke.y > 0.);
+
+        let back = head.with_rotation(bevy::math::Quat::from_rotation_y(std::f32::consts::PI));
+        for hidden in [back, head.with_scale(Vec3::ZERO)] {
+            assert_eq!(
+                eye_anchor(&GlobalTransform::from(hidden), &camera),
+                (Vec4::ZERO, Vec4::ZERO),
+            );
+        }
+    }
 
     #[test]
     fn ripples_stay_at_footfalls_and_expire_while_idle() {
@@ -600,11 +709,10 @@ mod tests {
 
     #[test]
     fn aura_bursts_leave_quiet_intervals_and_respect_the_override() {
-        assert!(AuraMode::Reactive.intensity(0.25, false) > 0.0);
-        assert_eq!(AuraMode::Reactive.intensity(2.0, false), 0.0);
-        assert_eq!(AuraMode::Reactive.intensity(2.0, true), 1.0);
-        assert!(AuraMode::Sustained.intensity(2.0, false) > 0.0);
-        assert_eq!(AuraMode::Off.intensity(0.25, true), 0.0);
+        assert_eq!(AuraMode::Reactive.intensity(false), 0.0);
+        assert!(AuraMode::Reactive.intensity(true) > 0.0);
+        assert!(AuraMode::Sustained.intensity(false) > 0.0);
+        assert_eq!(AuraMode::Off.intensity(true), 0.0);
     }
 
     #[test]

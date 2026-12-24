@@ -3,6 +3,7 @@ use bevy::{prelude::*, window::PrimaryWindow};
 use super::plugin::{PixelCanvasQuad, PixelWorldCamera, VIEW_WIDTH};
 use crate::{
     boss::Boss,
+    colors::{back, words, Pick},
     enemy::{Elite, Knockup},
     helper::Shake,
     stats::Health,
@@ -19,10 +20,10 @@ pub(super) fn spawn_bars(
     actors: Query<(Entity, &Name, Has<Boss>), Or<(Added<Elite>, Added<Boss>)>>,
 ) {
     for (owner, name, boss) in &actors {
-        let color = if boss {
-            Color::srgb_u8(185, 137, 230)
+        let color: Pick = if boss {
+            |c| c.hud.boss_health
         } else {
-            Color::srgb_u8(255, 179, 67)
+            |c| c.hud.elite_health
         };
         let fill = commands
             .spawn((
@@ -31,7 +32,7 @@ pub(super) fn spawn_bars(
                     width: percent(100),
                     ..default()
                 },
-                BackgroundColor(color),
+                back(color),
             ))
             .id();
         let track = commands
@@ -42,7 +43,7 @@ pub(super) fn spawn_bars(
                     padding: UiRect::all(px(2)),
                     ..default()
                 },
-                BackgroundColor(Color::srgb_u8(33, 24, 46)),
+                back(|c| c.hud.health_back),
             ))
             .add_child(fill)
             .id();
@@ -64,7 +65,7 @@ pub(super) fn spawn_bars(
                     font_size: FontSize::Px(18.0),
                     ..default()
                 },
-                TextColor(Color::srgb_u8(209, 223, 255)),
+                words(|c| c.hud.boss_name),
             ));
         }
         bar.add_child(track);

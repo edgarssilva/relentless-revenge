@@ -6,14 +6,17 @@ use bevy::{
 use bevy::camera::visibility::NoFrustumCulling;
 use bevy_rapier2d::prelude::Collider;
 
-use crate::attack::{Attack, CriticalStrike};
+use crate::attack::{Attack, CriticalStrike, DaggerSwing};
+use crate::colors::colors;
 use crate::controller::Controlled;
 use crate::enemy::{BodyContact, Enemy, MawState};
 use crate::layers::world_z;
 use crate::map::generation::{MapResource, TILE_SIZE};
+use crate::map::map::TileVariant;
 use crate::player::Player;
 
 const LINE_WIDTH: f32 = 0.45;
+const OVERLAY_LIFT: f32 = 0.08;
 
 #[derive(Component)]
 pub(crate) struct TileDebugGrid {
@@ -47,7 +50,7 @@ pub(crate) fn setup_debug_grid(
             CombatDebugMesh,
             Mesh3d(meshes.add(GridMesh::default().into_mesh())),
             MeshMaterial3d(material),
-            Transform::from_xyz(0.0, 0.0, 0.08),
+            Transform::from_xyz(0.0, 0.0, OVERLAY_LIFT),
             Visibility::Inherited,
             NoFrustumCulling,
             NotShadowCaster,
@@ -100,7 +103,7 @@ pub(crate) fn update_debug_grid(
 pub(crate) fn update_combat_debug(
     grid: Query<&Visibility, With<TileDebugGrid>>,
     overlay: Query<&Mesh3d, With<CombatDebugMesh>>,
-    colliders: Query<(&GlobalTransform, &Collider, Has<CriticalStrike>), With<Attack>>,
+    colliders: Query<(&GlobalTransform, &Collider, Has<CriticalStrike>, Has<DaggerSwing>), With<Attack>>,
     enemies: Query<(&GlobalTransform, &Collider, &BodyContact, Option<&MawState>), With<Enemy>>,
     map: Res<MapResource>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -112,27 +115,28 @@ pub(crate) fn update_combat_debug(
         return;
     };
 
+    let tools = &colors().tools;
     let mut lines = GridMesh::default();
     for (transform, collider, body, maw) in &enemies {
         let center = transform.translation().xy();
         if let Some(ball) = collider.as_ball() {
-            lines.capsule(center, center, ball.radius(), Color::WHITE);
+            lines.capsule(center, center, ball.radius(), tools.body.color());
         }
         if let Some((end, radius, active)) = maw.and_then(|state| state.debug_sweep(&map, center, body)) {
             let color = if active {
-                Color::srgb(1.0, 0.24, 0.18)
+                tools.charge.color()
             } else {
-                Color::srgb(1.0, 0.65, 0.20)
+                tools.charge_warning.color()
             };
             lines.capsule(center, end, radius, color);
         }
     }
 
-    for (transform, collider, critical) in &colliders {
+    for (transform, collider, critical, dagger) in &colliders {
         let color = if critical {
-            Color::srgb(0.73, 0.54, 0.9)
+            tools.hitbox_critical.color()
         } else {
-            Color::srgb(1.0, 0.35, 0.5)
+            tools.hitbox.color()
         };
         if let Some(cuboid) = collider.as_cuboid() {
             let half = cuboid.half_extents();
@@ -150,11 +154,16 @@ pub(crate) fn update_combat_debug(
             let center = transform.translation().xy();
             lines.capsule(center, center, ball.radius(), color);
         } else if let Some(polygon) = collider.as_convex_polygon() {
+            let height = if dagger {
+                transform.translation().z - world_z::DEBUG_GRID - OVERLAY_LIFT
+            } else {
+                0.0
+            };
             let points: Vec<_> = polygon.points().collect();
             for (&a, &b) in points.iter().zip(points.iter().cycle().skip(1)) {
                 let a = transform.transform_point(a.extend(0.0)).xy();
                 let b = transform.transform_point(b.extend(0.0)).xy();
-                lines.line(a, b, color);
+                lines.line_at(a, b, color, height);
             }
         }
     }
@@ -165,6 +174,7 @@ pub(crate) fn update_combat_debug(
 }
 
 fn build_grid(map: &MapResource, current_tile: Option<IVec2>, next_tile: Option<IVec2>) -> Mesh {
+    let tools = &colors().tools;
     let mut grid = GridMesh::default();
     // Inset each tile's frame so adjacent tiles don't draw competing coplanar strips.
     let half = TILE_SIZE / 2.0 - LINE_WIDTH * 0.75;
@@ -179,21 +189,23 @@ fn build_grid(map: &MapResource, current_tile: Option<IVec2>, next_tile: Option<
         ];
 
         let color = if current_tile == Some(tile.pos) {
-            Color::srgb(1.0, 0.95, 0.1)
+            tools.tile_here.color()
         } else if next_tile == Some(tile.pos) {
-            Color::srgb(0.1, 0.95, 1.0)
-        } else if tile.walkable {
-            Color::srgb(0.0, 0.9, 0.9)
+            tools.tile_next.color()
+        } else if !tile.walkable {
+            tools.tile_blocked.color()
+        } else if matches!(tile.variant, TileVariant::Bridge) {
+            tools.tile_bridge.color()
         } else {
-            Color::srgb(1.0, 0.2, 0.2)
+            tools.tile.color()
         };
 
         for index in 0..corners.len() {
             grid.line(corners[index], corners[(index + 1) % corners.len()], color);
         }
         if current_tile == Some(tile.pos) {
-            grid.line(corners[0], corners[2], Color::WHITE);
-            grid.line(corners[1], corners[3], Color::WHITE);
+            grid.line(corners[0], corners[2], tools.body.color());
+            grid.line(corners[1], corners[3], tools.body.color());
         }
     }
 
@@ -233,7 +245,10 @@ impl GridMesh {
     }
 
     fn line(&mut self, start: Vec2, end: Vec2, color: Color) {
-        // Ground-plane triangles give every covered fragment a matching scene/prepass depth.
+        self.line_at(start, end, color, 0.0);
+    }
+
+    fn line_at(&mut self, start: Vec2, end: Vec2, color: Color, height: f32) {
         let Some(direction) = (end - start).try_normalize() else {
             return;
         };
@@ -247,7 +262,7 @@ impl GridMesh {
             start + side,
         ];
         self.positions
-            .extend(vertices.map(|point| point.extend(0.0).to_array()));
+            .extend(vertices.map(|point| point.extend(height).to_array()));
         self.colors.extend([color.to_linear().to_f32_array(); 6]);
     }
 

@@ -19,6 +19,8 @@ impl Plugin for MovementPlugin {
                 movement_system,
                 ease_to_position.after(crate::controller::dash_ability),
             )
+                .after(crate::rendering::cinematic::on_spawn)
+                .run_if(crate::rendering::cinematic::playing)
                 .run_if(in_state(GameState::InGame)),
         );
     }

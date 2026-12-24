@@ -13,14 +13,14 @@ use bevy::{
     },
     time::{Time, Timer},
 };
-use bevy_rapier2d::prelude::CollisionGroups;
+use bevy_rapier2d::prelude::{CollidingEntities, CollisionGroups};
 use bevy_rapier2d::prelude::{ActiveCollisionTypes, ActiveEvents, Collider, Sensor};
 
 use turborand::{rng::Rng, TurboRand};
 
-use crate::layers::local_z;
+use crate::layers::{local_z, world_z};
 use crate::manifest::AttackData;
-use crate::player::combat::{ComboStep, StrikePattern};
+use crate::player::combat::{ComboStep, PlayerCombat, RunUpgrade, StrikePattern};
 use crate::{
     collision::BodyLayers,
     movement::direction::Direction,
@@ -37,6 +37,22 @@ pub struct Attack;
 
 #[derive(Component)]
 pub(crate) struct CircularStrike(pub f32);
+
+/// A stationary player attack. Keep ownership separate from transform parenting.
+#[derive(Component)]
+pub(crate) struct RelicBurst(pub Entity);
+
+impl RelicBurst {
+    pub fn spawn(commands: &mut Commands, owner: Entity, center: Vec2, radius: f32, damage: Damage) {
+        commands.spawn((
+            Self(owner),
+            CircularStrike(radius),
+            AttackBundle::new(Collider::ball(radius), 0.18, damage, true),
+            Transform::from_translation(center.extend(world_z::PLAYER + local_z::PLAYER_MELEE_ATTACK)),
+            bevy::prelude::Visibility::default(),
+        ));
+    }
+}
 
 #[derive(Component)]
 pub struct Lifetime(pub Timer);
@@ -246,26 +262,40 @@ pub fn attack_spawner_observer(spawn_attack: On<SpawnEnemyAttack>, mut commands:
 }
 
 #[derive(Component)]
+#[require(CollidingEntities)]
 pub(crate) struct DaggerSwing {
     pub size: Vec2,
     pub combo: u32,
     pub revenge: bool,
 }
 
+impl DaggerSwing {
+    /// Right arm red, left arm blue, then both.
+    pub fn blade(&self) -> crate::stats::Blade {
+        use crate::stats::Blade::*;
+        [Red, Blue, Both][self.combo.min(2) as usize]
+    }
+
+    pub const HEIGHT: f32 = 12.5;
+    pub const LOCAL_Z: f32 = world_z::MAP + Self::HEIGHT - world_z::PLAYER;
+    // The low edge of the cut must catch even a grounded Maw Crawler.
+    pub const HALF_HEIGHT: f32 = 5.0;
+}
+
 pub(crate) fn dagger_outline(size: Vec2) -> [Vec2; 8] {
     let reach = size.x / 2.0;
     let width = size.y / 2.0;
-    // The local origin is halfway to the tip. Start just behind the player,
+    // The local origin is halfway to the tip. Start at the player,
     // widen around the blades, then round off the front corners.
     [
-        Vec2::new(-reach - 3.0, -width * 0.45),
+        Vec2::new(-reach, -width * 0.45),
         Vec2::new(0.0, -width),
         Vec2::new(reach * 0.7, -width * 0.85),
         Vec2::new(reach, -width * 0.45),
         Vec2::new(reach, width * 0.45),
         Vec2::new(reach * 0.7, width * 0.85),
         Vec2::new(0.0, width),
-        Vec2::new(-reach - 3.0, width * 0.45),
+        Vec2::new(-reach, width * 0.45),
     ]
 }
 
@@ -277,6 +307,7 @@ fn dagger_sweep(size: Vec2) -> Collider {
 pub fn charge_phase_system(
     mut query: Query<(
         &mut ChargePhase,
+        Option<&PlayerCombat>,
         &Damage,
         Option<&CriticalHit>,
         Option<&Revenge>,
@@ -288,7 +319,7 @@ pub fn charge_phase_system(
     time: Res<Time>,
     mut commands: Commands,
 ) {
-    for (mut charge_phase, damage, crit, revenge, state, transform, entity) in &mut query {
+    for (mut charge_phase, build, damage, crit, revenge, state, transform, entity) in &mut query {
         charge_phase.timer.tick(time.delta());
         if charge_phase.timer.is_finished() {
             let forward = charge_phase.forward;
@@ -301,7 +332,10 @@ pub fn charge_phase_system(
                     (Collider::ball(radius), Vec2::ZERO, Some(radius))
                 }
             };
-            let swing = offset.extend(local_z::PLAYER_MELEE_ATTACK);
+            let swing = offset.extend(match step.pattern {
+                StrikePattern::Forward { .. } => DaggerSwing::LOCAL_Z,
+                StrikePattern::Flip { .. } => local_z::PLAYER_MELEE_ATTACK,
+            });
             let inverse = transform.rotation.inverse();
             let rage_multiplier = revenge.map_or(1.0, Revenge::multiplier);
             let critical_hit = crit.filter(|crit| rng.chance(crit.chance));
@@ -310,6 +344,22 @@ pub fn charge_phase_system(
                 (damage.amount as f32 * step.damage_scale * rage_multiplier * crit_multiplier)
                     .round() as u32,
             );
+            if matches!(state, Some(State::Attacking(2)))
+                && build.is_some_and(|b| b.has(RunUpgrade::EchoingSteel))
+            {
+                if let StrikePattern::Forward { size } = step.pattern {
+                    commands.spawn((
+                        Phantom(entity),
+                        PendingCut {
+                            delay: Timer::from_seconds(0.32, TimerMode::Once),
+                            size,
+                            damage: Damage::new(damage.amount.div_ceil(2)),
+                        },
+                        Transform::from_translation(transform.translation + swing)
+                            .with_rotation(Quat::from_rotation_z(forward.to_angle())),
+                    ));
+                }
+            }
             let mut attack = MeleeAttackBundle::new(
                 inverse * swing,
                 collider,
@@ -415,9 +465,62 @@ pub fn projectile_break(mut commands: Commands, query: Query<(Entity, &Breakable
     }
 }
 
-pub fn tick_cooldown(mut query: Query<&mut Cooldown>, time: Res<Time>) {
-    for mut cooldown in query.iter_mut() {
-        cooldown.update(time.delta());
+pub fn tick_cooldown(mut query: Query<(&mut Cooldown, Option<&PlayerCombat>)>, time: Res<Time>) {
+    for (mut cooldown, build) in &mut query {
+        cooldown.recharge_dash(time.delta(), build.is_some_and(|b| b.has(RunUpgrade::LooseSpring)));
+    }
+}
+
+#[derive(Component)]
+pub(crate) struct Phantom(pub Entity);
+
+#[derive(Component)]
+pub(crate) struct PendingCut {
+    delay: Timer,
+    size: Vec2,
+    damage: Damage,
+}
+
+pub(crate) fn echo_cuts(
+    mut cuts: Query<(Entity, &mut PendingCut, &Phantom)>,
+    owners: Query<&PlayerCombat>,
+    time: Res<Time>,
+    mut commands: Commands,
+) {
+    for (id, mut cut, owner) in &mut cuts {
+        if !owners.contains(owner.0) {
+            commands.entity(id).try_despawn();
+        } else if cut.delay.tick(time.delta()).is_finished() {
+            commands.entity(id).remove::<PendingCut>().insert((
+                AttackBundle::new(dagger_sweep(cut.size), 0.20, cut.damage, true),
+                DaggerSwing { size: cut.size, combo: 2, revenge: false },
+                bevy::prelude::Visibility::default(),
+            ));
+        }
+    }
+}
+
+pub(crate) fn heavy_landing(
+    players: Query<(&Transform, &ChargePhase, &PlayerCombat), bevy::prelude::Added<ChargePhase>>,
+    enemies: Query<(Entity, &Transform), (bevy::prelude::With<crate::enemy::Enemy>, bevy::prelude::Without<crate::boss::Boss>)>,
+    map: Res<crate::map::generation::MapResource>,
+    mut commands: Commands,
+) {
+    for (pose, charge, build) in &players {
+        let StrikePattern::Flip { radius } = charge.step.pattern else { continue };
+        if !build.has(RunUpgrade::HeavyLanding) {
+            continue;
+        }
+        let center = pose.translation.truncate();
+        for (target, body) in &enemies {
+            let from = body.translation.truncate();
+            let delta = from - center;
+            if (13.0..=radius * 2.0).contains(&delta.length()) {
+                let goal = center + delta.normalize() * 13.0;
+                let end = crate::movement::easing::clip_player_ease(&map, from, goal, false);
+                commands.entity(target).try_insert(EaseTo::new(end, EaseFunction::EaseInQuad, charge.step.windup * 0.85));
+            }
+        }
     }
 }
 
@@ -450,11 +553,10 @@ mod tests {
         for point in [Vec2::ZERO, Vec2::new(12.0, 12.0), Vec2::new(12.0, -12.0)] {
             assert!(collider.contains_point(center, 0.0, point));
         }
-        assert!(!collider.contains_point(center, 0.0, Vec2::new(-8.0, 0.0)));
+        assert!(!collider.contains_point(center, 0.0, Vec2::new(-1.0, 0.0)));
     }
 
-    #[test]
-    fn dagger_combo_hits_once_per_swing_and_finisher_reaches_behind() {
+    fn combat_app() -> App {
         let mut app = App::new();
         app.add_plugins((
             TransformPlugin,
@@ -482,9 +584,194 @@ mod tests {
                 .chain(),
         );
         app.update();
+        app
+    }
 
+    #[test]
+    fn echo_repeats_once_at_the_original_position() {
+        let mut app = combat_app();
+        app.add_systems(Update, echo_cuts.after(charge_phase_system));
+        let mut build = PlayerCombat::default();
+        build.grant(RunUpgrade::EchoingSteel);
+        let player = app.world_mut().spawn((
+            Player, State::Attacking(2), Damage::new(10),
+            Transform::from_xyz(0., 0., world_z::PLAYER),
+            ChargePhase {
+                timer: Timer::from_seconds(0.01, TimerMode::Once),
+                step: build.steps()[2], forward: Vec2::X,
+            }, build,
+        )).id();
+        let target = app.world_mut().spawn((
+            crate::enemy::Enemy, Damageable, Health::new(30),
+            Transform::from_xyz(12., 0., 0.),
+            RigidBody::KinematicPositionBased, Collider::ball(2.0),
+            CollisionGroups::new(BodyLayers::ENEMY, BodyLayers::PLAYER_ATTACK),
+            ActiveCollisionTypes::all(), ActiveEvents::COLLISION_EVENTS,
+        )).id();
+        for _ in 0..4 { app.update(); }
+        assert_eq!(app.world().get::<Health>(target).unwrap().current, 20);
+        app.world_mut().get_mut::<Transform>(player).unwrap().translation.x = 100.;
+        for _ in 0..12 { app.update(); }
+        assert_eq!(app.world().get::<Health>(target).unwrap().current, 15);
+    }
+
+    #[test]
+    fn heavy_landing_only_pulls_nearby_non_bosses() {
+        use crate::map::{generation::MapResource, map::{Map, Room}};
+        let mut app = App::new();
+        app.insert_resource(MapResource::new(Map {
+            rooms: vec![Room::new(bevy::prelude::IVec2::ZERO, 7)],
+            bridges: vec![],
+        })).add_systems(Update, heavy_landing);
+        let mut build = PlayerCombat::default();
+        build.grant(RunUpgrade::FlipFinisher);
+        build.grant(RunUpgrade::HeavyLanding);
+        app.world_mut().spawn((Transform::default(), ChargePhase {
+            timer: Timer::from_seconds(0.48, TimerMode::Once),
+            step: build.steps()[3], forward: Vec2::X,
+        }, build));
+        let [near, far, boss] = [40., 55., 30.].map(|x| app.world_mut()
+            .spawn((crate::enemy::Enemy, Transform::from_xyz(x, 0., 0.))).id());
+        app.world_mut().entity_mut(boss).insert(crate::boss::Boss);
+        app.update();
+        let pull = app.world().get::<EaseTo>(near).unwrap();
+        assert!(pull.position.length() < 25. && pull.duration < 0.48);
+        assert!(app.world().get::<EaseTo>(far).is_none());
+        assert!(app.world().get::<EaseTo>(boss).is_none());
+    }
+
+    #[test]
+    fn backblast_starts_a_chain_at_the_dash_origin_only_when_ready() {
+        use crate::controller::{dash_ability, Controlled};
+        use crate::player::{combat::{PlayerCombat, RunUpgrade}, PlayerActions};
+        use crate::stats::MovementSpeed;
+        use leafwing_input_manager::prelude::ActionState;
+
+        let mut app = combat_app();
+        app.add_systems(Update, dash_ability);
+        let mut build = PlayerCombat::default();
+        build.grant(RunUpgrade::Backblast);
+        build.grant(RunUpgrade::SplitBell);
+        let mut input = ActionState::default();
+        input.press(&PlayerActions::Dash);
+        let player = app.world_mut().spawn((
+            Player, State::Idle, Direction::SOUTH, Controlled::default(), input,
+            Transform::from_xyz(100., 0., world_z::PLAYER), build, Damage::new(20),
+            Cooldown::new(650), MovementSpeed::new(36),
+        )).id();
+        let targets = [(100., 15), (130., 25)].map(|(x, hp)| {
+            app.world_mut().spawn((
+                crate::enemy::Enemy, Damageable, Health::new(hp),
+                Transform::from_xyz(x, 0., 0.),
+                RigidBody::KinematicPositionBased, Collider::ball(2.0),
+                CollisionGroups::new(BodyLayers::ENEMY, BodyLayers::PLAYER_ATTACK),
+                ActiveCollisionTypes::all(), ActiveEvents::COLLISION_EVENTS,
+            )).id()
+        });
+        app.update();
+        let mut bursts = app.world_mut().query::<&RelicBurst>();
+        assert_eq!(bursts.iter(app.world()).count(), 0);
+        app.world_mut().get_mut::<Cooldown>(player).unwrap().update(Duration::from_secs(1));
+        app.update();
+        assert_eq!(bursts.single(app.world()).unwrap().0, player);
+        app.world_mut().get_mut::<Transform>(player).unwrap().translation.x = 200.;
+        for _ in 0..10 {
+            app.update();
+        }
+        assert_eq!(targets.map(|id| app.world().get::<Health>(id).unwrap().current), [0, 5]);
+    }
+
+    #[test]
+    fn split_bell_only_chains_with_backblast_and_each_kill_rings_once() {
+        use crate::player::combat::{PlayerCombat, RunUpgrade};
+        for choir in [false, true] {
+            let mut app = combat_app();
+            let mut build = PlayerCombat::default();
+            build.grant(RunUpgrade::SplitBell);
+            if choir {
+                build.grant(RunUpgrade::Backblast);
+            }
+            app.world_mut().spawn((
+                Player, build, Damage::new(10),
+                Transform::from_xyz(0., 0., world_z::PLAYER),
+                ChargePhase {
+                    timer: Timer::from_seconds(0.01, TimerMode::Once),
+                    step: ComboStep::OPENING,
+                    forward: Vec2::X,
+                },
+            ));
+            // Two dagger victims overlap the middle enemy with their bursts.
+            // Only a single ring from the middle enemy can reach the last one.
+            let targets = [(12., 10), (13., 10), (41., 10), (70., 30)].map(|(x, hp)| {
+                app.world_mut().spawn((
+                    crate::enemy::Enemy, Damageable, Health::new(hp),
+                    Transform::from_xyz(x, 0., 0.),
+                    RigidBody::KinematicPositionBased, Collider::ball(2.0),
+                    CollisionGroups::new(BodyLayers::ENEMY, BodyLayers::PLAYER_ATTACK),
+                    ActiveCollisionTypes::all(), ActiveEvents::COLLISION_EVENTS,
+                )).id()
+            });
+            for _ in 0..14 {
+                app.update();
+            }
+            let remaining = targets.map(|id| app.world().get::<Health>(id).unwrap().current);
+            assert_eq!(remaining, [0, 0, 0, if choir { 20 } else { 30 }]);
+        }
+    }
+
+    #[test]
+    fn raised_cut_checks_height_even_during_an_existing_xy_overlap() {
+        let mut app = combat_app();
+        let [below, grounded, above, behind] =
+            [(12., -3.), (12., 0.), (12., 19.), (-2., 0.)].map(|(x, z)| {
+                app.world_mut()
+                    .spawn((
+                        Damageable,
+                        crate::enemy::EnemyKind::Maw,
+                        Health::new(20),
+                        Transform::from_xyz(x, 0., world_z::MAP + z),
+                        RigidBody::KinematicPositionBased,
+                        Collider::ball(1.0),
+                        CollisionGroups::new(BodyLayers::ENEMY, BodyLayers::PLAYER_ATTACK),
+                        ActiveCollisionTypes::all(),
+                        ActiveEvents::COLLISION_EVENTS,
+                    ))
+                    .id()
+            });
+        app.world_mut().spawn((
+            Player,
+            Transform::from_xyz(0., 0., world_z::PLAYER)
+                .with_rotation(Quat::from_rotation_x(FRAC_PI_2)),
+            State::Attacking(0),
+            Damage::new(4),
+            ChargePhase {
+                timer: Timer::from_seconds(0.05, TimerMode::Once),
+                step: ComboStep { active: 0.5, ..ComboStep::OPENING },
+                forward: Vec2::X,
+            },
+        ));
+        let health = |app: &App, target| app.world().get::<Health>(target).unwrap().current;
+        for _ in 0..3 {
+            app.update();
+        }
+        assert_eq!(health(&app, below), 20);
+        assert_eq!(health(&app, grounded), 16);
+        assert_eq!(health(&app, above), 20);
+        assert_eq!(health(&app, behind), 20);
+
+        app.world_mut().get_mut::<Transform>(above).unwrap().translation.z = world_z::MAP;
+        for _ in 0..3 {
+            app.update();
+        }
+        assert_eq!(health(&app, above), 16);
+        assert_eq!(health(&app, grounded), 16);
+    }
+
+    #[test]
+    fn dagger_combo_hits_once_per_swing_and_finisher_reaches_behind() {
+        let mut app = combat_app();
         let forward = Vec2::X;
-        let expected = (forward * 12.0).extend(local_z::PLAYER_MELEE_ATTACK);
+        let expected = (forward * 12.0).extend(DaggerSwing::LOCAL_Z);
         let rotation = Quat::from_rotation_x(FRAC_PI_2);
         let target = app
             .world_mut()
@@ -504,7 +791,7 @@ mod tests {
             .spawn((
                 State::Attacking(0),
                 Direction::SOUTH,
-                Transform::from_rotation(rotation),
+                Transform::from_xyz(0., 0., world_z::PLAYER).with_rotation(rotation),
                 Player,
                 Damage::new(4),
                 CriticalHit {
@@ -517,6 +804,7 @@ mod tests {
                     active_decay: 8.0,
                     active: true,
                     total: 75.0,
+                    ..bevy::prelude::default()
                 },
                 ChargePhase {
                     timer: Timer::from_seconds(0.05, TimerMode::Once),

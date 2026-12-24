@@ -1,14 +1,13 @@
-use bevy::{light::NotShadowCaster, prelude::*};
+use bevy::prelude::*;
 
 use crate::{
-    attack::{Damageable, Lifetime},
+    attack::Damageable,
     enemy::{closest_point_on_segment, BodyContact, HitFlash},
     helper::Shake,
-    layers::world_z,
     map::generation::MapResource,
     movement::easing::EaseTo,
-    rendering::{toon_material, ToonMaterial, ToonRamp},
-    stats::{Damage, Health, Level, Revenge},
+    rendering::impact::Impact,
+    stats::{Blade, Damage, Health, Level, Revenge},
 };
 
 use super::Player;
@@ -18,7 +17,6 @@ const DASH_HIT_RADIUS: f32 = 4.0;
 #[derive(Component)]
 pub(crate) struct DashStrike {
     previous: Vec2,
-    trail_at: Vec2,
     damage: Damage,
     hit: Vec<Entity>,
 }
@@ -27,15 +25,21 @@ impl DashStrike {
     pub fn new(start: Vec2, damage: Damage) -> Self {
         Self {
             previous: start,
-            trail_at: start,
             damage,
             hit: Vec::new(),
         }
     }
 }
 
-#[derive(Component)]
-pub(crate) struct DashAfterimage;
+/// Blue lightning falls on someone he dashed through, after a short wait.
+#[derive(Message, Clone, Copy)]
+pub(crate) struct BoltStrike {
+    pub at: Vec3,
+    pub wait: f32,
+}
+
+/// They fall one after the other, in the order he passed them.
+const STRIKE_GAP: f32 = 0.05;
 
 pub(crate) fn update_dash_strike(
     mut players: Query<
@@ -55,9 +59,7 @@ pub(crate) fn update_dash_strike(
     >,
     mut camera_shake: Query<&mut Shake>,
     map: Res<MapResource>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ToonMaterial>>,
-    mut trail: Local<Option<(Handle<Mesh>, Handle<ToonMaterial>)>>,
+    mut strikes: MessageWriter<BoltStrike>,
     mut commands: Commands,
 ) {
     for (player, transform, mut dash, mut revenge, level, moving) in &mut players {
@@ -75,41 +77,41 @@ pub(crate) fn update_dash_strike(
                     continue;
                 }
                 let lost = health.damage(&dash.damage);
+                strikes.write(BoltStrike {
+                    at: target.translation + Vec3::Z * contact.radius(),
+                    wait: STRIKE_GAP * dash.hit.len() as f32,
+                });
                 dash.hit.push(entity);
+                if lost == 0 {
+                    continue;
+                }
                 if let Ok(mut shake) = camera_shake.single_mut() {
                     shake.add_damage(lost, level.map_or(1, |level| level.level));
                 }
                 if let Some(revenge) = revenge.as_deref_mut() {
-                    revenge.record_damage(lost);
+                    revenge.record(lost, Blade::Blue);
                 }
                 commands.entity(entity).try_insert(HitFlash {
                     timer: Timer::from_seconds(0.13, TimerMode::Once),
                     critical: false,
                 });
+                Impact::spawn(
+                    &mut commands,
+                    Some(entity),
+                    target.translation + Vec3::Z * contact.radius(),
+                    (position - closest)
+                        .try_normalize()
+                        .unwrap_or_else(|| (end - dash.previous).normalize_or_zero()),
+                    contact.radius(),
+                    if revenge.as_deref().is_some_and(|r| r.active) {
+                        |c| c.both_blades.sparks
+                    } else {
+                        |c| c.blue_blade.sparks
+                    },
+                    false,
+                );
             }
 
-            if dash.trail_at.distance_squared(end) >= 16.0 || !moving {
-                let (mesh, material) = trail.get_or_insert_with(|| {
-                    (
-                        meshes.add(Sphere::new(1.0).mesh().uv(10, 6)),
-                        materials.add(toon_material(ToonRamp::Ice)),
-                    )
-                });
-                let segment = end - dash.trail_at;
-                commands.spawn((
-                    DashAfterimage,
-                    Lifetime(Timer::from_seconds(0.16, TimerMode::Once)),
-                    Mesh3d(mesh.clone()),
-                    MeshMaterial3d(material.clone()),
-                    Transform::from_translation(
-                        dash.trail_at.midpoint(end).extend(world_z::MAP + 2.0),
-                    )
-                    .with_rotation(Quat::from_rotation_z(segment.to_angle()))
-                    .with_scale(Vec3::new(segment.length() * 0.6, 2.2, 1.6)),
-                    NotShadowCaster,
-                ));
-                dash.trail_at = end;
-            }
             dash.previous = end;
         }
         if !moving {
@@ -125,9 +127,8 @@ mod tests {
     #[test]
     fn dash_hits_several_targets_once_along_its_traveled_path() {
         let mut app = App::new();
-        app.init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<ToonMaterial>>()
-            .init_resource::<MapResource>()
+        app.init_resource::<MapResource>()
+            .add_message::<BoltStrike>()
             .add_systems(Update, update_dash_strike);
         let camera = app.world_mut().spawn(Shake::default()).id();
         let player = app
@@ -173,6 +174,11 @@ mod tests {
             [80, 80, 100]
         );
         assert!(app.world().get::<DashStrike>(player).is_none());
+        let mut impacts = app.world_mut().query::<&Impact>();
+        assert_eq!(impacts.iter(app.world()).count(), 2);
+        let mut strikes = app.world_mut().resource_mut::<Messages<BoltStrike>>();
+        let waits: Vec<f32> = strikes.drain().map(|strike| strike.wait).collect();
+        assert_eq!(waits, [0.0, STRIKE_GAP]);
         let mut expected = Shake::default();
         expected.add_damage(40, 1);
         assert_eq!(

@@ -19,6 +19,9 @@ pub enum EnemyPalette {
     Choir,
     Kiln,
     Crown,
+    Cathedral,
+    Crypt,
+    Garden,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
@@ -413,19 +416,28 @@ mod tests {
     fn exact_roll_counts_fade_in_both_directions_and_skip_the_boss() {
         let manifest = shipped_manifest();
         for (floor, expected) in [
-            (1, [100, 0, 0, 0]),
-            (3, [98, 2, 0, 0]),
-            (4, [95, 5, 0, 0]),
-            (6, [40, 60, 0, 0]),
-            (7, [20, 80, 0, 0]),
-            (8, [8, 92, 0, 0]),
-            (9, [0, 98, 2, 0]),
-            (10, [0, 95, 5, 0]),
-            (11, [0, 40, 60, 0]),
-            (16, [0, 0, 40, 60]),
-            (19, [0, 0, 0, 100]),
+            (1, [100, 0, 0, 0, 0, 0, 0]),
+            (3, [98, 2, 0, 0, 0, 0, 0]),
+            (4, [95, 5, 0, 0, 0, 0, 0]),
+            (6, [40, 60, 0, 0, 0, 0, 0]),
+            (7, [20, 80, 0, 0, 0, 0, 0]),
+            (8, [8, 92, 0, 0, 0, 0, 0]),
+            (9, [0, 98, 2, 0, 0, 0, 0]),
+            (10, [0, 95, 5, 0, 0, 0, 0]),
+            (11, [0, 40, 60, 0, 0, 0, 0]),
+            (16, [0, 0, 40, 60, 0, 0, 0]),
+            (18, [0, 0, 8, 90, 2, 0, 0]),
+            (19, [0, 0, 0, 95, 5, 0, 0]),
+            (21, [0, 0, 0, 40, 60, 0, 0]),
+            (23, [0, 0, 0, 8, 90, 2, 0]),
+            (24, [0, 0, 0, 0, 95, 5, 0]),
+            (26, [0, 0, 0, 0, 40, 60, 0]),
+            (28, [0, 0, 0, 0, 8, 90, 2]),
+            (29, [0, 0, 0, 0, 0, 95, 5]),
+            (31, [0, 0, 0, 0, 0, 40, 60]),
+            (34, [0, 0, 0, 0, 0, 0, 100]),
         ] {
-            let mut counts = [0; 4];
+            let mut counts = [0; 7];
             // First roll on a fresh floor so the preview cap cannot skew the odds.
             for roll in 0..100 {
                 let palette = manifest.spawn_mix(floor).unwrap().pick(roll).palette;

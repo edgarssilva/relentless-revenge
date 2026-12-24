@@ -6,9 +6,27 @@ The [path to here](docs/Concept%20book.md) shows how the player got his design, 
 
 See [Gameplay and progression](docs/Game/Long%20notes/gameplay-progression.md) for the current design direction and implementation plan.
 
+## Playground
+
+Run `cargo run -- --playground` for a practice session with automatic healing, no random crits and no profile or statistics changes.
+
+| Keys | Action |
+| --- | --- |
+| Q / E | Cycle through 22 individual enemies, a pack, an empty room and Full floor |
+| [ / ] | Change floor theme and depth. Hold Shift to jump five floors |
+| R / F5 | Roll another regular Full floor layout / replay the current scene |
+| WASD / J / Space | Move / attack / dash |
+| C / F6 | Loop the attack combo / add the flip finisher until reset |
+| T / F7 | Cycle 1x, 0.5x, 0.25x and 0.1x speed / switch stepped and smooth poses |
+| V / B / L | Select and preview sparks, critical hits or ground waves / replay / loop |
+| F1 / F2 / F3 / F4 | Toggle pixel styling / hitboxes / cycle resolution / cycle lightning |
+| P / H | Choose powers and restart with Enter / hide or show the playground guide |
+
+Try **Q** once from the starting Maw Crawler to explore a generated floor. Full floor uses the regular encounters, including bosses at domain ends. Use the floor keys to travel. For an animation study, press **Q** twice from the start for an empty room, then **F6**, **C** and **T**.
+
 # Theme notes
 
-**Kest** is an agile rooftop thief who leaps between enemies with two daggers. When he kills one of the Storm King's hunting beasts, the lightning inside it jumps into him. A moment later, it comes out of his blades.
+**Kest** is an agile rooftop thief who leaps between enemies with two daggers. When he kills one of the Storm King's hunting beasts, one of his blades drinks its lightning and the other its shadow. From then on, [every power he has](docs/The%20two%20blades.md) comes from the blue blade, the red one or both.
 
 **Veyr, the Storm King, collects kingdoms the way Kest collects powers.** For centuries he has torn pieces from [the lands he conquered](docs/Game/01%20Story/The%20stolen%20kingdoms.md) and hung them above his throne in **the Pit**. He bound their strongest creatures to his will with fragments of his crown.
 

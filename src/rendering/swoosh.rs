@@ -2,22 +2,23 @@ use bevy::{
     asset::{embedded_asset, RenderAssetUsages},
     mesh::{Indices, PrimitiveTopology},
     prelude::*,
-    render::render_resource::AsBindGroup,
+    render::render_resource::{AsBindGroup, Extent3d, TextureDimension, TextureFormat},
     shader::ShaderRef,
 };
 
-use super::ToonRamp;
 use crate::animation::PoseStyle;
-use crate::attack::{AttackPhase, CriticalStrike, DaggerSwing};
-use crate::layers::{local_z, world_z};
+use crate::colors::{colors, Paint};
+use crate::attack::{dagger_outline, AttackPhase, CriticalStrike, DaggerSwing};
 use crate::player::combat::DAGGER_POSES;
+use crate::stats::Blade;
 
 pub(super) struct SwooshPlugin;
 
 impl Plugin for SwooshPlugin {
     fn build(&self, app: &mut App) {
         embedded_asset!(app, "shaders/swoosh.wesl");
-        app.add_plugins(MaterialPlugin::<Swoosh>::default())
+        bevy::asset::embedded_asset!(app, "shaders/ring.wesl");
+        app.add_plugins((MaterialPlugin::<Swoosh>::default(), MaterialPlugin::<BrushRing>::default()))
             .add_systems(
                 Update,
                 draw_swings
@@ -37,9 +38,44 @@ struct Swoosh {
     edge: Vec4,
     #[uniform(0)]
     bevel: Vec4,
-    // Active fraction, direction (zero for both blades), thickness, ink width.
+    // Atlas row and swing direction (zero draws both blades).
     #[uniform(0)]
-    stroke: Vec4,
+    stroke: Vec2,
+    // The other blade, for the third cut. Then smoke, sparks, how far along, a seed.
+    #[uniform(0)]
+    other: [Vec4; 4],
+    #[uniform(0)]
+    power: Vec4,
+    #[texture(1)]
+    poses: Handle<Image>,
+}
+
+/// The ring under a flip landing: half smoke, half lightning, violet in Revenge.
+#[derive(Asset, AsBindGroup, Clone, TypePath)]
+pub(crate) struct BrushRing {
+    // Start time, how long it lives, power, seed.
+    #[uniform(0)]
+    pub ring: Vec4,
+}
+
+impl Material for BrushRing {
+    fn fragment_shader() -> ShaderRef {
+        "embedded://isometric/rendering/shaders/ring.wesl".into()
+    }
+    fn alpha_mode(&self) -> AlphaMode {
+        AlphaMode::Blend
+    }
+    fn enable_prepass() -> bool {
+        false
+    }
+    fn enable_shadows() -> bool {
+        false
+    }
+}
+
+/// Outline, trail, body and the thin accent. Mostly black or white, a little color.
+fn tones(paints: [Paint; 4]) -> [Vec4; 4] {
+    paints.map(|paint| paint.linear().extend(1.))
 }
 
 impl Material for Swoosh {
@@ -61,38 +97,37 @@ impl Material for Swoosh {
 }
 
 impl Swoosh {
-    fn new(swing: &DaggerSwing, critical: bool, progress: f32) -> Self {
-        // Keep the large faces matte. Reserve the lightest swatch for the bevel.
-        let [shadow, steel, bone] = ToonRamp::Ivory.colors();
-        let trail = if swing.revenge {
-            ToonRamp::Crimson.colors()[0]
-        } else {
-            shadow
+    fn new(swing: &DaggerSwing, critical: bool, pose: f32, poses: Handle<Image>) -> Self {
+        let (red, blue, storm) = (
+            colors().red_blade.cut,
+            colors().blue_blade.cut,
+            colors().both_blades.cut,
+        );
+        let (mut first, second, power) = match (swing.revenge, swing.blade()) {
+            (true, _) => (storm, storm, Vec2::ONE),
+            (_, Blade::Red) => (red, red, Vec2::X),
+            (_, Blade::Blue) => (blue, blue, Vec2::Y),
+            _ => (red, blue, Vec2::ONE),
         };
-        let face = if critical {
-            ToonRamp::Rust.colors()[2]
-        } else if swing.revenge {
-            ToonRamp::Rust.colors()[1]
-        } else {
-            steel
-        };
+        if critical && !swing.revenge && swing.blade() != Blade::Blue {
+            first[3] = colors().red_blade.cut_critical;
+        }
         let direction = match swing.combo {
             1 => -1.0,
             2 => 0.0,
             _ => 1.0,
         };
 
+        let [ink, trail, edge, bevel] = tones(first);
         Self {
-            ink: ToonRamp::Charcoal.colors()[0].extend(1.0),
-            trail: trail.extend(1.0),
-            edge: face.extend(1.0),
-            bevel: bone.extend(1.0),
-            stroke: Vec4::new(
-                progress,
-                direction,
-                if critical { 0.78 } else { 0.65 },
-                0.045,
-            ),
+            ink,
+            trail,
+            edge,
+            bevel,
+            other: tones(second),
+            power: power.extend(0.0).extend(0.0),
+            stroke: Vec2::new(pose, direction),
+            poses,
         }
     }
 }
@@ -101,65 +136,114 @@ fn draw_swings(
     swings: Query<(
         Entity,
         &DaggerSwing,
-        &ChildOf,
+        Option<&ChildOf>,
+        Option<&crate::attack::Lifetime>,
         Has<CriticalStrike>,
         Option<&MeshMaterial3d<Swoosh>>,
     )>,
     style: Res<PoseStyle>,
     phases: Query<&AttackPhase>,
+    mut poses: Local<Option<Handle<Image>>>,
+    mut images: ResMut<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<Swoosh>>,
     mut commands: Commands,
 ) {
-    for (entity, swing, owner, critical, handle) in &swings {
-        let Ok(phase) = phases.get(owner.parent()) else {
+    for (entity, swing, owner, lifetime, critical, handle) in &swings {
+        let progress = if let Some(owner) = owner {
+            let Ok(phase) = phases.get(owner.parent()) else { continue };
+            phase.timer.fraction()
+        } else if let Some(lifetime) = lifetime {
+            lifetime.0.fraction()
+        } else {
             continue;
         };
         // The middle third of the 60-frame clip is the active strike.
-        let frame = style.frame((1.0 + phase.timer.fraction()) * 20.0, DAGGER_POSES);
-        let progress = (frame - 20.0) / 20.0;
+        let frame = style.frame((1.0 + progress) * 20.0, DAGGER_POSES);
+        let index = DAGGER_POSES[..4].partition_point(|&key| key <= frame) - 1;
+        let start = DAGGER_POSES[index];
+        let end = DAGGER_POSES[index + 1];
+        // Stepped playback always lands on an integer. F7 blends between poses.
+        let pose = index as f32 + (frame - start) / (end - start);
         if let Some(handle) = handle {
             if let Some(mut material) = materials.get_mut(handle) {
-                if material.stroke.x == progress {
+                if material.stroke.x == pose {
                     continue;
                 }
-                material.stroke.x = progress;
+                material.stroke.x = pose;
             }
         } else {
+            let atlas = poses.get_or_insert_with(|| images.add(dagger_atlas()));
             // The strike owns the effect, including its facing, lunge and despawn.
+            let mut material = Swoosh::new(swing, critical, pose, atlas.clone());
+            if owner.is_none() {
+                // The delayed copy of a cut is only smoke.
+                [material.ink, material.trail, material.edge, material.bevel] = tones(colors().red_blade.cut);
+                material.other = tones(colors().red_blade.cut);
+                material.power = Vec4::X;
+            }
+            material.power.w = (entity.index_u32() % 97) as f32;
             commands.entity(entity).insert((
                 Mesh3d(meshes.add(ribbon(swing.size))),
-                MeshMaterial3d(materials.add(Swoosh::new(swing, critical, progress))),
+                MeshMaterial3d(materials.add(material)),
             ));
         }
     }
 }
 
-const SEGMENTS: usize = 32;
+// Four 48x24 drawings. The symbols . - + # mean transparent, shadow,
+// steel and highlight. Omitted pixels at the end of a row are transparent.
+fn dagger_atlas() -> Image {
+    let mut pixels = Vec::new();
+    for row in include_str!("dagger_poses.txt")
+        .lines()
+        .filter(|row| !row.is_empty())
+    {
+        assert!(row.len() <= 48);
+        let mut line = [0; 48];
+        for (pixel, symbol) in line.iter_mut().zip(row.bytes()) {
+            *pixel = match symbol {
+                b'.' => 0,
+                b'-' => 85,
+                b'+' => 170,
+                b'#' => 255,
+                _ => panic!("Unknown dagger palette index"),
+            };
+        }
+        pixels.extend(line);
+    }
+    assert_eq!(pixels.len(), 48 * 24 * 4);
+    Image::new(
+        Extent3d {
+            width: 48,
+            height: 24 * 4,
+            depth_or_array_layers: 1,
+        },
+        TextureDimension::D2,
+        pixels,
+        TextureFormat::R8Unorm,
+        RenderAssetUsages::default(),
+    )
+}
 
-// Round off the collider's flat nose and stop short of its rear corners.
-// The arc is centered on the strike, halfway along the player's reach.
+const SHADOW_HEIGHT: f32 = 0.08;
+
+// Rapier uses only XY. Project the same silhouette onto the ground so the
+// elevated blade still communicates its reach in the isometric view.
 fn ribbon(size: Vec2) -> Mesh {
-    let radii = size * Vec2::new(0.48, 0.445);
-    // Match the projected gameplay footprint. Raising this to hand height
-    // shifts the strike up-screen in the isometric camera.
-    let z = world_z::MAP + 0.08 - world_z::PLAYER - local_z::PLAYER_MELEE_ATTACK;
-    let grip = Vec3::new(-size.x * 0.5, 0.0, z);
-
+    let points = dagger_outline(size);
     let mut positions = Vec::new();
     let mut uvs = Vec::new();
     let mut indices = Vec::new();
-    for i in 0..=SEGMENTS {
-        let u = i as f32 / SEGMENTS as f32;
-        let angle = (2.0 * u - 1.0) * 136.0_f32.to_radians();
-        let edge = (radii * Vec2::from_angle(angle)).extend(z);
-        // Sweep back toward the hand, leaving a small opening at the grip.
-        positions.push(edge.to_array());
-        positions.push(edge.lerp(grip, 0.88).to_array());
-        uvs.extend([[u, 0.0], [u, 1.0]]);
-        if i > 0 {
-            let j = 2 * i as u16;
-            indices.extend([j - 2, j, j - 1, j - 1, j, j + 1]);
+    for (height, row) in [(SHADOW_HEIGHT, 2.0), (DaggerSwing::HEIGHT, 0.0)] {
+        let z = height - DaggerSwing::HEIGHT;
+        let base = positions.len() as u16;
+        for p in points {
+            positions.push(p.extend(z).to_array());
+            uvs.push([p.y / size.y + 0.5, p.x / size.x + 0.5 + row]);
+        }
+        for i in 2..points.len() as u16 {
+            indices.extend([base, base + i - 1, base + i]);
         }
     }
     Mesh::new(
@@ -198,20 +282,20 @@ mod tests {
                     .as_float3()
                     .unwrap();
                 let hull = crate::attack::dagger_outline(size);
-                for vertex in vertices {
-                    let height = vertex[2] + world_z::PLAYER + local_z::PLAYER_MELEE_ATTACK;
-                    assert!((height - world_z::MAP).abs() < 0.1);
-                    let p = Vec3::from(*vertex).xy();
-                    for (&a, &b) in hull.iter().zip(hull.iter().cycle().skip(1)) {
-                        assert!((b - a).perp_dot(p - a) >= 0.0);
+                assert_eq!(vertices.len(), hull.len() * 2);
+                for (layer, height) in vertices
+                    .chunks_exact(hull.len())
+                    .zip([SHADOW_HEIGHT, DaggerSwing::HEIGHT])
+                {
+                    for (vertex, point) in layer.iter().zip(hull) {
+                        let p = Vec3::from(*vertex);
+                        assert_eq!(p.xy(), point);
+                        let world_height = p.z + DaggerSwing::HEIGHT;
+                        assert!((world_height - height).abs() < 0.001);
                     }
                 }
-                assert!((vertices[SEGMENTS][0] - size.x * 0.48).abs() < 0.001);
-                let depth = vertices[SEGMENTS][0] - vertices[SEGMENTS + 1][0];
-                assert!(depth > size.x * 0.8);
-                assert!(vertices.iter().any(|v| v[1] > size.y * 0.43));
                 let indices = mesh.indices().unwrap().iter().collect::<Vec<_>>();
-                assert_eq!(indices.len(), SEGMENTS * 6);
+                assert_eq!(indices.len(), (hull.len() - 2) * 6);
                 for triangle in indices.chunks_exact(3) {
                     let [a, b, c] = [0, 1, 2].map(|i| Vec3::from(vertices[triangle[i]]));
                     assert!((b - a).cross(c - a).z > 0.0);
@@ -224,6 +308,7 @@ mod tests {
     fn swoosh_holds_the_same_poses_as_the_daggers() {
         let mut app = App::new();
         app.init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<Image>>()
             .init_resource::<Assets<Swoosh>>()
             .init_resource::<PoseStyle>()
             .add_systems(Update, draw_swings);
@@ -256,12 +341,12 @@ mod tests {
         for (ms, expected) in [
             (0, 0.),
             (29, 0.),
-            (30, 0.15),
-            (79, 0.15),
-            (80, 0.4),
-            (109, 0.4),
-            (110, 0.55),
-            (199, 0.55),
+            (30, 1.),
+            (79, 1.),
+            (80, 2.),
+            (109, 2.),
+            (110, 3.),
+            (199, 3.),
         ] {
             app.world_mut()
                 .get_mut::<AttackPhase>(player)
@@ -281,8 +366,9 @@ mod tests {
         app.update();
         let materials = app.world().resource::<Assets<Swoosh>>();
         let material = materials.get(&handle).unwrap();
-        assert_eq!(material.stroke.xy(), Vec2::new(0.5, -1.0));
-        assert_eq!(material.trail.truncate(), ToonRamp::Crimson.colors()[0]);
-        assert_eq!(material.edge.truncate(), ToonRamp::Rust.colors()[2]);
+        assert!(material
+            .stroke
+            .abs_diff_eq(Vec2::new(2. + 2. / 3., -1.0), 1e-5));
+        assert_eq!([material.ink, material.trail, material.edge, material.bevel], tones(colors().both_blades.cut));
     }
 }
