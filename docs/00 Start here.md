@@ -54,7 +54,7 @@
 
 **Later, on their own** · the Revenge ribbons, started in [[Revenge 03]]
 
-**On the side** · [[Weapon 05|How the blades show his power]] is waiting for your pick. [[UI 03|The UI]], new and in the game. The portal pick is still open. [[Sound 06|Game-like sounds with more bass]], being made with ElevenLabs, and a [[Sound references.canvas|board of 23 references]]
+**On the side** · [[UI system 01|How every menu will look]], four choices waiting for your pick. [[Weapon 05|How the blades show his power]] is waiting for your pick. [[UI 03|The UI]], new and in the game. [[Sound 06|Game-like sounds with more bass]], being made with ElevenLabs, and a [[Sound references.canvas|board of 23 references]]
 
 ## How we got here
 
