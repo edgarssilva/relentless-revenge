@@ -47,7 +47,7 @@ A is the proposed fight lighting. B explores a different time of day or local ma
 
 ![[Archive/Media/Scarf rogue/Power through the wrists.png|845]]
 
-**Use the playable rig for the rogue.** The character uses his own three-row material palette. These are midtones from `assets/models/player/scarf_rogue.py`. Use the red scarf as a broad shape and reserve brighter red for the narrow channel in Bloodthorn.
+**Use the playable rig for the rogue.** The character uses his own three-row material palette. These are midtones from `assets/models/player/scarf_rogue.py`, which is only in git now, at commit `d0b9282`. Use the red scarf as a broad shape and reserve brighter red for the narrow channel in Bloodthorn.
 
 | Ink | Fleece | Scarf | Fresh wrap | Bloodthorn | Ashen |
 | --- | --- | --- | --- | --- | --- |

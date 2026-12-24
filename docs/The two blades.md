@@ -8,7 +8,7 @@ Your idea, 23 December 2026. It is the base for his powers, effects, sounds and 
 
 ![[Media/Two blades/In game.mp4]]
 
-**In the real game since 23 December 2026** · the three cuts, the flip, the dash with its lightning, the two-sided bar, the purple border and Revenge.
+**In the real game since 23 December 2026** · the three cuts, the flip, the dash with its lightning, the two-sided bar, the purple border and Revenge. **Since 24 December** also the blades themselves, in the hands of the [[Base model 05|new man]].
 
 `cargo run` starts a run. `cargo run -- --playground` opens the [[Practice rooms|practice room]].
 
@@ -33,9 +33,11 @@ Your idea, 23 December 2026. It is the base for his powers, effects, sounds and 
 
 ## The blades themselves
 
-**You said** "mostly yes" to these on 24 December. They are 3D models with their own smoke, lightning and light. **Not in the real game yet**, the game still has [[Bloodthorn and Ashen|the old daggers]].
+**You said** "mostly yes" to these on 24 December. They are 3D models with their own smoke, lightning and light, and **they are in the real game**. The [[Bloodthorn and Ashen|old daggers]] are gone.
 
-![[Media/Weapon 08/Moves in the game.png|1200]]
+![[Game/Media/The hero, moves.png|1200]]
+
+![[Game/Media/The hero, Revenge.png|1200]]
 
 | | Red | Blue |
 | --- | --- | --- |
@@ -151,6 +153,7 @@ Picks can be shown as red, blue or purple. Someone can go for a red build, a blu
 | Dash lightning | Needs [[Damaging Dash]]. One bolt per enemy, 0.05 seconds apart | `player/dash.rs` |
 | Flip ring | Half red, half blue. It only shows the landing | `player/visual.rs` · `shaders/ring.wesl` |
 | Lightning on his body | Only in Revenge, violet | `rendering/plugin.rs` |
+| The blades | Smoke and ash from the red one, sparks and small lightning from the blue one, a line behind each cut, light on him and the stone. More with Rage | `rendering/daggers.rs` · `shaders/bits.wesl`, `smear.wesl`, `dagger_glow.wesl` |
 
 **No blade yet** · [[Relics]], [[Chain Hook]] and [[Bell Choir]] keep their old colors, and hits from relic bursts count as both. The later powers do not exist yet.
 
@@ -171,8 +174,9 @@ Picks can be shown as red, blue or purple. Someone can go for a red build, a blu
 - [x] Cuts, dash and flip in the colors of their blade
 - [ ] Relics, Chain Hook and Bell Choir in the colors of their blade
 - [ ] Picks shown as red, blue or purple
-- [ ] The new blades with their smoke, lightning and light. They only run in a test copy
-- [ ] The drawn hero. The game still has the old model, see [[Moves 03]]
+- [x] The new blades with their smoke, lightning and light
+- [x] The new man, see [[Base model 05]]
+- [ ] His cape, and the hood coming off in Revenge
 
 **Next** · play it. Does Revenge come often enough? Can you see at a glance which blade hit?
 
@@ -180,7 +184,7 @@ Picks can be shown as red, blue or purple. Someone can go for a red build, a blu
 > Both blades making lightning. His own knife and a piece of the king's crown. One sword split in half. The two blades becoming one huge weapon.
 
 > [!note]- How these were made
-> The first bar was painted over a screenshot, with the same rules as the real one. Tools: `two_rage_28.py`, `two_slashes_28.py` and `two_joins_28.py` in `Concepts/tools`. The film and the two full screens at the top come from the real game's code.
+> The first bar was painted over a screenshot, with the same rules as the real one. Tools: `two_rage_28.py`, `two_slashes_28.py` and `two_joins_28.py` in `Concepts/tools`. The film and the full screens come from the real game's code, filmed again on 24 December with the new man.
 
 > [!note]- The test copy from before
 > Still on this computer, with the drawn hero and test keys: `bash ~/.cache/rr-two-blades/play.sh lab`. **5** changes how the bar and border join, **8** adds red Rage, **9** adds blue Rage, **7** hurts you, **0** changes the effects, **6** hides the help.

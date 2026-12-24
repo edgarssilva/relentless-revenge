@@ -14,7 +14,7 @@
 | Movement | [[Flight and trail]] · [[Style missions]] |
 | Skills | [[Return 01\|Five reflection ideas]] · [[Stolen powers]] · [[First playable study\|Earlier gate plan]] |
 | Builds | [[Progression ideas]] · [[Relic ideas]] |
-| Direction | [[Character direction]] · [[Influences]] · [[Open questions]] |
+| Direction | [[00 Start here\|The player]] · [[Influences]] · [[Open questions]] |
 
 ## First experiments from the design notes
 

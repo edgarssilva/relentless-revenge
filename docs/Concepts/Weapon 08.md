@@ -4,13 +4,13 @@
 
 **24 December 2026 · You said** "start working on the weapon models and how it will fit with the new model", then "work on the shaders for the effects of the blades while moving", and "color emitting".
 
-**Then you said** "mostly yes". So these are the blades, and only small changes are left.
+**Then you said** "mostly yes", and later "weapon is mostly ready, get both versions in the game and drop the old ones". So these are the blades. **They are in the real game since 24 December**, and only small changes are left.
 
 **So this round** · Red 6 in Dark 1 and Blue 17 in Deep 1, as real models in his hands. You had not picked the blue yet, so I took my advice.
 
 ![[Media/Weapon 08/In the game.mp4]]
 
-*Cuts, dash, a fight, then Revenge. Filmed in a test copy of the game.*
+*Cuts, dash, a fight, then Revenge. Filmed in a test copy, before he had his hood. How it looks now is in [[The two blades]].*
 
 ## The models
 
@@ -42,7 +42,7 @@ In Revenge both turn purple. The black claw and the white flames stay.
 
 ![[Media/Weapon 08/Revenge.png|1400]]
 
-All their colors are in `colors.yaml` in the test copy, by name, and change live.
+All their colors are in `assets/colors.yaml`, by name, and change live. See [[Visual controls#Change a color]].
 
 ## What is not right yet?
 
@@ -58,9 +58,9 @@ All their colors are in `colors.yaml` in the test copy, by name, and change live
 
 ## Good to know
 
-- **Not in the real game yet.** Only the model file is there, `assets/models/player/blades.blend`, and nothing uses it yet.
+- The models are in `assets/models/player/blades.blend`. The hero file `hero.blend` already has them in his hands.
+- Smoke, lightning, lines and light are in `src/rendering/daggers.rs`.
 - The big slashes on the floor are the ones already in the game.
 - The blue blade gets small details when he is far away. If it looks busy, the bolt can be wider.
-- He still has no hood and no cape.
 - The rules for these blades are in [[The two blades#The blades themselves|The two blades]].
-- Tools and the full code change: `Concepts/tools/blades`.
+- Tools: `Concepts/tools/blades` for the models, `Concepts/tools/man` for how he holds them.

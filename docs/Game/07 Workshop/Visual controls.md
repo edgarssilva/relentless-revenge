@@ -10,7 +10,7 @@
 | F4 | Lightning on his body: only in Revenge → always → off |
 | F7 | Stepped or smooth character poses independent of F1 |
 | F8 | Seal → vortex → rift in a run with an exit |
-| F9 | Camera-facing blade roll on or off for either rogue |
+| F9 | Blades turn their flat side to the camera, on or off |
 
 The four resolutions cover the same **192 world units** horizontally. Frame holds change the poses while movement and collision keep updating.
 
@@ -21,14 +21,12 @@ Open `assets/colors.yaml` while the game runs, change a color and save. The game
 - A color is `"#d23549"`. Three in a row are shadow, normal and light.
 - A name such as `palette.crimson.3` points to another color, so one change reaches many places.
 - A mistake never breaks the game. It keeps the last good colors and the terminal says which name is wrong.
-- The world is drawn with the 48 colors from `night` to `amber` in `palette`, and lamps add `lamplight`. Creatures and stones move to the closest one, so change them in `palette`. The hero, his daggers and the screen show exactly what you write.
-
-![[Weapon colors from the file.png]]
-
-Top: the game now. Bottom: only `metal`, `back`, `edge` and `glow` of the two blades changed in the file, a try and not a pick.
+- The world is drawn with the 48 colors from `night` to `amber` in `palette`, and lamps add `lamplight`. Creatures and stones move to the closest one, so change them in `palette`. The hero, his blades and the screen show exactly what you write.
+- **For a blade** · `body`, `light` and `deep` are the big shapes. `shell` is the claw or the flames, `cracks` the fire or lightning inside, `aura` the light it gives off, `smear` the line behind a cut, `smoke` and `arc` what comes off it.
+- **For him** · `hero` has `hair`, `hood`, `shirt`, `trousers`, `boots`, skin and eye.
 
 ## Inspect the blades
 
-Run `cargo run -- --combat-playtest` for the scarf rogue at 640 × 360. Add `--blade-study` for the earlier rig at 960 × 540. Toggle F9 while facing the same direction. Use F3 to compare silhouettes at the same resolution.
+Run `cargo run -- --playground` and press **H** to hide the guide. **C** repeats the attacks and **T** slows them down. Toggle F9 while facing the same direction. F3 shows more or fewer pixels.
 
-[[Bloodthorn and Ashen]] · [[Combat feedback]] · [[pixel-rendering|Renderer notes]]
+[[Weapon 08]] · [[Combat feedback]] · [[pixel-rendering|Renderer notes]]

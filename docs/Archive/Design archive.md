@@ -11,6 +11,7 @@ Everything here is set aside. The [[Concept book]] says what carried forward.
 ## Earlier visual work
 
 - [[Into the Pit studies|The illustrated pitch]] · [[Into the Pit.canvas|Floor and story board]] · [Color comparison](../Archive/Concept%20review.html)
+- **The hero until 24 December** · [[Character direction|The scarf rogue]] · [[Bloodthorn and Ashen|His daggers]] · [[Archive/player-concepts/scarf/README|Model and pictures]]
 - [[Character studio.canvas|Character studies]] · [[Kest and Veyr|Early picks and models]] · [Character viewer](../Archive/Character%20review.html)
 - [[Style 01|Six drawing styles]] · [[Style wall.canvas|Side by side]] · [[Kest|Earlier player write-up]] · [[From concept to playable|Longer process notes]]
 - [[Three directions|Materials]] · [[The living keystone|Gate shapes]] · [[Colour script|Palette trials]] · [[Concept book to 22 December|Previous concept book]]

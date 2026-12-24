@@ -7,6 +7,8 @@
 
 ![[Game/Media/Combat/Wounded pack.png|295]] ![[Game/Media/Combat/Bell Choir burst.png|295]]
 
+*Older pictures, with an earlier hero.*
+
 *An origin burst kills the two nearest enemies. Their bursts reach the Eye.*
 
 **Backblast + Split Bell** · Automatic for the rest of the run. No third pick needed.

@@ -6,6 +6,8 @@
 
 ![[Game/Media/Combat/Revenge.png|440]]
 
+![[Game/Media/The hero, Revenge.png|1000]]
+
 **Deal damage → fill Rage from both sides → move and hit harder.**
 
 | Meter | Rule |
@@ -22,6 +24,6 @@ The meter cannot refill while active. At zero, the next hit starts building it a
 
 - A fresh dagger hit goes from **30 to 45** before criticals.
 - [[Damaging Dash]] and Backblast use the multiplier. Split Bell uses base dagger damage.
-- Cuts, dash smoke, the flip ring, the bar and the screen border turn purple. Violet lightning runs over his body, but never damages a target.
+- Both blades, the cuts, dash smoke, the flip ring, the bar and the screen border turn purple. Violet lightning runs over his body, but never damages a target.
 
 [[Dagger combo]] · [[Combat feedback]] · [[Relics]]

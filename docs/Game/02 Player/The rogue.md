@@ -1,10 +1,14 @@
-[[00 Start here|Home]]  /  [[Character studio.canvas|Character studio]]    #playable
+[[00 Start here|Home]]  /  [[The two blades]]    #playable
 
 # The rogue
 
-![[Archive/player-concepts/scarf/arena.png|650]]
+![[Game/Media/The hero.png|650]]
 
-**An agile knife fighter with a lowered guard, paired daggers and blue lightning.** The rogue wears a red scarf and carries [[Bloodthorn and Ashen]]. His new design is on [[00 Start here|the front page]].
+**A strong, low fighter with two big blades.** Torn gray hood with black hair spikes in front, black shirt, bare arms, loose light trousers and boots. The **red blade** is in his right hand and smokes, the **blue blade** is in his left and makes lightning. See [[The two blades]].
+
+![[Game/Media/The hero, moves.png|1000]]
+
+He has no cape yet, and the hood stays on in [[Revenge]] for now. How he got here is on [[00 Start here|the front page]].
 
 | Fresh profile | Starting value |
 | --- | --- |
@@ -22,4 +26,4 @@
 3. Press **Space** to [[Dash|reposition]]. Deal damage to trigger [[Revenge]].
 4. Collect XP for the [[Flip finisher]]. Defeat a [[Boss rotation|boss]] to steal a move.
 
-[[Controls and HUD]] · [[Character direction]] · [[The prison|The Pit]] · [[Profile]]
+[[Controls and HUD]] · [[Base model 05|How he was made]] · [[Character direction|The old hero]] · [[The prison|The Pit]] · [[Profile]]

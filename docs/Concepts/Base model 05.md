@@ -16,13 +16,17 @@
 
 ## In the game
 
-This is a test copy. The real game still has the old hero.
+**He is in the real game since 24 December 2026**, with both new blades. The old hero is gone.
+
+![[Game/Media/The hero, moves.png]]
+
+This is how he looked in the test copy before that, still with the old daggers:
 
 ![[Media/Base model 05/In the game.mp4]]
 
 ![[Media/Base model 05/In the game.png]]
 
-He has no cape here on purpose, and he still uses the blades that are in the game now.
+He has no cape on purpose. It is being made on its own.
 
 ## All moves
 
@@ -36,7 +40,7 @@ Astra looked twice. The first time it called the hood "a keeper", but a "rounded
 | --- | --- |
 | From the front it is a sack, hair and face are hidden | Yes, new opening |
 | Longer spikes, a bit up | Yes |
-| Use the lighter cool gray, not the dark one, brown or red | Yes, in the test copy |
+| Use the lighter cool gray, not the dark one, brown or red | Yes |
 | One leg disappears in the run | Yes |
 | Lower the middle of the collar | Yes |
 | Still slightly like a cone from straight in front | A little lower now, still there |
@@ -53,7 +57,7 @@ Astra looked twice. The first time it called the hood "a keeper", but a "rounded
 
 ## Still missing
 
-- The cape on this man, and the new blades
+- The cape on this man
 - The hood coming off when Revenge starts
 - Changes from one move to the next
 
@@ -61,7 +65,8 @@ Astra looked twice. The first time it called the hood "a keeper", but a "rounded
 
 | | |
 | --- | --- |
-| Blender | `assets/models/player/hero_man.blend`. Pick a move in the Action Editor and press play |
-| Game | `assets/models/player/hero_man.glb`, 1.7 MB, 62 bones, 7 moves with the holds inside |
+| Blender | `assets/models/player/hero.blend`. The man, both blades and all moves. Pick a move in the Action Editor and press play |
+| Game | `assets/models/player/hero.glb`, 2.1 MB, 64 bones, 8 moves with the holds inside |
+| Tools | `Concepts/tools/man`. How to use them is in [[Asset builds#The player]] |
 
 The hood and hair are made by me. Where the body and moves come from is on the [[Base model 04|round before]].

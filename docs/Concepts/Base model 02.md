@@ -78,6 +78,9 @@ Poses he was never fitted to, from the game file loaded into an empty scene.
 
 ## The files
 
+> [!note] These files are no longer in the project
+> They were replaced by `hero.blend` and `hero.glb` on 24 December. Git still has them, see [[Asset builds#The old heroes]].
+
 | | |
 | --- | --- |
 | Blender file | `assets/models/player/base_body.blend`. Frame 0 is the building stance, 1 to 6 the poses |

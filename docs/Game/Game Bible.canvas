@@ -15,7 +15,7 @@
 		{"id":"27e17c0898350773","type":"file","file":"Game/Media/Combat/Landing.png","x":810,"y":226,"width":330,"height":186},
 		{"id":"4d742b51e426a41e","type":"file","file":"Game/Media/The Pit/Boss lineup.png","x":1206,"y":226,"width":288,"height":192},
 		{"id":"0d36fc7d5d69102f","type":"text","text":"### [[Into the Pit.canvas|Earlier story art →]]\n\n[[The prison|Story]] · [[Story route|Route]] · [[The Jailer|Veyr]] · [[Project history|History]]","x":18,"y":439,"width":330,"height":121,"color":"#a785de"},
-		{"id":"45db628ee0fb94d7","type":"text","text":"### [[The rogue|Scarf rogue]]　·　[[00 Start here|New design]]\n\n[[Dash]] · [[Dagger combo|Combo]] · [[Revenge]] · [[Controls and HUD|Controls]]","x":414,"y":439,"width":330,"height":121,"color":"#729ce9"},
+		{"id":"45db628ee0fb94d7","type":"text","text":"### [[The rogue|The player]]　·　[[00 Start here|His design]]\n\n[[Dash]] · [[Dagger combo|Combo]] · [[Revenge]] · [[Controls and HUD|Controls]]","x":414,"y":439,"width":330,"height":121,"color":"#729ce9"},
 		{"id":"19558337df3cb9ef","type":"text","text":"### [[Build paths.canvas|Build paths →]]\n\n[[Run loop|Run]] · [[Stolen powers]] · [[Relics]] · [[Profile]]","x":810,"y":439,"width":330,"height":121,"color":"#d9a64a"},
 		{"id":"4f1fe848e425dac6","type":"text","text":"### [[Marked beasts]]\n\n[[Enemy gallery.canvas|Gallery]] · [[Bestiary]] · [[Elites]] · [[Boss rotation|Bosses]]","x":1206,"y":439,"width":330,"height":121,"color":"#dc6573"},
 		{"id":"770a61083adcdaf5","type":"file","file":"Archive/Media/Scarf rogue/The flooded gate.png","x":18,"y":671,"width":288,"height":192},

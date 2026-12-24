@@ -31,4 +31,4 @@
 
 Use [[Toon ramps]] for exact three-tone combinations. See [[Regional palettes]] for enemy bodies and early environment studies.
 
-[[Character direction]] · [[Source map]] · [[pixel-rendering#Pixel lights|Lighting notes]]
+[[The rogue]] · [[Source map]] · [[pixel-rendering#Pixel lights|Lighting notes]]

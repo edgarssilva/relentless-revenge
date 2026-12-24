@@ -5,19 +5,19 @@
 
 Run `cargo run -- --combat-playtest` for the repeatable Entrance encounter. F5 resets the encounter. F3 cycles 640×360, 960×540, 480×270 and 1920×1080 without changing the visible world width. F1 toggles outlines, palette mapping, contact shadows and the exit shaft. The Entrance backdrop and dust remain visible. Other floors bypass the fullscreen pass when F1 disables styling.
 
-## Scarf rogue and blade study
+## Hero and blades
 
-The [scarf rogue](../../Archive/player-concepts/scarf/README.md) starts at 640×360 with Bloodthorn and Ashen. Add `--blade-study` for the earlier rig at 960×540. Press F9 on either rig to compare the authored grip with the camera adjustment.
+The hero is one model, `assets/models/player/hero.glb`, with a blade in each hand. The nodes **Red blade** and **Blue blade** sit in the fists and each blade stands up along its own Y. Press F9 to compare the grip from Blender with the camera adjustment. Smoke, ash, sparks, small lightning, the line behind a cut and the light of the blades are in `src/rendering/daggers.rs`.
 
 The blade faces roll toward the orthographic camera about the palm-to-tip axis after animation. The wrist nodes and hit detection stay fixed. A 25° tolerance preserves small motions. Near an edge-on view the blade stays on its current face until the other side is clearly closer. Looking directly along a blade still foreshortens it.
 
-The eye is a shader effect. After animation and transform propagation, `eye_anchor` in `src/rendering/plugin.rs` projects two points on the **Fringe** node into the camera basis. `shaders/eye.wesl` paints the core and tail in head units. The effect checks both source and pixel depth, turns off when the face points away and disappears with F1.
+The eye is a shader effect. After animation and transform propagation, `eye_anchor` in `src/rendering/plugin.rs` projects two points of the **Eye** node, on his left eye, into the camera basis. `shaders/eye.wesl` paints the core and tail in head units. The effect checks both source and pixel depth, turns off when the face points away and disappears with F1.
 
-[Engine comparison](../../Archive/player-concepts/set-021-engine.png) shows 960×540 with the adjustment off and on, then 640×360 and 1920×1080 with it on. The crops use a fixed heading and hidden pillars for visibility. Idle animation and enemies advance between captures.
+[Engine comparison](../../Archive/player-concepts/set-021-engine.png), made with the old hero, shows 960×540 with the adjustment off and on, then 640×360 and 1920×1080 with it on. The crops use a fixed heading and hidden pillars for visibility. Idle animation and enemies advance between captures.
 
 ## Character poses
 
-F7 switches the player, all enemies and bosses together between stepped poses (default) and smooth animation independently of F1. The rogue uses 20 poses per idle loop and eight per walk cycle. Attacks and dashes hold selected frames from the Blender clips. The flip holds the skeleton and body rotation together, with shorter holds around the apex. The torso follows a continuous jump arc. The first active tick always starts at frame 20.
+F7 switches the player, all enemies and bosses together between stepped poses (default) and smooth animation independently of F1. The hero has eight poses per idle loop and eight per run cycle, and every clip already holds its poses in the file. Attacks and dashes hold selected frames from the Blender clips. The flip holds the skeleton and body rotation together, with shorter holds around the apex. The torso follows a continuous jump arc. The first active tick always starts at frame 20.
 
 Enemy breathing, strides, wingbeats and attack poses use the cadences in `src/animation.rs`. Movement, aiming, collision, warnings and camera tracking continue at their usual rates. To compare the two modes, toggle F7 while walking, then try the full combo and a dash in each mode.
 

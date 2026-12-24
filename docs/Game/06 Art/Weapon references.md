@@ -2,7 +2,7 @@
 
 # Weapon references
 
-**Newest** · all of these led to [[Weapon 01]], twelve pairs to pick from, and then to the final blades in [[Weapon 08]].
+**Newest** · all of these led to [[Weapon 01]], twelve pairs to pick from, and then to the blades in the game now, [[Weapon 08]].
 
 ## The first two you named
 
@@ -20,7 +20,7 @@ Two contrasting shapes should read as a pair even when the hands overlap the clo
 
 ![[Archive/player-concepts/references/thorn-and-ash.png|630]]
 
-The top-left pair guides [[Bloodthorn and Ashen|Set 02.1]].
+The top-left pair led to [[Bloodthorn and Ashen|the first daggers]], now dropped.
 
 ## Inverted palette
 

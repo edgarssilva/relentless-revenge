@@ -2,7 +2,7 @@
 
 # Source map
 
-Paths are relative to the repository root. Game files sit outside the vault. The tables describe the working copy inspected on **20 December 2026**.
+Paths are relative to the repository root. Game files sit outside the vault. The tables describe the working copy inspected on **24 December 2026**.
 
 **Trace a system** · [[Combat implementation|From input to impact]] · [[Rendering pipeline|From camera to color]]
 
@@ -18,7 +18,8 @@ Paths are relative to the repository root. Game files sit outside the vault. The
 | Rewards | `src/pickup.rs` · `src/progression.rs` · `src/progression/menu.rs` |
 | Maps and travel | `src/map/` · `src/rendering/cinematic.rs` |
 | Every color | `assets/colors.yaml` · `src/colors.rs` · `src/rendering/repaint.rs`. See [[Visual controls]] |
-| [[The two blades\|Blade effects]] and Rage bar | `src/rendering/swoosh.rs` · `smoke.rs` · `hud.rs` · `feedback.rs` in the same folder |
+| The player's model and moves | `src/player/visual.rs` · `src/animation.rs` · `assets/models/player/hero.glb` |
+| [[The two blades\|Blade effects]] and Rage bar | `src/rendering/daggers.rs` · `blades.rs` · `swoosh.rs` · `smoke.rs` · `hud.rs` · `feedback.rs` in the same folder |
 | Practice and HUD | `src/playground.rs` · `src/player/powers.rs` · `src/player/hud.rs` |
 
 Check `src/manifest/mod.rs` for the active YAML files. Old sprite definitions coexist with 3D models. Species behavior comes from Rust, even when an older YAML attack field says otherwise.

@@ -17,7 +17,7 @@ The original notes considered **Unstoppable Revenge** and **Inescapable Revenge*
 
 ## Current working copy · December 2026
 
-[[Floor atlas|Seven regions]], [[Bestiary|regional enemies]], [[Practice rooms|the playground]] and [[Bloodthorn and Ashen|Set 02.1]] include local work beyond that last checkpoint.
+[[Floor atlas|Seven regions]], [[Bestiary|regional enemies]], [[Practice rooms|the playground]] and [[Bloodthorn and Ashen|the first daggers]] include local work beyond that last checkpoint.
 
 The [[Original pitch|original README]] records the open questions. The [[The stolen kingdoms|story premise]] links the thief and captor. [[Concept book|The concept book]] follows each creative decision, from the [[Into the Pit studies|illustrated pitch]] to [[Style 01|the first black-and-white review]]. [[Story and ideas.canvas|The earlier four-act board]] preserves the previous ending.
 

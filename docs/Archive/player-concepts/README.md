@@ -3,9 +3,12 @@
 > [!info] [[00 Start here|Game Bible]] · Short guides
 > [[Character studio.canvas|Character studio]] · [[Character direction]] · [[Weapon references]]
 
+> [!note] The model files are no longer in the project
+> The game has a new hero since 24 December 2026. The Blender files, exports and scripts named here are in git, at commit `d0b9282`: `git checkout d0b9282 -- assets/models/player`
+
 [Preferred lineup](references/preferred-lineup.png) · [Prompt for other models](prompt.md)
 
-The [playable scarf rogue](scarf/README.md) follows the rightmost pullover in the supplied lineup. Compare the [pixel design](scarf/bloodthorn-ashen.png), [Blender portrait](scarf/portrait.png) and [in-game views](scarf/angles.png).
+The [scarf rogue](scarf/README.md) follows the rightmost pullover in the supplied lineup. Compare the [pixel design](scarf/bloodthorn-ashen.png), [Blender portrait](scarf/portrait.png) and [in-game views](scarf/angles.png).
 
 The [front-view lineup](references/front-lineup.png) explores a visible lower face, longer forearm wraps and a windswept crimson scarf across the same three outfits.
 
@@ -26,9 +29,9 @@ Keep the lower face in deep shadow under a dark fringe. A narrow ice-blue eye ca
 
 ## Set 02.1 — Bloodthorn and Ashen
 
-[Blender pair](../../../assets/models/player/bloodthorn_ashen.blend) · [Standalone GLB](../../../assets/models/player/bloodthorn_ashen.glb) · [Animated Blender rig](../../../assets/models/player/rogue_set_021.blend) · [Animated GLB](../../../assets/models/player/rogue_set_021.glb)
+Blender pair (`bloodthorn_ashen.blend`) · Standalone GLB (`bloodthorn_ashen.glb`) · Animated Blender rig (`rogue_set_021.blend`) · Animated GLB (`rogue_set_021.glb`)
 
-Build from the repository root with `blender -b --python-exit-code 1 -P assets/models/player/build_rogue.py -- --set-021`. This writes the four study files above. Use `-- --scarf` for the playable rig. The [weapon geometry](../../../assets/models/player/set_021.py) uses the palm as the local origin, local −Z along the grip and the same tip direction as the original fangs. The standalone objects sit side by side for inspection.
+Build from the repository root with `blender -b --python-exit-code 1 -P assets/models/player/build_rogue.py -- --set-021`. This writes the four study files above. Use `-- --scarf` for the playable rig. The weapon geometry (`set_021.py`) uses the palm as the local origin, local −Z along the grip and the same tip direction as the original fangs. The standalone objects sit side by side for inspection.
 
 The profiles follow the upper-left pair in [Thorn & Ash](references/thorn-and-ash.png). Bloodthorn has an arched spine, hooked belly and branching facets along the red channel. Ashen has a rising point, stepped ice bevel and dark fuller. The wrapped grips curve into the guards. The small serrations merge at some camera angles, so the two main curves and contrasting bevels carry the design.
 

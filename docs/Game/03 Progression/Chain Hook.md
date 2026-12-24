@@ -7,6 +7,8 @@
 
 ![[Game/Media/Combat/Hook target.png|295]] ![[Game/Media/Combat/Hook pull.png|295]]
 
+*Older pictures, with an earlier hero.*
+
 *The Eye moves into reach when the rogue turns and attacks.*
 
 **Stolen from [[Bell Keeper]]** · Dash, face a distant target and attack. The first swing spends the hook, even on a miss.

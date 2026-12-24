@@ -25,4 +25,4 @@ Read each row as **shadow → base → highlight**. Thirteen material choices dr
 - **Slime and Keeper** · Violet or ice on the same body. Both retain charcoal, crimson, ivory and rust details.
 - **Enemies** · Preserve teeth, pupils and claws while changing the shell, cap, skin or wings.
 
-[[Regional palettes]] · [[Combat feedback]] · [[Bloodthorn and Ashen]]
+[[Regional palettes]] · [[Combat feedback]] · [[Weapon 08|The blades]]

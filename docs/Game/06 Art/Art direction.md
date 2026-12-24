@@ -16,8 +16,8 @@ The game renders animated 3D models through an orthographic pixel camera.
 
 | Look for | Open |
 | --- | --- |
-| The playable outfit and earlier options | [[The rogue]] · [[Character direction]] |
-| Blades, grips and camera tests | [[Bloodthorn and Ashen]] · [[Weapon references]] |
+| The player, and the hero before him | [[The rogue]] · [[Character direction]] |
+| His two blades, and the daggers before them | [[Weapon 08]] · [[Weapon references]] · [[Bloodthorn and Ashen]] |
 | Material chips and lighting | [[Palette library]] · [[Toon ramps]] |
 | Regional stone, water and creatures | [[Regional palettes]] · [[World map.canvas\|World map]] |
 | Effects and animation | [[Combat feedback]] · [[Visual controls]] |

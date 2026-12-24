@@ -29,7 +29,7 @@ Kest fights his way down. Every kill makes him stronger. Each boss gives him the
 
 Keep the [playable rogue](player-concepts/scarf/bloodthorn-ashen.png). His head hangs low. One ice-blue eye cuts through the fringe. The red scarf moves first when he turns. Bloodthorn hangs in his right hand and Ashen in his left. An ordinary kill sends a spark into the nearest blade. A boss leaves a shadow on his wrist and a new way to move.
 
-[Player and seven landings](Kest.md) · [In-game angles](player-concepts/scarf/angles.png) · [Movement in the build](player-concepts/scarf/gameplay.mp4) · [Paired blades](../Game/06%20Art/Bloodthorn%20and%20Ashen.md)
+[Player and seven landings](Kest.md) · [In-game angles](player-concepts/scarf/angles.png) · [Movement in the build](player-concepts/scarf/gameplay.mp4) · [Paired blades](Bloodthorn%20and%20Ashen.md)
 
 ## What repeats on a floor
 

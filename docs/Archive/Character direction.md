@@ -1,12 +1,12 @@
-[[00 Start here|Home]]  /  [[Character studio.canvas|Character studio]]    #study
+[[00 Start here|Home]]  /  [[Character studio.canvas|Character studio]]    #history
 
-# Character direction · working model
+# Character direction · the scarf rogue
 
-This is the outfit in the game today. The new design is on [[00 Start here|the front page]].
+**Dropped on 24 December 2026.** This was the outfit in the game before the [[Base model 05|hooded man]]. The new design is on [[00 Start here|the front page]].
 
 ![[Archive/player-concepts/references/preferred-lineup.png|650]]
 
-**Primary lineup** · [[The rogue|The playable rogue]] wears the pullover and scarf on the right. The other two outfits remain design studies.
+**Primary lineup** · The scarf rogue wore the pullover and scarf on the right. The other two outfits were only studies.
 
 | Left | Center | Right |
 | --- | --- | --- |

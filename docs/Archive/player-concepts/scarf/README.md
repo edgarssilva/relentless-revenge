@@ -1,6 +1,9 @@
 # Scarf rogue
 
-The playable rogue wears the pullover from the [right side of the lineup](../references/preferred-lineup.png). The long legs, small sneakers and lowered hands keep the knives clear of the body. The scarf and wrist wraps separate the dark clothing from the floor.
+> [!note] The model files are no longer in the project
+> The game has a new hero since 24 December 2026. The Blender files, exports and scripts named here are in git, at commit `d0b9282`: `git checkout d0b9282 -- assets/models/player`
+
+The rogue wears the pullover from the [right side of the lineup](../references/preferred-lineup.png). The long legs, small sneakers and lowered hands keep the knives clear of the body. The scarf and wrist wraps separate the dark clothing from the floor.
 
 [Pixel study](bloodthorn-ashen.png) · [Blender portrait](portrait.png) · [Arena with HUD](arena.png) · [Walk, dash and combo](gameplay.mp4)
 
@@ -18,23 +21,23 @@ The arena image comes from the game window. The turnaround, angle sheet and movi
 
 ## In Blender
 
-Open [scarf_rogue.blend](../../../../assets/models/player/scarf_rogue.blend) and press **F12** for the three-band portrait. Idle is active when the scene opens. Each animated joint has matching NLA tracks for Idle, Walk, Slash, Return, Cross, Flip, Dash and Channel. The game adds the flip’s travel and rotation.
+Open `scarf_rogue.blend` and press **F12** for the three-band portrait. Idle is active when the scene opens. Each animated joint has matching NLA tracks for Idle, Walk, Slash, Return, Cross, Flip, Dash and Channel. The game adds the flip’s travel and rotation.
 
-To regenerate the Blender file and [game export](../../../../assets/models/player/scarf_rogue.glb), run the following command from the repository root. It overwrites both scarf files. Save manual edits separately.
+To regenerate the Blender file and game export (`scarf_rogue.glb`), run the following command from the repository root. It overwrites both scarf files. Save manual edits separately.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P assets/models/player/build_rogue.py -- --scarf
 ```
 
-Run the [export check](../../../../assets/models/player/check_scarf.py) after changing the rig. It imports the GLB into a fresh session, checks the eye anchor, palette, grip pivots and clip lengths, then samples foot contact and blade clearance across all eight clips. The game adds the flip arc after these local poses.
+Run the export check (`check_scarf.py`) after changing the rig. It imports the GLB into a fresh session, checks the eye anchor, palette, grip pivots and clip lengths, then samples foot contact and blade clearance across all eight clips. The game adds the flip arc after these local poses.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P assets/models/player/check_scarf.py
 ```
 
-- [build_rogue.py](../../../../assets/models/player/build_rogue.py) builds the animation tracks and plants the support foot. The scarf rig scales from the soles, leaving collision, reach and attack timings unchanged.
-- [scarf_rogue.py](../../../../assets/models/player/scarf_rogue.py) builds the outfit, hands and portrait shader. Each surface uses a column of the packed **Rogue palette**. The directional light selects one of three rows.
-- [set_021.py](../../../../assets/models/player/set_021.py) supplies Bloodthorn and Ashen. Each blade has a pivot under its fist. Keep **Right fang** as the channeling hand and **Fringe** as the eye anchor.
+- `build_rogue.py` builds the animation tracks and plants the support foot. The scarf rig scales from the soles, leaving collision, reach and attack timings unchanged.
+- `scarf_rogue.py` builds the outfit, hands and portrait shader. Each surface uses a column of the packed **Rogue palette**. The directional light selects one of three rows.
+- `set_021.py` supplies Bloodthorn and Ashen. Each blade has a pivot under its fist. Keep **Right fang** as the channeling hand and **Fringe** as the eye anchor.
 - [eye.wesl](../../../../src/rendering/shaders/eye.wesl) defines the game eye’s core, halo and tip in linear RGB. A plain GLB viewer shows the shadowed face. Blender approximates the eye with a separate material override on the portrait view layer.
 
 ## Design passes

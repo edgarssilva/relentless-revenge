@@ -54,6 +54,9 @@ Thicker arms, shoulders, chest, back and neck. The legs only grew a little.
 
 ## The files
 
+> [!note] These files are no longer in the project
+> They were replaced by `hero.blend` and `hero.glb` on 24 December. Git still has them, see [[Asset builds#The old heroes]].
+
 | | |
 | --- | --- |
 | Blender | `assets/models/player/hero_man.blend`. Pick a move in the Action Editor and press play |

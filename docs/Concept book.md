@@ -27,7 +27,7 @@
 | | [[Base model 02\|Real people as the reference]] | "Check the poses they look very weird to be honest" | Dropped, "the guy looks weird as hell" |
 | | [[Base model 03\|A new man, moved by game animations]] | "Just muscle the dude a little", moves in held poses | Dropped: "the legs look awful" |
 | | [[Base model 04\|New legs, and a test in the game]] | Real loose trousers, boots, wide stances, spiky hair, filmed in a test copy | Kept going from here |
-| | [[Base model 05\|The hood]] | "Keep iterating and getting astra feedback", torn hood, hair spikes in front | Waiting for your pick |
+| | [[Base model 05\|The hood]] | "Keep iterating and getting astra feedback", torn hood, hair spikes in front | In the real game since 24 December |
 | **10** | [[Weapon 01\|Twelve pairs of blades]] | "I love weapon 1 but just seems thin and small" | Thorn and ash, the dark and pale pair |
 | | [[Weapon 02\|The same blades, huge]] | "I like size 2", but the drawings look "made in paint", and points up | Size 2 |
 | | [[Weapon 03\|The same blades, drawn properly]] | "I like that concept, just a wider center" | Too metallic. The size and the points up stay |
@@ -35,7 +35,7 @@
 | | [[Weapon 05\|Blades that show his power]] | Waiting for your pick | Calm, full and purple, following the Rage bar |
 | | [[Weapon 06\|A darker red, nine new blues]] | You asked for a mix of Blue 7 and Blue 11 | The bolt of 7, the wave of 11 |
 | | [[Weapon 07\|Blue 7 and Blue 11 in one blade]] | Went on as Blue 17, a soft wave with the bolt in the middle | Built in 3D in the next round |
-| | [[Weapon 08\|The two blades in 3D, and alive]] | Real models in his hands, with smoke, lightning and light, filmed in a test copy | "Mostly yes". Not in the real game yet |
+| | [[Weapon 08\|The two blades in 3D, and alive]] | Real models in his hands, with smoke, lightning and light | "Mostly ready." In the real game since 24 December, the old daggers are gone |
 | | [[The two blades\|A power for each blade]] | "Each ability comes from one of the weapons" | Red smokes, blue makes lightning, purple together. Black and white first, color as the accent. "Love the concept of the slashes", but a bit strong. Red and blue [[The two blades#They can meet anywhere\|can meet anywhere]]. In the real game since 23 December |
 
 ## What we learned
