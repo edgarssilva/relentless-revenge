@@ -210,6 +210,8 @@ impl EnemyKind {
             radius: radius * self.scale(elite),
             elite,
             kind: self,
+            health: 1.0,
+            damage: 1.0,
         }
     }
 }
@@ -221,9 +223,18 @@ pub(crate) struct EnemyModel {
     radius: f32,
     kind: EnemyKind,
     elite: bool,
+    health: f32,
+    damage: f32,
 }
 
 impl EnemyModel {
+    /// As strong as the region it comes from.
+    pub(crate) fn from_region(mut self, region: &crate::manifest::floor::EnemyRegion) -> Self {
+        self.health = region.health;
+        self.damage = region.damage;
+        self
+    }
+
     pub(crate) fn spawn(
         &self,
         commands: &mut Commands,
@@ -233,6 +244,7 @@ impl EnemyModel {
     ) -> Entity {
         let vitality = if self.elite { 3 } else { 1 };
         let reward = if self.elite { 2 } else { 1 };
+        let scaled = |value: u32, by: f32| (value as f32 * by).round() as u32;
         let enemy = commands
             .spawn((
                 Name::new(data.name.clone()),
@@ -242,14 +254,15 @@ impl EnemyModel {
                 Transform::from_translation(position.extend(world_z::MAP))
                     .with_rotation(facing(player - position)),
                 StatsBundle {
-                    health: Health::new(data.health * vitality),
-                    damage: Damage::new(data.damage),
+                    health: Health::new(scaled(data.health * vitality, self.health)),
+                    damage: Damage::new(scaled(data.damage, self.damage)),
                     speed: MovementSpeed::new(data.speed),
                     xp: XP::new(data.xp * reward),
                     cooldown: Cooldown::new(if self.elite { data.cooldown * 3 / 4 } else { data.cooldown }),
                 },
                 Money(data.money * reward),
-                BodyContact::new(self.radius, data.contact_damage),
+                // A touch in a crowd is hard to avoid, so it grows half as fast as an attack.
+                BodyContact::new(self.radius, scaled(data.contact_damage, 0.5 + 0.5 * self.damage)),
                 Wander::new(position),
                 Damageable,
                 RigidBody::KinematicPositionBased,

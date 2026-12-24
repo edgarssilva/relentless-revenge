@@ -6,7 +6,7 @@
 
 **Region** · [[Rotten Garden]]
 
-- **Tell** · Restores up to 12 HP each to three wounded allies within 22 units, starting with the lowest HP.
+- **Tell** · Restores an eighth of max HP each to three wounded allies within 22 units, starting with the lowest HP.
 - **Response** · Separate it from the pack or interrupt the cast. Focus one target to deny the group heal.
 
 | HP | Hit | Touch | Speed | Cooldown | XP | Gold |

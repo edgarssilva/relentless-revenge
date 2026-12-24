@@ -5,7 +5,7 @@
 > [!note] Planned · [[The two blades]]
 > Every pick belongs to the red blade, the blue blade, or both.
 
-On entering **2, 4 and 7**, choose with **1 / 2 / 3**. The fight continues. Unused choices carry forward. Hold **Tab** to see your build.
+On entering **2, 4, 7, 9, 12 and 16**, choose with **1 / 2 / 3**. The fight continues. Unused choices carry forward. Hold **Tab** to see your build. A boss whose power you already own gives a relic pick instead.
 
 ## Dagger modifiers
 

@@ -14,7 +14,7 @@
 | Contact | Skip repeat targets, subtract HP and credit actual damage to the Rage side of the blade that hit. Check kills for [[Bell Choir\|bursts]] | `collision.rs` |
 | Recovery | Allow walking. When recovery ends, consume a queued attack if available | `controller.rs` · `attack.rs` |
 
-**Example** · A 30-damage critical at ×1.75 rounds to 53. If the target has 12 HP, only 12 count toward Rage.
+**Example** · A 30-damage critical at ×1.75 rounds to 53. If the target has 12 HP, only 12 count toward Rage. That is 12 of his 30 basic damage, so 0.9 Rage instead of 2.25.
 
 ## Which blade hit
 

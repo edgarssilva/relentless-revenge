@@ -17,7 +17,7 @@ use crate::{
     collision::BodyLayers,
     enemy::{BodyContact, ContactRecovery, EnemyPrimitive, EyeBolt, HitFlash},
     layers::world_z,
-    manifest::boss::BossData,
+    manifest::{boss::BossData, floor::DomainData},
     map::generation::MapResource,
     movement::easing::{clip_player_ease, EaseTo},
     player::combat::RunUpgrade,
@@ -155,10 +155,13 @@ pub(crate) fn spawn_slime(
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<ToonMaterial>,
     data: &BossData,
+    domain: &DomainData,
     kind: BossKind,
     position: Vec2,
 ) -> Entity {
     let radius = data.hitbox.min_element() / 2.0;
+    let health = (data.health as f32 * domain.boss_health).round() as u32;
+    let damage = (data.damage as f32 * domain.boss_damage).round() as u32;
     let boss = commands
         .spawn(BossBundle {
             boss: Boss,
@@ -167,11 +170,11 @@ pub(crate) fn spawn_slime(
                 phase: Phase::Ready,
                 next_slam: true,
             },
-            health: Health::new(data.health),
-            damage: Damage::new(data.damage),
+            health: Health::new(health),
+            damage: Damage::new(damage),
             xp: XP::new(data.xp),
             damageable: Damageable,
-            contact: BodyContact::new(radius, (data.damage / 5).max(1)),
+            contact: BodyContact::new(radius, (damage / 5).max(1)),
             transform: Transform::from_translation(position.extend(world_z::MAP)),
             visibility: Visibility::default(),
             collider: Collider::ball(radius),
@@ -346,7 +349,7 @@ pub(crate) fn update_slime(
                                 Vec2::from_angle(angle).rotate(direction),
                                 32.0,
                                 2.0,
-                                Damage::new(damage.amount / 2),
+                                Damage::new(damage.amount * 3 / 4),
                             );
                         }
                     }

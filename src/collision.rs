@@ -189,7 +189,7 @@ pub fn damageable_collision(
             if let Some(owner) = owner {
                 if let Ok((revenge, base, build)) = player_query.get_mut(owner) {
                     if let Some(mut revenge) = revenge {
-                        revenge.record(damage_dealt, blade);
+                        revenge.record(damage_dealt, base, blade);
                     }
                     // Only the hit that took the last HP may ring this enemy.
                     if enemy && damage_dealt > 0 && health.current == 0
@@ -249,7 +249,8 @@ pub fn damageable_collision(
                     critical,
                 );
                 if let Ok(mut shake) = camera_shake.single_mut() {
-                    shake.add_damage(damage_dealt, levels.single().map_or(1, |level| level.level));
+                    let basic = player_query.single().ok().map(|(_, basic, _)| basic);
+                    shake.add_damage(Shake::weigh(damage_dealt, basic), levels.single().map_or(1, |level| level.level));
                 }
             }
 

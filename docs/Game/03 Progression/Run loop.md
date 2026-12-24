@@ -11,14 +11,15 @@ For the seven-platform concept, follow [[Story route|the story]] and [[Stolen po
 | Start | [[The rogue]] has three strikes and a movement dash |
 | Each kill | Collect [[XP and pickups\|XP and gold]] before leaving |
 | XP level 6 | [[Flip finisher]] adds hit four |
-| Floors 2, 4, 7 | Pick one of three [[Relics]] |
+| Floors 2, 4, 7, 9, 12, 16 | Pick one of three [[Relics]] |
 | Floors 3–4 | The HUD reveals the [[Boss rotation\|boss on floor 5]] |
 | Floor 5 | Steal [[Damaging Dash]] or [[Chain Hook]] |
-| Floors 20, 25, 30, 35 | Fight [[Demon Slime]] |
+| Floors 6, 11, 16, 21, 26, 31 | Enemies get stronger. You catch up inside the region |
+| Floors 20, 25, 30, 35 | Fight [[Demon Slime]]. A power you already own becomes a relic pick |
 | Any defeat or victory on 35 | Spend coins and choose a style in [[Profile]] |
 
 **Lost on restart** · XP, levels, Rage, relics, the flip and stolen powers.
 
 **Kept** · Banked coins, purchased ranks, combat dash count, equipped style and boss kill counts.
 
-[[Floor atlas]] · [[Portal and descent]] · [[Bell Choir]] · [[Progression ideas]]
+[[Floor atlas]] · [[Portal and descent]] · [[Bell Choir]] · [[Balance]] · [[Progression ideas]]

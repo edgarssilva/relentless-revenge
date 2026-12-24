@@ -20,6 +20,6 @@ It can start a shot within 43 units. The seed can follow your old line far beyon
 >
 > Same attack, larger body and less time between casts.
 >
-> **255 HP** · 1500 ms cooldown · 160 XP · 28 gold
+> **689 HP** · 1500 ms cooldown · 160 XP · 28 gold
 
 [[Encounter rules]] · [[Enemy gallery.canvas|Portrait board]] · [[Practice rooms]]

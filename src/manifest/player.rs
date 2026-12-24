@@ -18,6 +18,16 @@ use super::{
     load_directional_animations, load_texture_data, RawDirectionalAnimationData, RawTextureData,
 };
 
+/// What XP buys during a run.
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy)]
+pub struct Growth {
+    pub xp_curve: u32,
+    pub level_health: u32,
+    pub level_damage: f32,
+    pub level_speed: u32,
+    pub level_heal: f32,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct RawPlayerData {
     size: Vec2,
@@ -28,8 +38,8 @@ pub struct RawPlayerData {
     speed: u32,
     cooldown: u32,
     xp: u32,
-    base_xp: u32,
-    xp_multiplier: f32,
+    #[serde(flatten)]
+    growth: Growth,
     hitbox: Vec2,
     feet_offset: Option<f32>,
     texture: RawTextureData,
@@ -46,8 +56,7 @@ pub struct PlayerData {
     pub speed: u32,
     pub cooldown: u32,
     pub xp: u32,
-    pub base_xp: u32,
-    pub xp_multiplier: f32,
+    pub growth: Growth,
     pub hitbox: Vec2,
     pub feet_offset: Option<f32>,
     pub texture: Handle<Image>,
@@ -97,8 +106,7 @@ impl Manifest for PlayerManifest {
             speed: raw_data.speed,
             cooldown: raw_data.cooldown,
             xp: raw_data.xp,
-            base_xp: raw_data.base_xp,
-            xp_multiplier: raw_data.xp_multiplier,
+            growth: raw_data.growth,
             hitbox: raw_data.hitbox,
             feet_offset: raw_data.feet_offset,
             texture,

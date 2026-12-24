@@ -4,12 +4,12 @@
 
 Coins bank as you collect them. Spend them after defeat or victory. Click a row or use its number key. **New run** or **F5** carries your choices forward.
 
-| Key | Upgrade | Per rank | Five ranks |
+| Key | Upgrade | Per rank | Ten ranks |
 | --- | --- | --- | --- |
-| 1 | Dagger damage | +3% | +15% |
-| 2 | Max health | +5% | +25% |
+| 1 | Dagger damage | +4% | +40% |
+| 2 | Max health | +5% | +50% |
 
-Each track costs **80 → 160 → 320 → 640 → 1,280** gold. Total per track **2,480**. Bonuses use the base stat and round to the nearest whole point.
+Each track costs **100 → 140 → 200 → 270 → 380 → 540 → 750 → 1,050 → 1,480 → 2,070** gold. Total per track **6,980**. Reaching floor 5 pays for about four ranks, the last ones take a whole good run. Bonuses use the base stat and round to the nearest whole point.
 
 ## Footwork
 
@@ -23,4 +23,4 @@ At **50 combat dashes**, both alternate styles unlock. Press **3** on results to
 
 The OS data folder contains `relentless_revenge/progression.json` for money, ranks, dashes, style and boss wins. Legacy statistics use `statistic.bin`. Quitting ends the active run.
 
-[[Boss rotation]] · [[Progression ideas]] · [[Source map]]
+[[Balance]] · [[Boss rotation]] · [[Progression ideas]] · [[Source map]]

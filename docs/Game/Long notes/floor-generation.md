@@ -13,6 +13,8 @@ Append this example to the `domains` list after the Rotten Garden to add floors 
   - name: "The Forgotten Citadel"
     floors: [36, 45]
     boss: "Demon Slime"
+    boss_health: 4.8
+    boss_damage: 2.5
     generation:
       - start: 36
         profile: galleries
@@ -28,6 +30,8 @@ Append this example to the `domains` list after the Rotten Garden to add floors 
 ```
 
 Use a unique domain name and start immediately after the previous boss. The portal only opens onto a configured next floor. The first stage starts at the domain's first floor. Each following start is an absolute depth and ends the previous stage. In this example the stages cover 36–40 and 41–44, with a boss on 45. To add a phase without a boss, extend an existing domain and add a stage before its new end.
+
+`boss_health` and `boss_damage` are required. They multiply the boss numbers in `assets/entities/enemies/bosses.yaml`. Every enemy region needs `health` and `damage` too, which multiply all creatures of that region. The shipped values are on [[Enemy stats#Deeper regions|Enemy stats]] and the reasons on [[Balance]].
 
 ## Tune a profile
 

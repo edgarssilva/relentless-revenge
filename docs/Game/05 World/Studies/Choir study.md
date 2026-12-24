@@ -28,7 +28,7 @@ Show individual stones through the shallow wash. Low tide preserves the dry diag
 | --- | --- | --- |
 | [[Reed Hopper]] | Broad wet feet, two rear legs folded into a Z. Compress, then jump to the old position. | Leave the landing circle toward the takeoff point. |
 | [[Echo Conch]] | Two uneven siphons on one spiral. Both shots leave together at 54 and 30 units/s. | Step aside and stay there until the slower shot has passed. |
-| [[Tide Cantor]] | Tall wader. One long neck dips toward a single wounded ally. | Interrupt its heal of up to 26 HP or finish the target. Without a patient it shoots once. |
+| [[Tide Cantor]] | Tall wader. One long neck dips toward a single wounded ally. | Interrupt its heal of up to a third of max HP or finish the target. Without a patient it shoots once. |
 
 The familiar olive Sporeling returns. Keep its silhouette and contact damage when its feet disappear into foam.
 

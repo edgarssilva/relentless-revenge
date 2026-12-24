@@ -28,6 +28,7 @@
 
 - He has eight poses for standing and eight for running. The flip holds selected rotations while the jump follows a continuous arc.
 - A normal collision flash lasts 0.10 s. A critical flash lasts 0.20 s. Dash hits use 0.13 s.
+- Screen shake counts full hits, not damage, so it does not grow as he gets stronger.
 - Dash smoke is gone 0.30 s after he lands. Dash bolts fall 0.05 s apart.
 - Lightning runs over his body only in [[Revenge]]. It adds light and reflections, no damage.
 

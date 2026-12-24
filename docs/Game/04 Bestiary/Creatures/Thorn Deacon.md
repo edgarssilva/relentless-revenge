@@ -20,6 +20,6 @@ The fan travels up to 46 units at 37 units/s. Avoid lining up with the center sh
 >
 > Same attack, larger body and less time between casts.
 >
-> **240 HP** · 1725 ms cooldown · 140 XP · 24 gold
+> **540 HP** · 1725 ms cooldown · 140 XP · 24 gold
 
 [[Encounter rules]] · [[Enemy gallery.canvas|Portrait board]] · [[Practice rooms]]

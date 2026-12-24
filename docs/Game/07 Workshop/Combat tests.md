@@ -15,6 +15,8 @@ Repeat each comparison from the same spawn. Watch for dropped combos, clear time
 | Dash charges | Loose Spring, two quick dashes | The second dash can change heading. The first recharge keeps its progress |
 | Garden | Full floor 31 or 35 | Can a base dash turn the warning against enemies? |
 
+**Whole runs** · The [[Balance bot]] plays hundreds of them after a change to the numbers.
+
 ## Art checks
 
 - Empty room → **F6**, **C**, **T**. Compare **F7** modes through the apex and the landing.

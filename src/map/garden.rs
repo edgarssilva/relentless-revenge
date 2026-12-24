@@ -264,10 +264,10 @@ pub(crate) fn update_blooms(
                 <= DASH_RADIUS.powi(2);
         match bloom.phase.tick(time.delta_secs(), nearby, dashed) {
             Release::Friendly => {
-                RelicBurst::spawn(&mut commands, owner, center, 28., Damage::new(65))
+                RelicBurst::spawn(&mut commands, owner, center, 28., Damage::new(170))
             }
             Release::Poison => {
-                let lost = health.damage(&Damage::new(12));
+                let lost = health.damage(&Damage::new(36));
                 if lost > 0 {
                     hits.write(PlayerHit(lost));
                     recovery.start();
@@ -373,7 +373,7 @@ mod tests {
             .single(world)
             .unwrap();
         assert_eq!(burst.0, player);
-        assert_eq!(damage.amount, 65);
+        assert_eq!(damage.amount, 170);
         assert_eq!(transform.translation.xy(), Vec2::ZERO);
         assert_eq!(world.get::<Health>(player).unwrap().current, 100);
     }

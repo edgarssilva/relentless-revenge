@@ -189,6 +189,8 @@ pub(super) fn update_bolts(
         return;
     };
     let target = player.translation.xy();
+    // A whole spread at point-blank range hurts once, like a single bolt.
+    let mut hurt = false;
     for (entity, mut transform, mut bolt) in &mut bolts {
         let from = transform.translation.xy();
         let delta = time.delta_secs().min(bolt.remaining);
@@ -198,9 +200,12 @@ pub(super) fn update_bolts(
         if closest.distance_squared(target) <= (BOLT_RADIUS + PLAYER_BODY_RADIUS).powi(2)
             && map.clip_player_move(closest, target) == target
         {
-            let lost = health.damage(&bolt.damage);
-            if lost > 0 {
-                hits.write(PlayerHit(lost));
+            if !hurt {
+                let lost = health.damage(&bolt.damage);
+                if lost > 0 {
+                    hits.write(PlayerHit(lost));
+                }
+                hurt = true;
             }
             commands.entity(entity).despawn();
             continue;

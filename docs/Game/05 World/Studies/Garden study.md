@@ -28,7 +28,7 @@ Roots cover the sides. The red flowers retain their own warnings. Use Daybreak o
 | --- | --- | --- |
 | [[Briar Toad]] | A round inflated throat drops, then seven seed cups tip outward. | Clear the landing and take a gap between the seven seeds. Stay beyond 19 units for safety. |
 | [[Pod Archer]] | A single thorn bow draws to a pale point. Its stalk bends back early. | Move during the draw. The seed travels at 83 units/s. |
-| [[Bloom Nurse]] | Three pale hanging buds turn toward wounded allies. The root body stays low. | Separate it from the group. It heals up to 12 HP each on three allies or shoots once if alone. |
+| [[Bloom Nurse]] | Three pale hanging buds turn toward wounded allies. The root body stays low. | Separate it from the group. It heals up to an eighth of max HP each on three allies or shoots once if alone. |
 
 Sporelings still sprint on contact. Make the Nurse’s buds pale, hanging and mobile so they never read as red ground flowers.
 

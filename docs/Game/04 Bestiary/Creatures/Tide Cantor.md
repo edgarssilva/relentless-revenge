@@ -6,7 +6,7 @@
 
 **Region** · [[Drowned Choir]]
 
-- **Tell** · Restores up to 26 HP to the wounded ally with the lowest current health within 34 units.
+- **Tell** · Restores a third of max HP to the wounded ally with the lowest current health within 34 units.
 - **Response** · Finish a wounded target before the cast lands or interrupt the healer.
 
 | HP | Hit | Touch | Speed | Cooldown | XP | Gold |

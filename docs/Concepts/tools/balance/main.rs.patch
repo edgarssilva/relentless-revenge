@@ -1,0 +1,30 @@
+diff --git i/src/main.rs w/src/main.rs
+index 854e913..e6985c6 100644
+--- i/src/main.rs
++++ w/src/main.rs
+@@ -7,6 +7,7 @@ use stats::*;
+ mod animation;
+ mod attack;
+ mod boss;
++mod bot;
+ mod collision;
+ mod colors;
+ mod controller;
+@@ -38,8 +39,15 @@ enum GameState {
+ }
+ 
+ fn main() {
+-    App::new()
+-        .add_plugins(DefaultPlugins.set(ImagePlugin::default_nearest()))
++    let mut app = App::new();
++    let plugins = DefaultPlugins.set(ImagePlugin::default_nearest());
++    if bot::wanted() {
++        app.add_plugins(bot::headless(plugins));
++        bot::register(&mut app);
++    } else {
++        app.add_plugins(plugins);
++    }
++    app
+         .add_plugins(colors::ColorsPlugin)
+         .insert_resource(KeyMaps::default())
+         .init_state::<GameState>()

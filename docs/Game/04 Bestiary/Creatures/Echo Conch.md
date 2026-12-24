@@ -20,6 +20,6 @@ The faster bolt reaches 54 units. The slower one runs out at 48.
 >
 > Same attack, larger body and less time between casts.
 >
-> **210 HP** · 1650 ms cooldown · 110 XP · 18 gold
+> **294 HP** · 1650 ms cooldown · 110 XP · 18 gold
 
 [[Encounter rules]] · [[Enemy gallery.canvas|Portrait board]] · [[Practice rooms]]

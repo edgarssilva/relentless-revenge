@@ -9,6 +9,7 @@ use crate::{
     boss::Boss,
     enemy::Enemy,
     floor::EnemyKilledMessage,
+    manifest::player::Growth,
     player::{
         combat::{PlayerCombat, RunUpgrade},
         Player, PlayerLevelUp,
@@ -24,6 +25,10 @@ pub struct Health {
 impl Health {
     pub fn new(max: u32) -> Self {
         Self { current: max, max }
+    }
+
+    pub fn heal(&mut self, amount: u32) {
+        self.current = self.current.saturating_add(amount).min(self.max);
     }
 
     pub fn damage(&mut self, damage: &Damage) -> u32 {
@@ -76,21 +81,18 @@ impl XP {
 pub struct Money(pub u32);
 
 #[derive(Component)]
-pub struct Progression {
-    pub base_xp: u32,
-    pub multiplier: f32,
-}
+pub struct Progression(pub Growth);
 
 impl Progression {
-    pub fn new(base_xp: u32, multiplier: f32) -> Self {
-        Self {
-            base_xp,
-            multiplier,
-        }
+    /// Total XP needed to leave a level. Each step asks for a fixed bit more than the last.
+    pub fn xp_to_level_up(&self, level: i32) -> u32 {
+        self.0.xp_curve * (level * level) as u32
     }
 
-    pub fn xp_to_level_up(&self, level: i32) -> u32 {
-        (self.base_xp as f32 * self.multiplier.powi(level)) as u32
+    /// Damage gained on leaving a level. Carries the fraction over to the next one.
+    fn damage_gain(&self, level: i32) -> u32 {
+        let total = |levels: i32| (self.0.level_damage * levels as f32).round() as u32;
+        total(level) - total(level - 1)
     }
 }
 
@@ -141,8 +143,9 @@ impl Default for Revenge {
 }
 
 impl Revenge {
-    pub fn record(&mut self, damage_dealt: u32, blade: Blade) {
-        self.fill(damage_dealt as f32 * 0.075, blade);
+    /// One full basic hit always fills the same amount, however strong he has become.
+    pub fn record(&mut self, damage_dealt: u32, basic_hit: &Damage, blade: Blade) {
+        self.fill(damage_dealt as f32 / basic_hit.amount.max(1) as f32 * 2.25, blade);
     }
 
     pub fn fill(&mut self, rage: f32, blade: Blade) {
@@ -288,13 +291,11 @@ pub fn level_up(
         query.iter_mut()
     {
         if health.current > 0 && xp.amount >= progression.xp_to_level_up(level.level) {
-            //TODO: Add proper stats progression
-            health.max += (health.max as f32 * progression.multiplier / 100.) as u32;
-            health.current = health.max;
-
-            speed.speed += 2;
-
-            damage.amount += (damage.amount as f32 * progression.multiplier / 50.) as u32;
+            health.max += progression.0.level_health;
+            let healed = (health.max as f32 * progression.0.level_heal).round() as u32;
+            health.heal(healed);
+            speed.speed += progression.0.level_speed;
+            damage.amount += progression.damage_gain(level.level);
 
             level.level += 1;
             let unlocked_finisher =
@@ -353,14 +354,14 @@ mod tests {
     #[test]
     fn revenge_takes_sustained_damage_and_cannot_refill_while_active() {
         let mut revenge = Revenge::default();
-        revenge.record(600, Blade::Both);
+        revenge.record(600, &Damage::new(30), Blade::Both);
         assert!(revenge.amount < revenge.total * 0.5);
 
-        revenge.record(2000, Blade::Both);
+        revenge.record(2000, &Damage::new(30), Blade::Both);
         assert_eq!(revenge.amount, revenge.total);
         revenge.active = true;
         revenge.amount = 40.0;
-        revenge.record(600, Blade::Both);
+        revenge.record(600, &Damage::new(30), Blade::Both);
         assert_eq!(revenge.amount, 40.0);
     }
 
@@ -401,7 +402,13 @@ mod tests {
         let mut app = App::new();
         app.add_message::<PlayerLevelUp>()
             .add_systems(Update, level_up);
-        let progression = Progression::new(100, 1.5);
+        let progression = Progression(Growth {
+            xp_curve: 100,
+            level_health: 15,
+            level_damage: 1.8,
+            level_speed: 2,
+            level_heal: 0.35,
+        });
         let xp_for_five = progression.xp_to_level_up(4);
         let xp_for_six = progression.xp_to_level_up(5);
         let player = app

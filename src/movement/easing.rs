@@ -108,7 +108,8 @@ pub fn ease_to_position(
             || (!matches!(ease.function, EaseFunction::Dash)
                 && start.distance(ease.position) < 0.015);
         let target = if reached { ease.position } else { start };
-        let end = if is_player && !ease.crosses_gaps {
+        // Knocked back enemies stop at the edge too. Off the stone nobody could reach them.
+        let end = if !ease.crosses_gaps {
             clip_player_ease(&map, transform.translation.xy(), target, false)
         } else {
             target
@@ -389,6 +390,37 @@ mod tests {
         for frame in 1..=60 {
             assert!(travel(frame as f32 / 60.0) >= travel((frame - 1) as f32 / 60.0));
         }
+    }
+
+    #[test]
+    fn a_knocked_back_enemy_stops_at_the_edge() {
+        use std::time::Duration;
+
+        use bevy::prelude::{App, Update};
+
+        let mut app = App::new();
+        let mut time = Time::<()>::default();
+        time.advance_by(Duration::from_millis(50));
+        app.insert_resource(time)
+            .insert_resource(MapResource::new(Map {
+                rooms: vec![Room::new(IVec2::ZERO, 2)],
+                bridges: vec![],
+            }))
+            .add_systems(Update, ease_to_position);
+        let enemy = app
+            .world_mut()
+            .spawn((
+                Transform::from_xyz(20.0, 0.0, 0.0),
+                EaseTo::new(Vec2::new(40.0, 0.0), EaseFunction::EaseOutQuad, 0.2),
+            ))
+            .id();
+        for _ in 0..5 {
+            app.update();
+        }
+        let end = app.world().get::<Transform>(enemy).unwrap().translation.xy();
+        assert!(end.x < 26.0);
+        let map = app.world().resource::<MapResource>();
+        assert!(map.get_aprox_tile(&end).is_some_and(|tile| tile.walkable));
     }
 
     #[test]

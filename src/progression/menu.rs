@@ -262,15 +262,16 @@ fn draw(
                         MUTED,
                     ));
                     for (action, key, name, rank, step) in [
-                        (Action::Blades, 1, "Dagger damage", p.blades, 3),
-                        (Action::Health, 2, "Max health", p.hide, 5),
+                        (Action::Blades, 1, "Dagger damage", p.blades, Profile::BLADES),
+                        (Action::Health, 2, "Max health", p.hide, Profile::HIDE),
                     ] {
                         let cost = Profile::price(rank);
                         let can_buy = shopping && cost.is_some_and(|n| n <= p.coins);
-                        let bonus = u32::from(rank) * step;
+                        let bonus = rank * step;
+                        let last = Profile::RANKS;
                         let detail = match cost {
-                            Some(_) => format!("Rank {rank}/5    +{bonus}%  >  +{}%", bonus + step),
-                            None => format!("Rank 5/5    +{bonus}%"),
+                            Some(_) => format!("Rank {rank}/{last}    +{bonus}%  >  +{}%", bonus + step),
+                            None => format!("Rank {last}/{last}    +{bonus}%"),
                         };
                         let price = match cost {
                             None => "MAX".into(),
@@ -373,7 +374,7 @@ mod tests {
             .add_systems(Last, refresh);
         setup(&mut app.world_mut().commands(), &dir);
         app.world_mut().flush();
-        app.world_mut().resource_mut::<Save>().coins = 80;
+        app.world_mut().resource_mut::<Save>().coins = 100;
         let player = app.world_mut().spawn(Player).id();
         app.world_mut()
             .resource_mut::<ButtonInput<KeyCode>>()

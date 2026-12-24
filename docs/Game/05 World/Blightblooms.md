@@ -9,9 +9,9 @@
 | Action | Result |
 | --- | --- |
 | Enter the 15-unit radius | An amber ring expands for 1.4 seconds |
-| Stay until release | Lose 12 HP |
+| Stay until release | Lose 36 HP |
 | Leave before release | Avoid the poison |
-| Dash within 7 units of the center | Immediately deal 65 damage to enemies within 28 units |
+| Dash within 7 units of the center | Immediately deal 170 damage to enemies within 28 units |
 
 A dash works even before the warning starts. No stolen power is required. Once the cycle ends, the flower closes for **8 seconds**.
 

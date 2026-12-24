@@ -1,5 +1,6 @@
 use crate::movement::movement::Follow;
 use crate::player::{combat::PlayerCombat, Player};
+use crate::stats::Damage;
 use bevy::camera::Projection;
 use bevy::input::ButtonInput;
 use bevy::prelude::{
@@ -16,8 +17,13 @@ pub struct Shake {
 }
 
 impl Shake {
-    // One basic dagger hit deals 30 damage. Cap the kick at six hits.
+    // One basic dagger hit weighs 30. Cap the kick at six hits.
     const MAX_DAMAGE: f32 = 180.0;
+
+    /// The same hit kicks the same at every level. His damage grows a lot in a run.
+    pub fn weigh(lost: u32, basic_hit: Option<&Damage>) -> u32 {
+        basic_hit.map_or(lost, |hit| lost * 30 / hit.amount.max(1))
+    }
 
     pub fn add_damage(&mut self, lost: u32, level: i32) {
         // Ramp from one third strength to the original response at the flip unlock.

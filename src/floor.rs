@@ -53,6 +53,11 @@ pub struct FloorResource {
     pub(crate) relic_offer: Vec<usize>,
 }
 
+/// A pick on entering these floors. Each later boss adds one more.
+const RELIC_FLOORS: [u32; 6] = [2, 4, 7, 9, 12, 16];
+/// Share of max health he gets back on a boss floor, so the fight decides and not the walk there.
+const BOSS_REST: f32 = 0.3;
+
 //Floor Generation Events
 #[derive(Message)]
 pub struct GenerateFloorMessage {
@@ -274,7 +279,7 @@ pub(crate) fn generate_floor(
     for entity in pickups.iter().chain(effects.iter()) {
         commands.entity(entity).try_despawn();
     }
-    if !playtest.0 && matches!(next_floor, 2 | 4 | 7) {
+    if !playtest.0 && RELIC_FLOORS.contains(&next_floor) {
         floor.pending_relics += 1;
     }
     floor.floor = next_floor;
@@ -341,12 +346,17 @@ fn spawn_boss(
     mut events: MessageReader<SpawnFloorEntitiesMessage>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ToonMaterial>>,
+    mut players: Query<&mut Health, With<Player>>,
 ) {
     let (Some(event), Some(domain)) = (events.read().last(), floor.domain.as_ref()) else {
         return;
     };
     if !portal.boss_locked {
         return;
+    }
+    for mut health in &mut players {
+        let rest = (health.max as f32 * BOSS_REST).round() as u32;
+        health.heal(rest);
     }
     if let Some(data) = boss_manifest.get_by_name(domain.boss.clone()) {
         let kind = if floor.floor == 5 {
@@ -360,6 +370,7 @@ fn spawn_boss(
             &mut meshes,
             &mut materials,
             data,
+            domain,
             kind,
             event.portal_pos + Vec2::Y * 12.0,
         ));
@@ -373,7 +384,7 @@ pub(crate) fn resolve_boss_defeat(
     mut floor: ResMut<FloorResource>,
     mut portal: ResMut<PortalProgress>,
     bosses: Query<(&Health, &XP, &BossKind), With<Boss>>,
-    mut players: Query<(&Health, &mut PlayerCombat, &mut XP), (With<Player>, Without<Boss>)>,
+    mut players: Query<(&mut Health, &mut PlayerCombat, &mut XP), (With<Player>, Without<Boss>)>,
     bolts: Query<Entity, With<EyeBolt>>,
     mut defeated: MessageWriter<BossDefeated>,
     mut commands: Commands,
@@ -385,7 +396,7 @@ pub(crate) fn resolve_boss_defeat(
     if health.current > 0 {
         return;
     }
-    let Ok((player_health, mut combat, mut xp)) = players.single_mut() else {
+    let Ok((mut player_health, mut combat, mut xp)) = players.single_mut() else {
         return;
     };
     if player_health.current == 0 {
@@ -394,6 +405,12 @@ pub(crate) fn resolve_boss_defeat(
 
     let unlocked = !combat.has(kind.power());
     combat.grant(kind.power());
+    if !unlocked {
+        // He already has this power, so the kill is worth a relic.
+        floor.pending_relics += 1;
+    }
+    let missing = player_health.max;
+    player_health.heal(missing);
     xp.amount = xp.amount.saturating_add(reward.amount);
     floor.boss = None;
     portal.boss_locked = false;
@@ -475,7 +492,7 @@ fn spawn_enemies(
                 Some((
                     *weight,
                     data,
-                    kind.load(&assets, materials, region.palette, false),
+                    kind.load(&assets, materials, region.palette, false).from_region(region),
                 ))
             })
             .collect::<Vec<_>>()
@@ -531,7 +548,7 @@ fn spawn_enemies(
                 elite_spawn = Some((
                     remaining.swap_remove(index),
                     data,
-                    kind.load(&assets, &mut materials, palette, true),
+                    kind.load(&assets, &mut materials, palette, true).from_region(mix.current),
                 ));
             }
         } else {

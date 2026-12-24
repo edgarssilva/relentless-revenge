@@ -9,8 +9,14 @@ crit_chance: 0.15
 crit_multiplier: 1.75
 cooldown: 650
 
-base_xp: 100
-xp_multiplier: 1.5
+# Total XP to leave a level is xp_curve x level x level. That is about one level per floor.
+xp_curve: 80
+# Flat gains, so ranks from the profile matter most early in a run.
+level_health: 15
+level_damage: 1.8
+level_speed: 1
+# Part of full health that comes back on a level. A boss gives all of it back.
+level_heal: 0.35
 
 texture:
   path: "entities/player/GUMDROP.E64.R.PNG"

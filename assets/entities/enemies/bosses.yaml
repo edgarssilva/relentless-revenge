@@ -3,7 +3,7 @@ bosses:
 
     xp: 1500
     damage: 50
-    health: 360
+    health: 800
     speed: 20
 
     scale: [1, 1]

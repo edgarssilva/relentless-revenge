@@ -84,7 +84,7 @@ impl Ability {
 
 fn heal(commands: &mut Commands, hp: &mut Health, pos: Vec3, amount: u32) {
     if hp.current > 0 && hp.current < hp.max {
-        hp.current = (hp.current + amount).min(hp.max);
+        hp.heal(amount);
         Impact::spawn(
             commands,
             None,
@@ -246,12 +246,9 @@ pub(super) fn act(
                             for (other, t) in
                                 wounded.into_iter().take(if kind == Nurse { 3 } else { 1 })
                             {
-                                heal(
-                                    &mut commands,
-                                    &mut health.get_mut(other).unwrap(),
-                                    t.translation(),
-                                    if kind == Nurse { 12 } else { 26 },
-                                );
+                                let mut hp = health.get_mut(other).unwrap();
+                                let amount = hp.max / if kind == Nurse { 8 } else { 3 };
+                                heal(&mut commands, &mut hp, t.translation(), amount);
                             }
                         }
                     }
@@ -422,7 +419,7 @@ mod tests {
 
     #[test]
     fn support_prioritizes_living_wounded_allies_and_caps_healing() {
-        for (kind, expected) in [(Nurse, [0, 22, 32, 100, 99]), (Cantor, [0, 36, 20, 95, 99])] {
+        for (kind, expected) in [(Nurse, [0, 22, 32, 100, 99]), (Cantor, [0, 43, 20, 95, 99])] {
             let (mut app, _, _) = encounter(kind);
             let allies = [0, 10, 20, 95, 99].map(|current| {
                 app.world_mut()

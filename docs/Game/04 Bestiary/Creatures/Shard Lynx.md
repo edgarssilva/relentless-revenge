@@ -20,6 +20,6 @@ Shards travel up to 20 units. Backing straight away can leave you inside the fan
 >
 > Same attack, larger body and less time between casts.
 >
-> **330 HP** · 1575 ms cooldown · 150 XP · 26 gold
+> **825 HP** · 1575 ms cooldown · 150 XP · 26 gold
 
 [[Encounter rules]] · [[Enemy gallery.canvas|Portrait board]] · [[Practice rooms]]

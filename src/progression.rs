@@ -81,8 +81,15 @@ pub(crate) const RELICS: [(RunUpgrade, &str); 10] = [
 ];
 
 impl Profile {
+    pub const RANKS: u8 = 10;
+    /// Percent of the starting value, per rank.
+    const BLADES: u8 = 4;
+    const HIDE: u8 = 5;
+
     fn price(rank: u8) -> Option<u32> {
-        (rank < 5).then(|| 80 << rank)
+        const PRICES: [u32; Profile::RANKS as usize] =
+            [100, 140, 200, 270, 380, 540, 750, 1050, 1480, 2070];
+        PRICES.get(rank as usize).copied()
     }
 
     fn buy(&mut self, blades: bool) {
@@ -112,8 +119,8 @@ impl Profile {
         let bonus =
             |value: u32, percent: u8| (value as f32 * (1.0 + percent as f32 / 100.)).round() as u32;
         commands.entity(player).insert((
-            Health::new(bonus(base.health, self.hide.min(5) * 5)),
-            Damage::new(bonus(base.damage, self.blades.min(5) * 3)),
+            Health::new(bonus(base.health, self.hide.min(Self::RANKS) * Self::HIDE)),
+            Damage::new(bonus(base.damage, self.blades.min(Self::RANKS) * Self::BLADES)),
             Money(self.coins),
             self.style,
             Cooldown::new((base.cooldown as f32 * self.style.recharge()).round() as u32),
@@ -355,17 +362,17 @@ mod tests {
     #[test]
     fn purchases_stop_at_funds_and_rank_limits() {
         let mut profile = Profile {
-            coins: 80,
+            coins: 100,
             ..default()
         };
         profile.buy(true);
         profile.buy(false);
         assert_eq!((profile.coins, profile.blades, profile.hide), (0, 1, 0));
-        profile.coins = 3000;
-        for _ in 0..6 {
+        profile.coins = 7000;
+        for _ in 0..12 {
             profile.buy(false);
         }
-        assert_eq!((profile.coins, profile.hide), (520, 5));
+        assert_eq!((profile.coins, profile.hide), (20, 10));
     }
 
     #[test]
@@ -419,7 +426,7 @@ mod tests {
         let profile = reload.world().resource::<Save>();
         assert_eq!(
             (profile.coins, profile.blades, profile.combat_dashes),
-            (120, 1, 50)
+            (100, 1, 50)
         );
         assert_eq!(profile.style, Footwork::Sidestep);
         std::fs::remove_dir_all(dir).unwrap();
@@ -443,8 +450,13 @@ mod tests {
                     size: Vec2::ONE,
                     hitbox: Vec2::ONE,
                     xp: 0,
-                    base_xp: 100,
-                    xp_multiplier: 1.5,
+                    growth: crate::manifest::player::Growth {
+                        xp_curve: 80,
+                        level_health: 15,
+                        level_damage: 1.8,
+                        level_speed: 1,
+                        level_heal: 0.35,
+                    },
                     crit_chance: 0.15,
                     crit_multiplier: 1.75,
                     feet_offset: None,
@@ -466,7 +478,7 @@ mod tests {
         app.world_mut().flush();
         app.world_mut().resource_mut::<PortalProgress>().boss_locked = true;
         let mut save = app.world_mut().resource_mut::<Save>();
-        save.coins = 200;
+        save.coins = 240;
         save.combat_dashes = 50;
         save.cycle();
         save.buy(true);

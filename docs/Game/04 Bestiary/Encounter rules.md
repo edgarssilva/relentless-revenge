@@ -7,7 +7,8 @@
 - **Touch** · Overlapping bodies deal the strongest eligible contact hit. Contact recovery lasts 0.55 s.
 - **Commitment** · Committed regional attacks, Maw lunges and Slime slams suppress their own body contact. A critical shove or flip can break the Maw’s attack.
 - **Regional attacks** · The 18 regional species lock aim during a 0.53 s crouch. A launch or shove interrupts them.
-- **Crowded shots** · Within 8 units of release, a regional fan or ring collapses to one bolt. The Conch still fires two separate shots.
+- **Crowded shots** · Within 8 units of release, a regional fan or ring collapses to one bolt. The Conch still fires two separate shots. Bolts that land in the same moment hurt once.
+- **Knockback** · A shoved enemy stops at the edge of the stone. It never ends up over the drop.
 
 ## Who appears
 

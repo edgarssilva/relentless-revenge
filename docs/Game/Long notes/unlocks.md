@@ -7,7 +7,7 @@
 
 Start a normal game with `cargo run`. The fixed `--combat-playtest` room skips all profile changes and relic offers.
 
-- **Floors 2, 4 and 7** offer three unowned relics. Press **1**, **2** or **3** to take one. The game keeps moving and unused offers carry forward. Hold **Tab** to inspect your build. Long Blades extends reach, Quick Hands shortens windup and recovery, Cleave widens strike three, Ambush doubles the first swing after a dash and Blood Price boosts dagger damage below half health.
+- **Floors 2, 4, 7, 9, 12 and 16** offer three unowned relics. Press **1**, **2** or **3** to take one. The game keeps moving and unused offers carry forward. Hold **Tab** to inspect your build. Long Blades extends reach, Quick Hands shortens windup and recovery, Cleave widens strike three, Ambush doubles the first swing after a dash and Blood Price boosts dagger damage below half health.
 - **Loose Spring** gives you two dash charges that refill one at a time. Press Space again after the first dash ends to change direction or escape.
 - **Echoing Steel** repeats the third cut in place after 0.32 seconds for half damage, rounded up. Long Blades and Cleave also enlarge the ice-blue phantom cut.
 - **Heavy Landing** pulls ordinary enemies within 50 units toward the fourth strike during windup. Bosses stay put. Normal runs only offer this relic once the flip is unlocked.
@@ -16,7 +16,7 @@ Start a normal game with `cargo run`. The fixed `--combat-playtest` room skips a
 - **Bell Choir** activates automatically with both relics. Backblast and bell kills also burst. Each enemy can ring once. The movement damage from Demon Slime stays separate.
 - **Floors 3 and 4** reveal the floor 5 boss on the HUD. Demon Slime always appears until its first defeat. After that, each new run has an equal chance of either boss. Demon Slime grants damaging dash. The ice-colored Bell Keeper uses the slime model and replaces the projectile spread with a pull. Its Chain Hook pulls the closest enemy in front of you on the first swing after dashing. Against bosses it pulls you instead. A miss spends the hook.
 - **Esc** pauses the game. Review permanent upgrades, resume with Esc or click Resume. Quitting to desktop asks for confirmation and ends the current run.
-- **After defeat or victory**, click an upgrade or press **1** for damage or **2** for health. Each stat has five ranks costing 80, 160, 320, 640 and 1,280 coins. At 50 combat dashes, **3** cycles between Standard, Sidestep and Long Stride. Both styles unlock together in this prototype. Dashes count once at startup within a living enemy’s notice range.
+- **After defeat or victory**, click an upgrade or press **1** for damage or **2** for health. Each stat has ten ranks, from 100 to 2,070 coins. At 50 combat dashes, **3** cycles between Standard, Sidestep and Long Stride. Both styles unlock together in this prototype. Dashes count once at startup within a living enemy’s notice range.
 - **New run** or **F5** starts over from the results screen with your purchases, style and unspent coins. Relics and stolen powers expire. The game stores the profile in `relentless_revenge/progression.json` in the OS data directory, beside the legacy statistics file. The current final encounter is Demon Slime on floor 35.
 
 ### Power Lab
@@ -37,12 +37,12 @@ On the death screen, show three things the player cares about. For example, **84
 
 ## 1. Spend coins between runs
 
-Bank collected coins immediately. Keep unspent coins and purchased ranks through death and victory. Use the existing coin drops so even a short first attempt pays for something. Price the first rank around one ordinary floor of pickups, then charge twice as much for each successive rank of that stat. Allow a full refund between runs while tuning.
+Bank collected coins immediately. Keep unspent coins and purchased ranks through death and victory. Use the existing coin drops so even a short first attempt pays for something. The first rank costs about one early floor of pickups and each next one 35 to 45% more. See [[Profile]] for the real prices. Allow a full refund between runs while tuning.
 
 | Purchase | Per rank | Maximum |
 | --- | --- | --- |
-| Honed Daggers | +3% dagger damage, including the flip | 5 ranks, +15% |
-| Tough Hide | +5% starting and maximum health | 5 ranks, +25% |
+| Honed Daggers · **in the game** | +4% dagger damage, including the flip | 10 ranks, +40% |
+| Tough Hide · **in the game** | +5% starting and maximum health | 10 ranks, +50% |
 | Light Feet | +2% walking speed | 3 ranks, +6% |
 | Keen Eye | +1 percentage point of critical chance | 5 ranks, +5 points |
 | Long Reach | +15% pickup radius for coins and XP | 4 ranks, +60% |

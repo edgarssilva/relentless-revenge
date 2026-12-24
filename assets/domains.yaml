@@ -4,10 +4,14 @@ previous_region_percent: [40, 20, 8]
 next_region_percent: [5, 2]
 max_previews: 2
 
-# Visitors keep their home palette and species weights.
+# Visitors keep their home palette, species weights and strength.
+# health and damage multiply the numbers in entities/enemies/data.yaml.
+# They step up once per region, so he out-levels each one before the next begins.
 enemy_regions:
   - start: 1
     palette: Keep
+    health: 1
+    damage: 1
     enemies:
       - [4, "Maw Crawler"]
       - [1, "Flying Eye"]
@@ -15,6 +19,8 @@ enemy_regions:
       - [1, "Belfry Gargoyle"]
   - start: 6
     palette: Choir
+    health: 1.4
+    damage: 1.7
     enemies:
       - [4, "Reed Hopper"]
       - [2, "Echo Conch"]
@@ -23,6 +29,8 @@ enemy_regions:
 
   - start: 11
     palette: Kiln
+    health: 1.65
+    damage: 2.1
     enemies:
       - [4, "Furnace Ram"]
       - [2, "Cinder Imp"]
@@ -30,6 +38,8 @@ enemy_regions:
 
   - start: 16
     palette: Crown
+    health: 1.9
+    damage: 2.5
     enemies:
       - [4, "Crown Lancer"]
       - [2, "Veil Moth"]
@@ -37,6 +47,8 @@ enemy_regions:
 
   - start: 21
     palette: Cathedral
+    health: 2.25
+    damage: 2.75
     enemies:
       - [4, "Chalice Leech"]
       - [2, "Thorn Deacon"]
@@ -45,6 +57,8 @@ enemy_regions:
 
   - start: 26
     palette: Crypt
+    health: 2.5
+    damage: 3.0
     enemies:
       - [4, "Rime Hare"]
       - [2, "Shard Lynx"]
@@ -53,6 +67,8 @@ enemy_regions:
 
   - start: 31
     palette: Garden
+    health: 2.7
+    damage: 3.2
     enemies:
       - [4, "Briar Toad"]
       - [2, "Pod Archer"]
@@ -66,7 +82,7 @@ generation_profiles:
     rooms: [2, 4]
     room_radius: [3, 5]
     bridge_width: [3, 4]
-    bridge_length: [3, 5]
+    bridge_length: [2, 3]
     turn_percent: 15
     narrow_percent: 0
     enemies_per_room: [6, 6]
@@ -74,7 +90,7 @@ generation_profiles:
     rooms: [4, 5]
     room_radius: [4, 6]
     bridge_width: [2, 4]
-    bridge_length: [4, 7]
+    bridge_length: [3, 4]
     turn_percent: 40
     narrow_percent: 0
     enemies_per_room: [6, 7]
@@ -82,7 +98,7 @@ generation_profiles:
     rooms: [5, 6]
     room_radius: [4, 7]
     bridge_width: [2, 3]
-    bridge_length: [4, 8]
+    bridge_length: [3, 5]
     turn_percent: 55
     narrow_percent: 5
     enemies_per_room: [7, 7]
@@ -90,7 +106,7 @@ generation_profiles:
     rooms: [6, 7]
     room_radius: [5, 7]
     bridge_width: [2, 4]
-    bridge_length: [5, 9]
+    bridge_length: [3, 6]
     turn_percent: 65
     narrow_percent: 10
     enemies_per_room: [7, 8]
@@ -99,7 +115,7 @@ generation_profiles:
     rooms: [6, 7]
     room_radius: [5, 7]
     bridge_width: [4, 5]
-    bridge_length: [3, 5]
+    bridge_length: [2, 3]
     turn_percent: 15
     narrow_percent: 0
     enemies_per_room: [8, 8]
@@ -108,7 +124,7 @@ generation_profiles:
     rooms: [7, 8]
     room_radius: [5, 6]
     bridge_width: [3, 4]
-    bridge_length: [6, 9]
+    bridge_length: [4, 6]
     turn_percent: 60
     narrow_percent: 0
     enemies_per_room: [8, 8]
@@ -117,11 +133,12 @@ generation_profiles:
     rooms: [7, 8]
     room_radius: [5, 7]
     bridge_width: [3, 5]
-    bridge_length: [3, 6]
+    bridge_length: [2, 4]
     turn_percent: 70
     narrow_percent: 0
     enemies_per_room: [9, 10]
 
+# boss_health and boss_damage multiply the numbers in entities/enemies/bosses.yaml.
 domains:
   - name: "Entrance"
     floors: [1, 5]
@@ -129,6 +146,8 @@ domains:
     generation:
       - { start: 1, profile: courtyard }
     boss: "Demon Slime"
+    boss_health: 1
+    boss_damage: 1.2
 
   - name: "Dungeon"
     floors: [6, 20]
@@ -138,6 +157,8 @@ domains:
       - { start: 11, profile: foundry }
       - { start: 16, profile: ramparts, curve: EaseIn }
     boss: "Demon Slime"
+    boss_health: 2.4
+    boss_damage: 1.7
 
   - name: "The Bleeding Cathedral"
     floors: [21, 25]
@@ -152,6 +173,8 @@ domains:
           bridge_width: [2, 3]
           enemies_per_room: [8, 9]
     boss: "Demon Slime"
+    boss_health: 2.8
+    boss_damage: 1.95
 
   - name: "The Frozen Crypt"
     floors: [26, 30]
@@ -163,10 +186,12 @@ domains:
         overrides:
           rooms: [8, 8]
           room_radius: [5, 7]
-          bridge_length: [4, 6]
+          bridge_length: [3, 4]
           bridge_width: [2, 3]
           enemies_per_room: [8, 9]
     boss: "Demon Slime"
+    boss_health: 3.3
+    boss_damage: 2.15
 
   - name: "The Rotten Garden"
     floors: [31, 35]
@@ -174,3 +199,5 @@ domains:
     generation:
       - { start: 31, profile: grove }
     boss: "Demon Slime"
+    boss_health: 4.2
+    boss_damage: 2.35

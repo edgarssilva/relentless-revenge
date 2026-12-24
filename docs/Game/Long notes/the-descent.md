@@ -40,7 +40,7 @@ The floor 25 portal opens onto long crossings between burial chambers. Patches o
 
 Floors 31–35 trade the ice for spreading moss, exposed roots and drifting spores. The wide bridges lead into groves with two blightblooms on opposite sides of each room. Trailing ferns hang over the ledges. The roots and ferns have no collision.
 
-Enter the red flower’s 15-unit radius and an amber ring grows toward the red boundary. After 1.4 seconds the bloom deals 12 damage if you are still inside. Walk out to avoid it or dash through the flower’s center to turn it against enemies. A dash passing within 7 units of the center triggers an immediate 65-damage burst with a 28-unit radius. This works even before the warning starts and needs no dash upgrade. Either release shrinks the bloom for eight seconds. Lure a pack in before triggering it. The same trick works against the boss.
+Enter the red flower’s 15-unit radius and an amber ring grows toward the red boundary. After 1.4 seconds the bloom deals 36 damage if you are still inside. Walk out to avoid it or dash through the flower’s center to turn it against enemies. A dash passing within 7 units of the center triggers an immediate 65-damage burst with a 28-unit radius. This works even before the warning starts and needs no dash upgrade. Either release shrinks the bloom for eight seconds. Lure a pack in before triggering it. The same trick works against the boss.
 
 Rebuild the two Blender props with `blender -b -P assets/models/garden/build_garden.py`. The material order in the exported meshes matches the ramps in [garden.rs](../../../src/map/garden.rs).
 
@@ -70,12 +70,12 @@ Each elite also appears as a regular enemy in its region. Watch for a crouch and
 
 | Region | Other local species |
 | --- | --- |
-| Choir | Reed Hopper jumps to your last position and slams down. Tide Cantor heals one wounded ally for up to 26 HP. |
+| Choir | Reed Hopper jumps to your last position and slams down. Tide Cantor heals one wounded ally for a third of its health. |
 | Kiln | Furnace Ram charges straight through your position. Anvil Crab strikes in a circle around itself. |
 | Crown | Crown Lancer rushes into spear range and thrusts. Royal Rook fires along four perpendicular lanes. |
 | Cathedral | Chalice Leech restores twice the damage its bite deals. Bell Widow releases a ring of ten bolts. |
 | Crypt | Rime Hare vaults past you and fires backward. Tomb Lantern sends three slow shards down a narrow lane. |
-| Garden | Briar Toad scatters seeds when it lands. Bloom Nurse heals up to three nearby allies for 12 HP each. |
+| Garden | Briar Toad scatters seeds when it lands. Bloom Nurse heals up to three nearby allies for an eighth of their health each. |
 
 Sporelings also appear in the Choir, Cathedral, Crypt and Garden. Both healers shoot when no ally needs healing. Use Q and E in `cargo run -- --playground` to cycle through the species. Bracket keys change the floor palette. Rebuild the [regional Blender kit](../../../assets/models/enemies/regional_kit.blend) and its game meshes with `blender -b -P assets/models/enemies/build_regions.py`.
 

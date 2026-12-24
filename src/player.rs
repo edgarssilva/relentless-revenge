@@ -81,7 +81,7 @@ pub(crate) fn spawn_player_entity(
                 combat::PlayerCombat::default(),
                 crate::enemy::ContactRecovery::default(),
                 crate::controller::Combo::default(),
-                Progression::new(data.base_xp, data.xp_multiplier),
+                Progression(data.growth),
                 Level::default(),
                 Money::default(),
                 CriticalHit {

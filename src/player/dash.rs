@@ -49,6 +49,7 @@ pub(crate) fn update_dash_strike(
             &mut DashStrike,
             Option<&mut Revenge>,
             Option<&Level>,
+            Option<&Damage>,
             Has<EaseTo>,
         ),
         With<Player>,
@@ -62,7 +63,7 @@ pub(crate) fn update_dash_strike(
     mut strikes: MessageWriter<BoltStrike>,
     mut commands: Commands,
 ) {
-    for (player, transform, mut dash, mut revenge, level, moving) in &mut players {
+    for (player, transform, mut dash, mut revenge, level, basic, moving) in &mut players {
         let end = transform.translation.truncate();
         if dash.previous != end {
             for (entity, target, mut health, contact) in &mut targets {
@@ -86,10 +87,10 @@ pub(crate) fn update_dash_strike(
                     continue;
                 }
                 if let Ok(mut shake) = camera_shake.single_mut() {
-                    shake.add_damage(lost, level.map_or(1, |level| level.level));
+                    shake.add_damage(Shake::weigh(lost, basic), level.map_or(1, |level| level.level));
                 }
                 if let Some(revenge) = revenge.as_deref_mut() {
-                    revenge.record(lost, Blade::Blue);
+                    revenge.record(lost, basic.unwrap_or(&dash.damage), Blade::Blue);
                 }
                 commands.entity(entity).try_insert(HitFlash {
                     timer: Timer::from_seconds(0.13, TimerMode::Once),

@@ -20,6 +20,6 @@ The bolts travel up to 43 units. A wall behind the Imp limits its escape.
 >
 > Same attack, larger body and less time between casts.
 >
-> **195 HP** · 1500 ms cooldown · 120 XP · 20 gold
+> **322 HP** · 1500 ms cooldown · 120 XP · 20 gold
 
 [[Encounter rules]] · [[Enemy gallery.canvas|Portrait board]] · [[Practice rooms]]

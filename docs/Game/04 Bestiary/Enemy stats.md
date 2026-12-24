@@ -2,7 +2,7 @@
 
 # Enemy stats
 
-Numbers apply to regular spawns. **Hit** means one special attack or bolt. **Touch** means body contact. Cooldown is in milliseconds.
+Numbers apply to regular spawns on floors 1–5. Deeper regions multiply them, see below. **Hit** means one special attack or bolt. **Touch** means body contact. Cooldown is in milliseconds.
 
 | Species | HP | Hit | Touch | Speed | Cooldown | XP | Gold |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -29,6 +29,24 @@ Numbers apply to regular spawns. **Hit** means one special attack or bolt. **Tou
 | [[Pod Archer]] | 85 | 7 | 4 | 15 | 2000 | 80 | 14 |
 | [[Bloom Nurse]] | 90 | 6 | 4 | 15 | 3500 | 80 | 14 |
 
-**Practice exception** · Solo subjects have 135 HP. See [[Practice rooms]] for the fixed pack.
+## Deeper regions
+
+| Floors | HP | Hit | Touch |
+| --- | --- | --- | --- |
+| 1–5 | ×1 | ×1 | ×1 |
+| 6–10 | ×1.4 | ×1.7 | ×1.35 |
+| 11–15 | ×1.65 | ×2.1 | ×1.55 |
+| 16–20 | ×1.9 | ×2.5 | ×1.75 |
+| 21–25 | ×2.25 | ×2.75 | ×1.875 |
+| 26–30 | ×2.5 | ×3 | ×2 |
+| 31–35 | ×2.7 | ×3.2 | ×2.1 |
+
+- **Touch grows half as fast**, because it is the damage that is hardest to avoid.
+- A visitor from an older region keeps the strength of its home.
+- XP and gold do not change. The numbers sit in `assets/domains.yaml`, the reasons in [[Balance]].
+
+**Creature cards** · Each card shows the numbers from the first table.
+
+**Practice exception** · Solo subjects have 135 HP and the damage of the first table at any depth. A full floor uses the region strength. See [[Practice rooms]] for the fixed pack.
 
 [[Elites]] · [[Boss rotation]] · [[Source map]]

@@ -23,7 +23,7 @@
 		{"id":"090cfb3f3431c648","type":"text","text":"### [[Inverted Crown]]\n19 · Elite [[Veil Moth]]  \n20 · [[Demon Slime]] opens the nave.","x":1520,"y":582,"width":392,"height":114,"color":"#a785de"},
 		{"id":"ae36b09170697406","type":"file","file":"Game/Media/Places/Frozen Crypt view.png","x":1020,"y":821,"width":391,"height":220},
 		{"id":"3da22fffbf044da3","type":"file","file":"Game/Media/Colour/Choir colours.svg","x":520,"y":481,"width":391,"height":85},
-		{"id":"308744763c9ee50b","type":"text","text":"### [[Drowned Choir]]\n7 · Last [[Relics|relic offer]]  \n9 · Elite [[Echo Conch]]","x":520,"y":582,"width":392,"height":114,"color":"#4daf99"},
+		{"id":"308744763c9ee50b","type":"text","text":"### [[Drowned Choir]]\n7, 9, then 12, 16 · [[Relics]]  \n9 · Elite [[Echo Conch]]","x":520,"y":582,"width":392,"height":114,"color":"#4daf99"},
 		{"id":"a32a63c86c532ac9","type":"file","file":"Game/Media/Colour/Crown colours.svg","x":1520,"y":481,"width":391,"height":85},
 		{"id":"46a18980c8899188","type":"file","file":"Game/Media/Colour/Crypt colours.svg","x":1020,"y":1064,"width":391,"height":85},
 		{"id":"c6cb8854bfaddbfa","type":"text","text":"### [[Frozen Crypt]]\n29 · Elite [[Shard Lynx]]  \n30 · [[Demon Slime]] opens the Garden.","x":1020,"y":1165,"width":392,"height":114,"color":"#729ce9"},

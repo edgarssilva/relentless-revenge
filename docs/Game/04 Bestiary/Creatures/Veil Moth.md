@@ -20,6 +20,6 @@ The pair can travel 50 units. The Moth moves perpendicular to its original aim.
 >
 > Same attack, larger body and less time between casts.
 >
-> **210 HP** · 1650 ms cooldown · 130 XP · 22 gold
+> **399 HP** · 1650 ms cooldown · 130 XP · 22 gold
 
 [[Encounter rules]] · [[Enemy gallery.canvas|Portrait board]] · [[Practice rooms]]

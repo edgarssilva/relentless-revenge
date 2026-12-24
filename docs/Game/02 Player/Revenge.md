@@ -12,7 +12,7 @@
 
 | Meter | Rule |
 | --- | --- |
-| Gain | 0.075 per HP actually removed, on the side of the blade that hit |
+| Gain | 2.25 per full basic hit, less for a partial one, on the side of the blade that hit. It does not grow with damage |
 | Both blades | The third cut, the flip and relic bursts give half to each side |
 | Idle drain | 2.5 per second while building |
 | Trigger | 125 Rage from both sides together, automatic. They can meet anywhere |

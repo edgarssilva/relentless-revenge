@@ -30,6 +30,8 @@ pub struct DomainData {
     pub floors: (u32, u32),
     pub generation: Vec<GenerationStage>,
     pub boss: String, //Boss name
+    pub boss_health: f32,
+    pub boss_damage: f32,
     #[serde(default)]
     pub elites: Vec<(u32, String)>,
 }
@@ -119,6 +121,8 @@ impl GenerationProfile {
 pub struct EnemyRegion {
     pub start: u32,
     pub palette: EnemyPalette,
+    pub health: f32,
+    pub damage: f32,
     pub enemies: Vec<(u32, String)>,
 }
 

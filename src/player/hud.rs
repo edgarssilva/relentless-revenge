@@ -260,7 +260,7 @@ pub(crate) fn update_progress_toast(
         (None, Some(level), _) if level.unlocked_finisher => {
             Some(format!("LEVEL {}  -  Flip finisher unlocked", level.level))
         }
-        (None, Some(level), _) => Some(format!("LEVEL {}  -  Health restored", level.level)),
+        (None, Some(level), _) => Some(format!("LEVEL {}  -  Damage and health up", level.level)),
         (None, None, true) => Some(match &floor.domain {
             Some(domain) => format!("FLOOR {}  -  {}", floor.floor, domain.name),
             None => format!("FLOOR {}", floor.floor),
@@ -289,10 +289,16 @@ mod tests {
 
     #[test]
     fn experience_resets_at_each_threshold_and_keeps_overflow() {
-        let progression = Progression::new(100, 1.5);
-        assert_eq!(level_progress(1, 0, &progression), (0, 150));
-        assert_eq!(level_progress(2, 150, &progression), (0, 75));
-        assert_eq!(level_progress(2, 166, &progression), (16, 75));
+        let progression = Progression(crate::manifest::player::Growth {
+            xp_curve: 100,
+            level_health: 15,
+            level_damage: 1.8,
+            level_speed: 1,
+            level_heal: 0.35,
+        });
+        assert_eq!(level_progress(1, 0, &progression), (0, 100));
+        assert_eq!(level_progress(2, 100, &progression), (0, 300));
+        assert_eq!(level_progress(2, 116, &progression), (16, 300));
     }
 
     #[test]

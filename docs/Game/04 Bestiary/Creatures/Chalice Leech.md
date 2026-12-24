@@ -13,6 +13,6 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 95 | 9 | 4 | 21 | 1900 ms | 70 | 12 |
 
-A full 9-damage bite can restore 18 HP. Body contact alone does not trigger the heal.
+In its own region a full bite deals 25 and restores 50 HP. Body contact alone does not trigger the heal.
 
 [[Encounter rules]] · [[Enemy gallery.canvas|Portrait board]] · [[Practice rooms]]
