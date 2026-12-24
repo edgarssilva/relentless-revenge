@@ -2,6 +2,9 @@
 
 # Chain Hook
 
+> [!note] Planned · [[The two blades]]
+> The pull belongs to the **red blade**. An upgrade adds a **blue** shock.
+
 ![[Game/Media/Combat/Hook target.png|295]] ![[Game/Media/Combat/Hook pull.png|295]]
 
 *The Eye moves into reach when the rogue turns and attacks.*

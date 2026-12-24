@@ -13,7 +13,7 @@ These are observations from the original project notes. Each reference has a par
 
 ## Sound direction
 
-Start with wind for the swift attack and let the tail fade quickly. Keep the sound consistent with pixel art without relying on an 8-bit timbre. This is a brief for future sound work.
+Start with wind for the swift attack and let the tail fade quickly. Keep the sound consistent with pixel art without relying on an 8-bit timbre. Work on this started in [[Sound direction]].
 
 ## Technical reading
 

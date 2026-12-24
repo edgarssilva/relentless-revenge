@@ -10,7 +10,9 @@
 | --- | --- | --- | --- |
 | 0.48 s | 0.20 s | 25 units | 42 at 30 damage |
 
-The pale ring marks the strike. Surviving regular enemies are pushed away and lifted briefly. Bosses stay grounded.
+**Both blades** · The ring on the floor marks the strike, half blue and half black and red. It is purple in [[Revenge]]. The hit fills both sides of the Rage bar.
+
+Surviving regular enemies are pushed away and lifted briefly. Bosses stay grounded.
 
 ## Set up the landing
 

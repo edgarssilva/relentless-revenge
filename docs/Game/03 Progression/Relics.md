@@ -2,6 +2,9 @@
 
 # Relics
 
+> [!note] Planned · [[The two blades]]
+> Every pick belongs to the red blade, the blue blade, or both.
+
 On entering **2, 4 and 7**, choose with **1 / 2 / 3**. The fight continues. Unused choices carry forward. Hold **Tab** to see your build.
 
 ## Dagger modifiers

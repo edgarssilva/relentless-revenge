@@ -2,7 +2,7 @@
 
 # Player references
 
-**22 December 2026** · 144 images from games and anime, numbered R1 to R144 and sorted by what they can teach us. They are here to borrow ideas from, not to copy.
+**23 December 2026** · 154 images from games and anime, numbered R1 to R154 and sorted by what they can teach us. They are here to borrow ideas from, not to copy.
 
 **How to use it** · Name a reference and a part, for example *"the eye from R5 on P9"* or *"R82's tattoos instead of G1"*. Codes like P9 or G1 are our own drawings in [[Player 01]].
 
@@ -287,6 +287,27 @@ For his clothes. Two official Toji figures and a news picture that puts Gojo in 
 | **R144** | [Gojo next to Toji](https://comicbook.com/anime/news/jujutsu-kaisen-gojo-toji-fushiguro-new-design-manga) · chapter 222 and season 2 | The same shirt and bare arms on two very different men |
 
 What we take from it: [[Looks 01]].
+
+## Weapons
+
+For [[Weapon 01]]. The first sheet is what you picked yourself, more on [[Weapon references]].
+
+![[Media/References/Your blades.jpg|1000]]
+
+![[Media/References/Weapons.jpg|1000]]
+
+| | Who | What to look at | Fits |
+| --- | --- | --- | --- |
+| **R154** | [Emiya](https://anilist.co/anime/6922) · Fate/stay night | Your own reference. One black blade with red lines, one white, same shape | Weapon 2 |
+| **R145** | [Katarina](https://www.leagueoflegends.com/en-us/champions/katarina/) · League of Legends | Two big daggers, each as long as her arm | Weapon 1, 2 |
+| **R146** | [Akali](https://www.leagueoflegends.com/en-us/champions/akali/) · League of Legends | A different blade in each hand, so each hand has its own attack | Weapon 9 |
+| **R147** | [Riven](https://www.leagueoflegends.com/en-us/champions/riven/) · League of Legends | A broken sword. Her ultimate puts the missing half back | Weapon 5, 12 |
+| **R148** | [Gwen](https://www.leagueoflegends.com/en-us/champions/gwen/) · League of Legends | Giant scissors, and the last hit is the snap | Weapon 5 |
+| **R149** | [Thresh](https://www.leagueoflegends.com/en-us/champions/thresh/) · League of Legends | A hook on a chain. You know at once that it will pull you | Weapon 11 |
+| **R150** | [Jarvan IV](https://www.leagueoflegends.com/en-us/champions/jarvan-iv/) · League of Legends | A long spear, and a war banner he throws and dashes to | Weapon 8 |
+| **R151** | [Diana](https://www.leagueoflegends.com/en-us/champions/diana/) · League of Legends | One crescent blade. Every attack has the same curve | Weapon 10 |
+| **R152** | [Viego](https://www.leagueoflegends.com/en-us/champions/viego/) · League of Legends | A dead king with his own broken crown over his head | Weapon 4 |
+| **R153** | [Raziel](https://store.steampowered.com/app/2521380/) · Legacy of Kain: Soul Reaver | His blade is stolen soul light that grows out of his arm | Weapon 12 |
 
 ## Where these come from
 

@@ -13,7 +13,7 @@ aliases:
 
 *Opening storyboard.* Use [[Kest|the playable scarf rogue]] for the character in these poses.
 
-On a rooftop, a hunting beast corners **Kest**. He slips beneath its jaw and drives both daggers into the black shard in its shoulder. The lightning inside it flashes down his arms. He flinches. When he opens his hands, the charge jumps between the blades.
+On a rooftop, a hunting beast corners **Kest**. He slips beneath its jaw and drives both daggers into the black shard in its shoulder. They are plain knives, nothing special. One drinks the lightning inside it and turns white. The other drinks the beast's shadow and turns black, with a thin red edge. He flinches. When he opens his hands, one blade crackles and the other smokes. From here on, [[The two blades|everything he can do comes from these two]].
 
 **Veyr** sees the spark change from amber to blue. He recognizes his own gift in the thief. If Kest can take a piece of his power, one day he could take it all. Veyr catches him by the throat, drags him through a tear in the sky and hurls him onto the highest platform of **the Pit**. He expects teeth and claws to finish the job before the thief can even get up.
 
@@ -25,7 +25,7 @@ Kest gets up.
 
 Kest crosses seven of [[The stolen kingdoms|these stolen places]] on the way down. Each of the first six platforms hangs from a guardian with a much larger shard. Veyr holds up the last one himself.
 
-Kest gets stronger with every kill. When a boss dies, its shadow streams into him. For a moment his arms turn black. Then he makes the move he just had to dodge. The ground loses its support, stone breaks into the sky and he falls.
+Kest gets stronger with every kill. When a boss dies, its lightning goes into the blue blade and its shadow into the red one. For a moment his arms turn black. Then he makes the move he just had to dodge. The ground loses its support, stone breaks into the sky and he falls.
 
 He scrambles for a ledge the first time. Halfway down he sees Veyr beneath him and folds into a dive. By the last drop the king is trying to get away.
 

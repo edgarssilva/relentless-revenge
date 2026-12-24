@@ -24,7 +24,7 @@ This is one reference route through [[The stolen kingdoms]]. The [[Region order|
 
 ## Tell it at speed
 
-- **Opening** · Four images. Rooftop beast. A stolen spark. Veyr's hand. A body falling through open air. Give control back as the blades hit stone. The first direction of movement can bring Kest to his feet.
+- **Opening** · Four images. Rooftop beast. Two plain knives, one turning white, one turning black. Veyr's hand. A body falling through open air. Give control back as the blades hit stone. The first direction of movement can bring Kest to his feet.
 - **Ordinary floors** · Clear the room and use the [[Portal and descent|existing exit]]. Put a clue on the exit side of the final room. It must survive any layout, skipped camera or absent visitor.
 - **Boss floors** · Keep the last hit visible. Draw the boss into the blades, let the slab crack under the player's feet and finish collecting drops before the fall. The player gets a different landing pose each time. The only required line belongs to Veyr on 20, when he realizes Kest can see him. *“Stay down.”* Kest jumps.
 - **Defeat** · Replay the attempt from the throw. Keep [[Profile|profile rewards]] and lose run powers. The first clear can tell the whole story. On retries give control at the landing and let the player skip the rest.

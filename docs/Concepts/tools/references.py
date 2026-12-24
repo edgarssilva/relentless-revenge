@@ -67,8 +67,25 @@ def scale(half=130, gap=14):
         d.text((x, y + 4), name, font=f, fill=(190, 30, 40) if i == 0 else INK); s.paste(im, (x, y + 36)); s.paste(ImageOps.grayscale(im).convert('RGB'), (x, y + 38 + c))
     s.save(os.path.join(OUT, 'Same screen size.jpg'), quality=92)
 
+def own(row=430, gap=16):
+    """The blades the game's owner picked before any concept round, on one sheet. Demon daggers.png came from a chat, so there is no link to fetch it again."""
+    old = os.path.join(DOCS, 'Archive/player-concepts'); big, small = ImageFont.load_default(24), ImageFont.load_default(18)
+    rows = [[('Demon daggers', '9 December', f'{OUT}/Demon daggers.png', None), ('Emiya, black and white twins', '9 December', f'{OUT}/R154 Emiya.jpg', (0, .36, 1, .62)), ('Curves', '16 December', f'{old}/references/pair.png', None), ('Swapped colors', '16 December', f'{old}/references/curve.png', None)],
+            [('Thorn and ash', '16 December', f'{old}/references/thorn-and-ash.png', None), ('Inverted palette', '16 December', f'{old}/references/inverted-palette.png', None), ('In the game today', 'Bloodthorn and Ashen', f'{old}/set-021.png', None), ('Yone', 'one red slash, one wind', f'{OUT}/R20 Yone.jpg', None)]]; done = []
+    for q in rows:
+        r = []
+        for t, u, f, c in q:
+            if not os.path.exists(f): print('missing', f); continue
+            im = Image.open(f).convert('RGB'); w, h = im.size; im = im.crop(tuple(round(a*b) for a, b in zip(c, (w, h, w, h)))) if c else im; r.append((t, u, im.resize((round(row*im.width/im.height), row), Image.LANCZOS)))
+        done.append(r)
+    s = Image.new('RGB', (max(sum(im.width + gap for *_, im in r) for r in done) + gap, gap + len(done)*(row + 66 + gap)), PAPER); d = ImageDraw.Draw(s)
+    for j, r in enumerate(done):
+        x, y = gap, gap + j*(row + 66 + gap)
+        for t, u, im in r: s.paste(im, (x, y)); d.text((x, y + row + 6), t, font=big, fill=INK); d.text((x, y + row + 36), u, font=small, fill=SOFT); x += im.width + gap
+    s.save(os.path.join(OUT, 'Your blades.jpg'), quality=88)
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     with ThreadPoolExecutor(8) as p: list(p.map(fetch, [r for g in GROUPS for r in g['items']]))
     for g in GROUPS: sheet(g)
-    scale()
+    scale(); own()

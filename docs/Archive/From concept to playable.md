@@ -29,7 +29,7 @@ If the choice changes later, link the earlier decision, the new evidence and the
 
 ## Keep the path in Obsidian
 
-Use one note per round in `Concepts` and one matching folder under `Media` if needed. Keep the letter local to its round. Copy this short block, then append one row to [[Concept book#How we got here|the history]] when a choice is made. Link the next round in both directions. Put recurring lessons in [[Art review log]].
+Use one note per round in `Concepts` and one matching folder under `Media` if needed. Keep the letter local to its round. Copy this short block, then append one row to [[Concept book|the history]] when a choice is made. Link the next round in both directions. Put recurring lessons in [[Art review log]].
 
 ```markdown
 # Subject 01 · Question

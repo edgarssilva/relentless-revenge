@@ -17,13 +17,15 @@ Paths are relative to the repository root. Game files sit outside the vault. The
 | Combat | `src/controller.rs` · `src/player/combat.rs` · `src/player/dash.rs` · `src/attack.rs` · `src/collision.rs` |
 | Rewards | `src/pickup.rs` · `src/progression.rs` · `src/progression/menu.rs` |
 | Maps and travel | `src/map/` · `src/rendering/cinematic.rs` |
+| Every color | `assets/colors.yaml` · `src/colors.rs` · `src/rendering/repaint.rs`. See [[Visual controls]] |
+| [[The two blades\|Blade effects]] and Rage bar | `src/rendering/swoosh.rs` · `smoke.rs` · `hud.rs` · `feedback.rs` in the same folder |
 | Practice and HUD | `src/playground.rs` · `src/player/powers.rs` · `src/player/hud.rs` |
 
 Check `src/manifest/mod.rs` for the active YAML files. Old sprite definitions coexist with 3D models. Species behavior comes from Rust, even when an older YAML attack field says otherwise.
 
 ## Art sources
 
-- **Color** · `src/rendering/palette.rs`, `toon.rs` and `shaders/` in that folder.
+- **Color** · `assets/colors.yaml`, then `src/rendering/palette.rs`, `toon.rs` and `shaders/` in that folder.
 - **Models** · `assets/models/` holds the player, enemies, garden and pillars. See [[Asset builds]].
 - **Captures** · Region views use generated floors with UI hidden. A separate capture build used closer cameras, hidden props and staged encounters for portraits and action studies. Apparent sizes vary with framing.
 

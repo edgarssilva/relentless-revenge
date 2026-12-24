@@ -1960,5 +1960,142 @@
         "src": "comicbook gojo toji"
       }
     ]
+  },
+  {
+    "title": "Weapons",
+    "items": [
+      {
+        "code": "R154",
+        "who": "Emiya",
+        "work": "Fate/stay night, Unlimited Blade Works",
+        "why": "Your own reference. One black blade with red lines, one white blade, the same shape",
+        "codes": [
+          "Weapon 2"
+        ],
+        "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx6922-g3hsIYOWGXL8.jpg",
+        "page": "https://anilist.co/anime/6922",
+        "credit": "TYPE-MOON, Studio Deen",
+        "src": "anilist 6922"
+      },
+      {
+        "code": "R145",
+        "who": "Katarina",
+        "work": "League of Legends",
+        "why": "Two big daggers, each as long as her arm",
+        "codes": [
+          "Weapon 1",
+          "Weapon 2"
+        ],
+        "image": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Katarina_0.jpg",
+        "page": "https://www.leagueoflegends.com/en-us/champions/katarina/",
+        "credit": "Riot Games",
+        "src": "splash Katarina"
+      },
+      {
+        "code": "R146",
+        "who": "Akali",
+        "work": "League of Legends",
+        "why": "A different blade in each hand, so each hand has its own attack",
+        "codes": [
+          "Weapon 9"
+        ],
+        "image": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Akali_0.jpg",
+        "page": "https://www.leagueoflegends.com/en-us/champions/akali/",
+        "credit": "Riot Games",
+        "src": "splash Akali"
+      },
+      {
+        "code": "R147",
+        "who": "Riven",
+        "work": "League of Legends",
+        "why": "A broken sword. Her ultimate puts the missing half back",
+        "codes": [
+          "Weapon 5",
+          "Weapon 12"
+        ],
+        "image": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Riven_0.jpg",
+        "page": "https://www.leagueoflegends.com/en-us/champions/riven/",
+        "credit": "Riot Games",
+        "src": "splash Riven"
+      },
+      {
+        "code": "R148",
+        "who": "Gwen",
+        "work": "League of Legends",
+        "why": "Giant scissors, and the last hit is the snap",
+        "codes": [
+          "Weapon 5"
+        ],
+        "image": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Gwen_0.jpg",
+        "page": "https://www.leagueoflegends.com/en-us/champions/gwen/",
+        "credit": "Riot Games",
+        "src": "splash Gwen"
+      },
+      {
+        "code": "R149",
+        "who": "Thresh",
+        "work": "League of Legends",
+        "why": "A hook on a chain. You know at once that it will pull you",
+        "codes": [
+          "Weapon 11"
+        ],
+        "image": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Thresh_0.jpg",
+        "page": "https://www.leagueoflegends.com/en-us/champions/thresh/",
+        "credit": "Riot Games",
+        "src": "splash Thresh"
+      },
+      {
+        "code": "R150",
+        "who": "Jarvan IV",
+        "work": "League of Legends",
+        "why": "A long spear, and a war banner he throws and dashes to",
+        "codes": [
+          "Weapon 8"
+        ],
+        "image": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/JarvanIV_0.jpg",
+        "page": "https://www.leagueoflegends.com/en-us/champions/jarvan-iv/",
+        "credit": "Riot Games",
+        "src": "splash JarvanIV"
+      },
+      {
+        "code": "R151",
+        "who": "Diana",
+        "work": "League of Legends",
+        "why": "One crescent blade. Every attack has the same curve",
+        "codes": [
+          "Weapon 10"
+        ],
+        "image": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Diana_0.jpg",
+        "page": "https://www.leagueoflegends.com/en-us/champions/diana/",
+        "credit": "Riot Games",
+        "src": "splash Diana"
+      },
+      {
+        "code": "R152",
+        "who": "Viego",
+        "work": "League of Legends",
+        "why": "A dead king with his own broken crown over his head",
+        "codes": [
+          "Weapon 4"
+        ],
+        "image": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Viego_0.jpg",
+        "page": "https://www.leagueoflegends.com/en-us/champions/viego/",
+        "credit": "Riot Games",
+        "src": "splash Viego"
+      },
+      {
+        "code": "R153",
+        "who": "Raziel",
+        "work": "Legacy of Kain: Soul Reaver",
+        "why": "His blade is stolen soul light that grows out of his arm",
+        "codes": [
+          "Weapon 12"
+        ],
+        "image": "https://cdn.cloudflare.steamstatic.com/steam/apps/2521380/library_600x900_2x.jpg",
+        "page": "https://store.steampowered.com/app/2521380/",
+        "credit": "Crystal Dynamics, Aspyr",
+        "src": "art 2521380"
+      }
+    ]
   }
 ]

@@ -13,7 +13,8 @@
 | Where does the run turn? | [[Crown study\|20]] is the first deliberate dive. [[Garden study\|35]] is revenge. | Can a player who skips camera shots still see the king retreat? |
 | How much can the route change? | [[Region order\|Shuffle two pairs of kingdoms]] around the dive on 20. | Try Kiln first with each opening power. Can players learn the theft on 06 and cross without Glide? |
 | What ties the art together? | Decide after the player has a shape. | Put him beside a common enemy and the king, drawn the same way. |
-| Do weapons change during a run? | Undecided. Three options: always the same pair, full weapon swaps like Quadropus Rampage, or one fixed dagger and one stolen from a boss. | Try rough versions in the playground and compare how they feel. |
+| How does Rage fill from both sides? | Decided: [[The two blades#They can meet anywhere\|red and blue can meet anywhere]], and Revenge lasts longer near the middle. In the game now. | Play it. Does a red build still reach Revenge? Do players start mixing? |
+| Do weapons change during a run? | Undecided. [[The two blades]] suggests the same pair every time, with powers that grow. Three options: always the same pair, full weapon swaps like Quadropus Rampage, or one fixed dagger and one stolen from a boss. | Try rough versions in the playground and compare how they feel. |
 | How does growth read? | [[Player 01#G · How he shows stolen power\|Eight options]] from the first round, and one per character in [[Player 02]]. | Ask a viewer to tell the start of a run from the end without the HUD. |
 
 ## Next combat decisions

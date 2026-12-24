@@ -4,6 +4,8 @@
 
 ![[Game/Media/Combat/First.png|190]] ![[Game/Media/Combat/Second.png|190]] ![[Game/Media/Combat/Third.png|190]]
 
+**First red, second blue, third both.** Each cut fills its own side of the Rage bar, and its sparks have the same color. In [[Revenge]] all of them are purple. See [[The two blades]].
+
 Tap once per strike. The next press can be queued during the current attack. Facing locks when a strike starts. The mouse button attacks along that heading.
 
 | Cut | Windup | Active | Recovery | Area | Step |

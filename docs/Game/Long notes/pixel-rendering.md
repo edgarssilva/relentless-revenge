@@ -35,11 +35,24 @@ Landing discharges six traveling arcs across the paving over 0.92 seconds. Both 
 
 ## Player lightning
 
-F4 cycles through reactive, sustained and off. Reactive is the default. It gives the player a short discharge every 3.2 seconds and full intensity during dashes and Revenge. Sustained keeps the arcs visible between actions. F1 disables the entire effect along with the rest of the pixel styling. The aura has no effect on damage or movement.
+Lightning belongs to the blue blade, see [[The two blades]]. F4 cycles through reactive, sustained and off. Reactive is the default and shows arcs on his body only in Revenge, at half intensity. Sustained keeps them visible all the time. F1 disables the entire effect along with the rest of the pixel styling. The aura has no effect on damage or movement.
 
 One bolt rises while the other strikes a walkable spot near the player. The contact stays fixed for 0.30 seconds while the bolt changes shape. It follows the slab during ground shockwaves. A brief flash and sparks mark the impact. If no suitable spot exists, both bolts rise.
 
-The animation follows the snapped model's feet. In `src/rendering/shaders/electricity.wesl`, the same segments drive the white-blue stroke, local light falloff and a broken reflection on the floor. The depth test hides strokes behind nearer geometry. Lighting uses the visible surface normal and distance to each segment, without casting additional shadows. The reflection assumes a flat floor at the map height.
+The animation follows the snapped model's feet. In `src/rendering/shaders/electricity.wesl`, the same segments drive the violet stroke, local light falloff and a broken reflection on the floor. The depth test hides strokes behind nearer geometry. Lighting uses the visible surface normal and distance to each segment, without casting additional shadows. The reflection assumes a flat floor at the map height.
+
+## Blade effects
+
+Each effect takes its color from the blade that made it. All of them turn violet in Revenge.
+
+| Effect | Code | Notes |
+| --- | --- | --- |
+| Cuts | `swoosh.rs`, `swoosh.wesl` | Colors are `cut` in `red_blade`, `blue_blade` and `both_blades` of `assets/colors.yaml`. The third cut uses red and blue together |
+| Flip ring | `BrushRing` in `swoosh.rs`, `ring.wesl` | A dry brush ring that runs outward and breaks up |
+| Dash smoke | `smoke.rs`, `streak.wesl` | One stroke from where he stood to where he is. It hangs 4 units behind him and fades in 0.30 seconds |
+| Mist under the Rage bar | `feedback.rs`, `canvas.wesl` | `PixelCanvas::bars` holds the end of the red side, the start of the blue side and whether Revenge is on |
+
+The screen border leaves the top to the mist of the bar and curls into the upper corners.
 
 ## Pixel lights
 
@@ -90,11 +103,13 @@ Shader paths above are relative to `src/rendering/`. The shaders are embedded, s
 
 ## Buffer contracts
 
-The **Rogue palette** material embeds a 25×3 sRGB texture. A face’s U coordinate selects a column. `toon.wesl` reads the shadow, body or light row with an unfiltered texel load. For player geometry, the lowest red bit in the normal prepass flags a UV-mapped mesh and the other nine bits store normal X. This lets the post-process preserve the painted colors while still adding outlines and scene effects.
+The **Rogue palette** material uses a 25×3 sRGB texture. `repaint.rs` makes three of them from `assets/colors.yaml`: his body and one for each dagger. The one inside the model is only for Blender. A face’s U coordinate selects a column. `toon.wesl` reads the shadow, body or light row with an unfiltered texel load. For player geometry, the lowest red bit in the normal prepass flags a UV-mapped mesh and the other nine bits store normal X. This lets the post-process preserve the painted colors while still adding outlines and scene effects.
 
 The RGB10A2 normal prepass uses alpha values 0–3 for stone, player, enemy and generic geometry. For enemies the lowest three bits of each RGB channel carry a mesh tag. Red holds the attack, boss and elite flags. Green and blue hold the six-bit owner ID. All primitives on an actor share the same tag. IDs are local to one frame and wrap after 64 owners. Keep the encoder in `toon_prepass.wesl` and decoder in `outlines.wesl` in sync.
 
-The palette uniform holds precomputed adjacent indices and a packed lookup for authored sRGB colors. A lookup miss falls back to OKLab. After changing swatches, run `cargo test rendering::palette` to check for collisions. Update the hash in both Rust and WESL if needed.
+The palette uniform holds precomputed adjacent indices and a packed lookup for authored sRGB colors. A lookup miss falls back to OKLab. When two swatches of `assets/colors.yaml` share a slot, `colors.rs` moves the second by a step too small to see. Keep `lookup_slot` there and the key in `palette.wesl` in sync.
+
+Shaders ask for the other colors by name from `super::colors`. That file is written by `shader_module` in `colors.rs` and replaced when the colors change.
 
 ## Visual checks
 

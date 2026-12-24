@@ -2,6 +2,10 @@
 
 # Dash
 
+![[Game/Media/Combat/Dash strike.png|440]]
+
+**The red blade** · He vanishes into black and red smoke, purple in [[Revenge]]. It is gone 0.3 seconds after he lands and does no damage. [[Damaging Dash]] adds lightning from the **blue blade**. See [[The two blades]].
+
 **Space** · Aim with movement, or use the last facing direction. Dash starts when free to move and charged. It takes priority if you press attack and dash together.
 
 | Style | Distance | Recharge |

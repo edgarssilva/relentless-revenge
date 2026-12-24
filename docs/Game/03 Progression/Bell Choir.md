@@ -2,6 +2,9 @@
 
 # Bell Choir
 
+> [!note] Planned · [[The two blades]]
+> A red and a blue pick together, so it becomes **purple**.
+
 ![[Game/Media/Combat/Wounded pack.png|295]] ![[Game/Media/Combat/Bell Choir burst.png|295]]
 
 *An origin burst kills the two nearest enemies. Their bursts reach the Eye.*

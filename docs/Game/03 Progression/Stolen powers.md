@@ -2,6 +2,9 @@
 
 # Stolen powers
 
+> [!note] Planned · [[The two blades]]
+> Every power below belongs to the red blade, the blue blade, or both. The first list is on that page. The table here does not have it yet.
+
 **The first time a skill appears, it is aimed at you. The second time, you aim it.**
 
 Keep the three cuts, Space to dash, the XP level 6 flip and automatic [[Revenge]]. Build on those inputs. The first two powers below are playable. Their owners are new designs. Everything from 10 onward is proposed.

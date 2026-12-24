@@ -4,7 +4,7 @@
 
 ![[Archive/player-concepts/set-021.png|630]]
 
-**Set 02.1** · The [[The rogue|scarf rogue]] carries this pair. The earlier rig is available through `--blade-study`.
+**Set 02.1** · The [[The rogue|scarf rogue]] carries this pair in the game today. The new blades in [[Weapon 08]] will replace it. The earlier rig is available through `--blade-study`.
 
 | Bloodthorn | Ashen |
 | --- | --- |

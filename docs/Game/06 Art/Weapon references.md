@@ -2,6 +2,14 @@
 
 # Weapon references
 
+**Newest** · all of these led to [[Weapon 01]], twelve pairs to pick from, and then to the final blades in [[Weapon 08]].
+
+## The first two you named
+
+![[Media/References/Demon daggers.png|184]] ![[Media/References/R154 Emiya.jpg|280]]
+
+The demon daggers you sent on 9 December, and Emiya, who you named the same day. Black with red, against pale. The full color blades in [[Weapon 04]] come straight from the demon daggers.
+
 ## Curves and color reversal
 
 ![[Archive/player-concepts/references/pair.png|184]] ![[Archive/player-concepts/references/curve.png|415]]
