@@ -11,8 +11,11 @@ use crate::{
     collision::BodyLayers,
     movement::easing::EaseTo,
     state::State,
-    stats::{Cooldown, CriticalHit, Damage, Revenge},
+    stats::{Cooldown, CriticalHit, Damage, Health, Revenge},
 };
+
+/// How far a cut pushes them.
+const KNOCKBACK: f32 = 7.0;
 
 #[derive(Component)]
 pub struct Attack;
@@ -189,6 +192,7 @@ pub fn charge_phase_system(
         Option<&CriticalHit>,
         Option<&Revenge>,
         Option<&State>,
+        Option<&Health>,
         &Transform,
         Entity,
     )>,
@@ -196,7 +200,7 @@ pub fn charge_phase_system(
     time: Res<Time>,
     mut commands: Commands,
 ) {
-    for (mut charge_phase, build, damage, crit, revenge, state, transform, entity) in &mut query {
+    for (mut charge_phase, build, damage, crit, revenge, state, health, transform, entity) in &mut query {
         charge_phase.timer.tick(time.delta());
         if charge_phase.timer.is_finished() {
             let forward = charge_phase.forward;
@@ -221,19 +225,30 @@ pub fn charge_phase_system(
                 (damage.amount as f32 * step.damage_scale * rage_multiplier * crit_multiplier)
                     .round() as u32,
             );
-            if matches!(state, Some(State::Attacking(2)))
-                && build.is_some_and(|b| b.has(RunUpgrade::EchoingSteel))
-            {
+            let combo = match state {
+                Some(State::Attacking(index)) => *index,
+                _ => 0,
+            };
+            let has = |power| build.is_some_and(|build| build.has(power));
+            // Seconds until the same cut comes again, how much of its damage, and how much
+            // further: the first one has pushed them away by then.
+            let echo = (combo == 2 && has(RunUpgrade::EchoingSteel)).then_some((0.32, 0.5, 0.0));
+            let hurt = health.is_some_and(Health::below_half);
+            let twice = (hurt && has(RunUpgrade::LastRage)).then_some((0.09, 1.0, KNOCKBACK));
+            for (delay, part, push) in echo.into_iter().chain(twice) {
                 if let StrikePattern::Forward { size } = step.pattern {
                     commands.spawn((
                         Phantom(entity),
                         PendingCut {
-                            delay: Timer::from_seconds(0.32, TimerMode::Once),
+                            delay: Timer::from_seconds(delay, TimerMode::Once),
                             size,
-                            damage: Damage::new(damage.amount.div_ceil(2)),
+                            combo,
+                            damage: Damage::new((damage.amount as f32 * part).ceil() as u32),
                         },
-                        Transform::from_translation(transform.translation + swing)
-                            .with_rotation(Quat::from_rotation_z(forward.to_angle())),
+                        Transform::from_translation(
+                            transform.translation + swing + (forward * push).extend(0.0),
+                        )
+                        .with_rotation(Quat::from_rotation_z(forward.to_angle())),
                     ));
                 }
             }
@@ -243,7 +258,7 @@ pub fn charge_phase_system(
                 step.active,
                 damage,
                 Knockback {
-                    force: 7.,
+                    force: KNOCKBACK,
                     direction: radius.is_none().then_some(forward),
                 },
                 true,
@@ -262,10 +277,7 @@ pub fn charge_phase_system(
                     if let StrikePattern::Forward { size } = step.pattern {
                         swing.insert(DaggerSwing {
                             size,
-                            combo: match state {
-                                Some(State::Attacking(index)) => *index,
-                                _ => 0,
-                            },
+                            combo,
                             revenge: revenge.is_some_and(|r| r.active),
                         });
                     }
@@ -346,6 +358,7 @@ pub(crate) struct Phantom(pub Entity);
 pub(crate) struct PendingCut {
     delay: Timer,
     size: Vec2,
+    combo: u32,
     damage: Damage,
 }
 
@@ -361,7 +374,7 @@ pub(crate) fn echo_cuts(
         } else if cut.delay.tick(time.delta()).is_finished() {
             commands.entity(id).remove::<PendingCut>().insert((
                 AttackBundle::new(dagger_sweep(cut.size), 0.20, cut.damage, true),
-                DaggerSwing { size: cut.size, combo: 2, revenge: false },
+                DaggerSwing { size: cut.size, combo: cut.combo, revenge: false },
                 Visibility::default(),
             ));
         }
@@ -451,6 +464,35 @@ mod tests {
     }
 
     #[test]
+    fn last_rage_cuts_twice_only_below_half_health() {
+        for (life, left) in [(40, 10), (60, 20)] {
+            let mut app = combat_app();
+            app.add_systems(Update, echo_cuts.after(charge_phase_system));
+            let mut build = PlayerCombat::default();
+            build.grant(RunUpgrade::LastRage);
+            let mut health = Health::new(100);
+            health.current = life;
+            app.world_mut().spawn((
+                Player, State::Attacking(0), Damage::new(10), health,
+                Transform::from_xyz(0., 0., world_z::PLAYER),
+                ChargePhase {
+                    timer: Timer::from_seconds(0.01, TimerMode::Once),
+                    step: ComboStep::OPENING, forward: Vec2::X,
+                }, build,
+            ));
+            let target = app.world_mut().spawn((
+                crate::enemy::Enemy, Damageable, Health::new(30),
+                Transform::from_xyz(20., 0., 0.),
+                RigidBody::KinematicPositionBased, Collider::ball(2.0),
+                CollisionGroups::new(BodyLayers::ENEMY, BodyLayers::PLAYER_ATTACK),
+                ActiveCollisionTypes::all(), ActiveEvents::COLLISION_EVENTS,
+            )).id();
+            for _ in 0..14 { app.update(); }
+            assert_eq!(app.world().get::<Health>(target).unwrap().current, left);
+        }
+    }
+
+    #[test]
     fn echo_repeats_once_at_the_original_position() {
         let mut app = combat_app();
         app.add_systems(Update, echo_cuts.after(charge_phase_system));
@@ -515,6 +557,7 @@ mod tests {
         let mut build = PlayerCombat::default();
         build.grant(RunUpgrade::Backblast);
         build.grant(RunUpgrade::SplitBell);
+        build.grant(RunUpgrade::BellChoir);
         let mut input = ActionState::default();
         input.press(&PlayerActions::Dash);
         let player = app.world_mut().spawn((
@@ -545,14 +588,14 @@ mod tests {
     }
 
     #[test]
-    fn split_bell_only_chains_with_backblast_and_each_kill_rings_once() {
+    fn split_bell_only_chains_as_a_choir_and_each_kill_rings_once() {
         use crate::player::combat::{PlayerCombat, RunUpgrade};
         for choir in [false, true] {
             let mut app = combat_app();
             let mut build = PlayerCombat::default();
             build.grant(RunUpgrade::SplitBell);
             if choir {
-                build.grant(RunUpgrade::Backblast);
+                build.grant(RunUpgrade::BellChoir);
             }
             app.world_mut().spawn((
                 Player, build, Damage::new(10),

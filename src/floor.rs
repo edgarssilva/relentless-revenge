@@ -2,7 +2,7 @@ use bevy::ecs::hierarchy::Children;
 use bevy::ecs::message::{Message, MessageReader, MessageWriter};
 use bevy::ecs::schedule::IntoScheduleConfigs;
 use bevy::input::ButtonInput;
-use bevy::prelude::{in_state, info, warn, IVec2, Query, Transform, Update, With, Without};
+use bevy::prelude::{in_state, In, info, warn, IVec2, Query, Transform, Update, With, Without};
 use bevy::{
     math::Vec2,
     prelude::{App, Commands, Entity, KeyCode, Mesh, Plugin, Res, ResMut, Resource},
@@ -14,6 +14,7 @@ use turborand::{SeededCore, TurboRand};
 use crate::attack::{Attack, AttackPhase, ChargePhase, RecoverPhase};
 use crate::boss::{spawn_slime, Boss, BossKind, HookReady};
 use crate::controller::{Combo, Controlled, DASH_DISTANCE};
+use crate::drops::Drop;
 use crate::game_states::ingame::InGameSet;
 use crate::helper::IsometricCameraFollow;
 use crate::layers::world_z;
@@ -30,12 +31,13 @@ use crate::player::powers;
 use crate::player::{
     combat::{PlayerCombat, RunUpgrade},
     dash::DashStrike,
+    items::{Item, Items},
     spawn_player_entity, Player,
 };
 use crate::progression::pick::Piece;
 use crate::rendering::{cinematic, ToonMaterial};
 use crate::state::State;
-use crate::stats::{CriticalHit, Health, XP};
+use crate::stats::{CriticalHit, Damage, Health, Revenge, XP};
 use crate::{
     enemy::{EnemyKind, EyeBolt},
     GameState,
@@ -52,6 +54,8 @@ pub struct FloorResource {
     /// Powers he can still take on this floor, once the portal is open.
     pub(crate) pending_relics: u8,
     pub(crate) relic_offer: Vec<Piece>,
+    /// What elites left behind. It does not follow him down.
+    pub(crate) drops: Vec<Drop>,
 }
 
 /// A power waits at the portal of these floors. Each boss he beat before adds one more.
@@ -184,6 +188,7 @@ fn playtest_keys(
             (KeyCode::F6, RunUpgrade::SmokeForm),
             (KeyCode::Digit1, RunUpgrade::Backblast),
             (KeyCode::Digit2, RunUpgrade::SplitBell),
+            (KeyCode::Digit3, RunUpgrade::BellChoir),
         ] {
             if keys.just_pressed(key) {
                 combat.grant(power);
@@ -213,6 +218,18 @@ fn reset_playtest_player(
         chance: 0.0,
         multiplier: manifest.player_data.crit_multiplier,
     });
+    commands.run_system_cached_with(give, (player, panel.items()));
+}
+
+fn give(
+    In((player, found)): In<(Entity, Vec<Item>)>,
+    mut players: Query<(&mut Items, &mut Health, &mut Damage, &mut Revenge)>,
+) {
+    if let Ok((mut items, mut health, mut damage, mut rage)) = players.get_mut(player) {
+        for item in found {
+            items.take(item, &mut health, &mut damage, &mut rage);
+        }
+    }
 }
 
 pub(crate) fn generate_floor(
@@ -225,7 +242,7 @@ pub(crate) fn generate_floor(
     playtest: Res<CombatPlaytest>,
     lab: Option<Res<crate::playground::Playground>>,
     pickups: Query<Entity, With<Pickup>>,
-    effects: Query<Entity, bevy::prelude::Or<(With<EyeBolt>, With<crate::attack::RelicBurst>, With<crate::attack::Phantom>)>>,
+    effects: Query<Entity, bevy::prelude::Or<(With<EyeBolt>, With<crate::attack::RelicBurst>, With<crate::attack::Phantom>, With<crate::player::evolve::Storm>)>>,
     mut commands: Commands,
 ) {
     if requests.is_empty() {
@@ -282,6 +299,7 @@ pub(crate) fn generate_floor(
         commands.entity(entity).try_despawn();
     }
     floor.relic_offer.clear();
+    floor.drops.clear();
     if !playtest.0 && RELIC_FLOORS.contains(&next_floor) {
         floor.pending_relics += 1;
     }
@@ -433,6 +451,7 @@ fn spawn_enemies(
     playtest: Res<CombatPlaytest>,
     lab: Option<Res<crate::playground::Playground>>,
     map: Res<MapResource>,
+    finds: Query<&Items, With<Player>>,
 ) {
     let (Some(event), Some(domain)) = (events.read().last(), floor.domain.as_ref()) else {
         return;
@@ -535,11 +554,8 @@ fn spawn_enemies(
     let count = rooms.iter().map(Vec::len).sum();
     let mut remaining = spread_spawns(rooms, count);
     // Replace a distant regular spawn. Never take a slot from the dash tutorial.
-    let elite = domain
-        .elites
-        .iter()
-        .find(|(depth, _)| *depth == floor.floor)
-        .map(|(_, name)| name.as_str());
+    let crown = finds.iter().any(|items| items.has(Item::CrackedCrown));
+    let elite = scheduled_elite(&domain.elites, floor.floor, crown);
     let mut elite_spawn = None;
     if let Some(name) = elite {
         if let (Some(kind), Some(data)) = (EnemyKind::from_name(name), manifest.get_by_name(name)) {
@@ -591,6 +607,15 @@ fn spawn_enemies(
         let entity = model.spawn(&mut commands, data, position, event.player_pos);
         floor.enemies.push(entity);
     }
+}
+
+/// With the Cracked Crown every floor has one: the next one of this region, or its last.
+fn scheduled_elite(elites: &[(u32, String)], depth: u32, always: bool) -> Option<&str> {
+    elites
+        .iter()
+        .find(|(floor, _)| if always { *floor >= depth } else { *floor == depth })
+        .or_else(|| elites.last().filter(|_| always))
+        .map(|(_, name)| name.as_str())
 }
 
 fn weighted_enemy<'a, T, U>(pool: &'a [(u32, T, U)], rand: &Rng) -> Option<&'a (u32, T, U)> {
@@ -656,7 +681,7 @@ fn spread_spawns(mut rooms: Vec<Vec<Vec2>>, count: usize) -> Vec<Vec2> {
     positions
 }
 
-fn enemy_killed(
+pub(crate) fn enemy_killed(
     mut event: MessageReader<EnemyKilledMessage>,
     mut level: ResMut<FloorResource>,
     mut commands: Commands,
@@ -671,6 +696,14 @@ fn enemy_killed(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_crown_puts_an_elite_on_every_floor() {
+        let elites = [(9, "Echo".into()), (14, "Cinder".into())];
+        let who = |depth, crown| scheduled_elite(&elites, depth, crown);
+        assert_eq!([6, 9, 14, 17].map(|depth| who(depth, false)), [None, Some("Echo"), Some("Cinder"), None]);
+        assert_eq!([6, 9, 11, 17].map(|depth| who(depth, true)), [Some("Echo"), Some("Echo"), Some("Cinder"), Some("Cinder")]);
+    }
 
     #[test]
     fn seal_waits_for_the_last_enemy_then_opens_before_charging() {

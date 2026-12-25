@@ -13,7 +13,7 @@ Start a normal game with `cargo run`. The fixed `--combat-playtest` room skips a
 - **Heavy Landing** pulls ordinary enemies within 50 units toward the fourth strike during windup. Bosses stay put. Normal runs only offer this relic once the flip is unlocked.
 - **Backblast** hits enemies within 24 units of your starting position for 75% of dagger damage, including active Revenge. Let enemies crowd around you before dashing away.
 - **Split Bell** makes dagger and flip kills burst for one base dagger hit within 32 units. Target the weakest enemy in a group first.
-- **Bell Choir** activates automatically with both relics. Backblast and bell kills also burst. Each enemy can ring once. The movement damage from Demon Slime stays separate.
+- **Bell Choir** comes from the next elite once he has both relics. Backblast and bell kills also burst. Each enemy can ring once. The movement damage from Demon Slime stays separate.
 - **Floors 3 and 4** reveal the floor 5 boss on the HUD. Demon Slime always appears until its first defeat. After that, each new run has an equal chance of either boss. Demon Slime grants damaging dash. The ice-colored Bell Keeper uses the slime model and replaces the projectile spread with a pull. Its Chain Hook pulls the closest enemy in front of you on the first swing after dashing. Against bosses it pulls you instead. A miss spends the hook.
 - **Esc** pauses the game. Review permanent upgrades, resume with Esc or click Resume. Quitting to desktop asks for confirmation and ends the current run.
 - **After defeat or victory**, click an upgrade or press **1** for damage or **2** for health. Each stat has ten ranks, from 100 to 2,070 coins. At 50 combat dashes, **3** cycles between Standard, Sidestep and Long Stride. Both styles unlock together in this prototype. Dashes count once at startup within a living enemy’s notice range.
@@ -23,11 +23,11 @@ Start a normal game with `cargo run`. The fixed `--combat-playtest` room skips a
 
 Run `cargo run -- --combat-playtest` and press **P** to pause and open the panel. Click any combination of powers. Heavy Landing selects Flip Finisher automatically. Press **Enter** or click **Restart with selection** to retry the same encounter. Press **P** again to cancel. **F5** replays the last applied selection. Use **Clear all** and **Enter** for an unmodified run.
 
-Try Heavy Landing with Split Bell. Pull a pack together on the fourth swing and let the first kill damage the rest. Add Backblast and dash out to trigger Bell Choir.
+Try Heavy Landing with Split Bell. Pull a pack together on the fourth swing and let the first kill damage the rest. Add Backblast and Bell Choir and dash out.
 
 ### Quick shortcuts
 
-In the fixed room, press **1** for Backblast, **2** for Split Bell, or both for Bell Choir. Press **F5** to discard shortcut additions. Try wounding the front of a pack, drawing the others close and dashing out. Amber rings show each burst. Compare the same pull with just one relic.
+In the fixed room, press **1** for Backblast, **2** for Split Bell, then **3** for Bell Choir. Press **F5** to discard shortcut additions. Try wounding the front of a pack, drawing the others close and dashing out. Amber rings show each burst. Compare the same pull with just one relic.
 
 ## Design proposals
 

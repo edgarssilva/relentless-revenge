@@ -104,7 +104,7 @@ fn roll(build: &PlayerCombat) -> Vec<RunUpgrade> {
     let mut left: Vec<_> = RELICS
         .into_iter()
         .filter(|&power| !build.has(power))
-        .filter(|power| power.needs().is_none_or(|move_| build.has(move_)))
+        .filter(|power| power.needs().iter().all(|&first| build.has(first)))
         .collect();
     Rng::new().shuffle(&mut left);
     left.truncate(SIDES.len());

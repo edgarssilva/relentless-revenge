@@ -3,6 +3,7 @@ use bevy::prelude::*;
 
 use super::{
     combat::{PlayerCombat, RunUpgrade},
+    items::{Item, Items},
     Player,
 };
 use crate::{
@@ -18,7 +19,10 @@ const EXTRA: [RunUpgrade; 4] = [
 ];
 
 fn options() -> impl Iterator<Item = RunUpgrade> {
-    EXTRA.into_iter().chain(RELICS)
+    EXTRA
+        .into_iter()
+        .chain(RELICS)
+        .chain(RunUpgrade::EVOLUTIONS)
 }
 
 #[derive(Resource, Default)]
@@ -26,19 +30,37 @@ pub(crate) struct PowerPanel {
     open: bool,
     draft: Vec<RunUpgrade>,
     applied: Vec<RunUpgrade>,
+    items: Vec<Item>,
 }
 
 impl PowerPanel {
     fn toggle(&mut self, power: RunUpgrade) {
         if self.draft.contains(&power) {
-            self.draft
-                .retain(|&p| p != power && p.needs() != Some(power));
+            self.drop(power);
         } else {
-            if let Some(first) = power.needs().filter(|first| !self.draft.contains(first)) {
-                self.draft.push(first);
-            }
+            self.add(power);
+        }
+    }
+
+    /// What it needs comes with it, and goes with it.
+    fn add(&mut self, power: RunUpgrade) {
+        for &first in power.needs() {
+            self.add(first);
+        }
+        if !self.draft.contains(&power) {
             self.draft.push(power);
         }
+    }
+
+    fn drop(&mut self, power: RunUpgrade) {
+        self.draft.retain(|&other| other != power);
+        for other in options().filter(|other| other.needs().contains(&power)) {
+            self.drop(other);
+        }
+    }
+
+    pub fn items(&self) -> Vec<Item> {
+        self.items.clone()
     }
 
     pub fn build(&self) -> PlayerCombat {
@@ -60,6 +82,7 @@ pub(crate) struct Overlay;
 #[derive(Component, Clone, Copy)]
 pub(crate) enum Choice {
     Power(RunUpgrade),
+    Item(Item),
     Clear,
     Apply,
 }
@@ -94,7 +117,7 @@ pub(crate) fn spawn(mut commands: Commands, game: Res<GameAssets>) {
                 .spawn((
                     Node {
                         width: percent(96),
-                        max_width: px(560),
+                        max_width: px(1180),
                         max_height: percent(98),
                         padding: UiRect::all(px(12)),
                         row_gap: px(3),
@@ -112,11 +135,20 @@ pub(crate) fn spawn(mut commands: Commands, game: Res<GameAssets>) {
                         words(|c| c.tools.powers_title),
                     ));
                     panel.spawn((Summary, Text::default(), font.clone()));
-                    for (choice, label) in options()
+                    let mut list = panel.spawn(Node {
+                        flex_wrap: FlexWrap::Wrap,
+                        row_gap: px(3),
+                        ..default()
+                    });
+                    list.with_children(|panel| for (choice, label) in options()
                         .map(|power| {
                             let (name, line) = power.words();
                             (Choice::Power(power), format!("{name}   {line}"))
                         })
+                        .chain(Item::ALL.map(|item| {
+                            let (name, line) = item.words();
+                            (Choice::Item(item), format!("{name}   {line}"))
+                        }))
                         .chain([
                             (Choice::Clear, "Clear all".into()),
                             (Choice::Apply, "Enter   /   Restart with selection".into()),
@@ -127,6 +159,7 @@ pub(crate) fn spawn(mut commands: Commands, game: Res<GameAssets>) {
                                 Hovered::default(),
                                 choice,
                                 Node {
+                                    width: percent(50),
                                     height: px(32),
                                     min_height: px(0),
                                     padding: UiRect::horizontal(px(10)),
@@ -136,7 +169,7 @@ pub(crate) fn spawn(mut commands: Commands, game: Res<GameAssets>) {
                                 BackgroundColor::default(),
                             ))
                             .with_child((Text::new(label), font.clone(), Pickable::IGNORE));
-                    }
+                    });
                 });
         });
 }
@@ -148,7 +181,7 @@ pub(crate) fn update(
     mut overlay: Query<&mut Node, With<Overlay>>,
     mut buttons: Query<(&Choice, &Hovered, &mut BackgroundColor)>,
     mut summary: Query<&mut Text, With<Summary>>,
-    players: Query<&PlayerCombat, With<Player>>,
+    players: Query<(&PlayerCombat, &Items), With<Player>>,
     mut time: ResMut<Time<Virtual>>,
     mut requests: MessageWriter<TriggerNextFloorMessage>,
 ) {
@@ -158,12 +191,12 @@ pub(crate) fn update(
     if keys.just_pressed(KeyCode::KeyP) {
         panel.open = !panel.open;
         if panel.open {
-            panel.draft = match players.single() {
-                Ok(build) => options()
-                    .filter(|&p| build.has(p))
-                    .collect(),
-                Err(_) => panel.applied.clone(),
-            };
+            if let Ok((build, items)) = players.single() {
+                panel.draft = options().filter(|&p| build.has(p)).collect();
+                panel.items = items.held().to_vec();
+            } else {
+                panel.draft = panel.applied.clone();
+            }
             time.pause();
         }
     }
@@ -173,7 +206,14 @@ pub(crate) fn update(
             if interaction.0 && mouse.just_released(MouseButton::Left) {
                 match *choice {
                     Choice::Power(power) => panel.toggle(power),
-                    Choice::Clear => panel.draft.clear(),
+                    Choice::Item(item) if panel.items.contains(&item) => {
+                        panel.items.retain(|&other| other != item);
+                    }
+                    Choice::Item(item) => panel.items.push(item),
+                    Choice::Clear => {
+                        panel.draft.clear();
+                        panel.items.clear();
+                    }
                     Choice::Apply => apply = true,
                 }
             }
@@ -197,6 +237,7 @@ pub(crate) fn update(
     for (choice, interaction, mut color) in &mut buttons {
         let selected = match choice {
             Choice::Power(p) => panel.draft.contains(p),
+            Choice::Item(item) => panel.items.contains(item),
             Choice::Apply => true,
             Choice::Clear => false,
         };
@@ -210,17 +251,8 @@ pub(crate) fn update(
         color.set_if_neq(BackgroundColor(paint.color()));
     }
     if let Ok(mut text) = summary.single_mut() {
-        let choir = panel.draft.contains(&RunUpgrade::Backblast)
-            && panel.draft.contains(&RunUpgrade::SplitBell);
-        **text = format!(
-            "{} selected   /   {}",
-            panel.draft.len(),
-            if choir {
-                "Bell Choir active"
-            } else {
-                "Click powers to toggle"
-            }
-        );
+        let count = panel.draft.len() + panel.items.len();
+        **text = format!("{count} selected   /   Click to toggle");
     }
 }
 
@@ -239,9 +271,9 @@ mod tests {
         panel.applied = panel.draft.clone();
         let build = panel.build();
         assert!(options().all(|p| build.has(p)));
-        assert!(build.bell_choir());
         panel.toggle(FlipFinisher);
         assert!(!panel.draft.contains(&HeavyLanding));
+        assert!(!panel.draft.contains(&EyeOfTheStorm));
         panel.toggle(HeavyLanding);
         assert!(panel.draft.contains(&FlipFinisher));
         panel.applied = panel.draft.clone();

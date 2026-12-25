@@ -69,6 +69,11 @@ pub(crate) enum RunUpgrade {
     HeavyLanding,
     SmokeForm,
     LiveSmoke,
+    BellChoir,
+    NeedleDance,
+    LastRage,
+    Thundercloud,
+    EyeOfTheStorm,
 }
 
 impl RunUpgrade {
@@ -78,12 +83,26 @@ impl RunUpgrade {
         (PlayerCombat::FINISHER_LEVEL, Self::FlipFinisher),
     ];
 
-    /// It does nothing without this one.
-    pub fn needs(self) -> Option<Self> {
+    /// Two powers grown into one. An elite drops it once he has both, and both stay.
+    pub const EVOLUTIONS: [Self; 5] = [
+        Self::BellChoir,
+        Self::NeedleDance,
+        Self::LastRage,
+        Self::Thundercloud,
+        Self::EyeOfTheStorm,
+    ];
+
+    /// It does nothing without these. For an evolution they are its two parts.
+    pub fn needs(self) -> &'static [Self] {
         match self {
-            Self::HeavyLanding => Some(Self::FlipFinisher),
-            Self::LiveSmoke => Some(Self::SmokeForm),
-            _ => None,
+            Self::HeavyLanding => &[Self::FlipFinisher],
+            Self::LiveSmoke => &[Self::SmokeForm],
+            Self::BellChoir => &[Self::Backblast, Self::SplitBell],
+            Self::NeedleDance => &[Self::Ambush, Self::LooseSpring],
+            Self::LastRage => &[Self::BloodPrice, Self::QuickHands],
+            Self::Thundercloud => &[Self::Cleave, Self::LiveSmoke],
+            Self::EyeOfTheStorm => &[Self::HeavyLanding, Self::FlipFinisher],
+            _ => &[],
         }
     }
 
@@ -105,6 +124,11 @@ impl RunUpgrade {
             Self::HeavyLanding => ("Heavy Landing", "The flip pulls enemies in"),
             Self::SmokeForm => ("Smoke", "Right click and nothing can touch you"),
             Self::LiveSmoke => ("Live Smoke", "Your smoke shocks whoever you touch"),
+            Self::BellChoir => ("Bell Choir", "Bursts that kill set off more bursts"),
+            Self::NeedleDance => ("Needle Dance", "A kill after a dash readies the next one"),
+            Self::LastRage => ("Last Rage", "Below half health every cut hits twice"),
+            Self::Thundercloud => ("Thundercloud", "Your first cut in smoke strikes everyone near"),
+            Self::EyeOfTheStorm => ("Eye of the Storm", "Lightning keeps striking where you flip"),
         }
     }
 
@@ -124,7 +148,12 @@ impl RunUpgrade {
             Self::HeavyLanding
             | Self::EchoingSteel
             | Self::Cleave
-            | Self::LongBlades => Blade::Both,
+            | Self::LongBlades
+            | Self::BellChoir
+            | Self::NeedleDance
+            | Self::LastRage
+            | Self::Thundercloud
+            | Self::EyeOfTheStorm => Blade::Both,
         }
     }
 }
@@ -166,8 +195,23 @@ impl PlayerCombat {
         &self.upgrades
     }
 
-    pub fn bell_choir(&self) -> bool {
-        self.has(RunUpgrade::SplitBell) && self.has(RunUpgrade::Backblast)
+    /// What this one would complete, together with something he has.
+    pub fn completes(&self, part: RunUpgrade) -> Option<RunUpgrade> {
+        RunUpgrade::EVOLUTIONS.into_iter().find(|&power| {
+            let parts = power.needs();
+            !self.has(part)
+                && parts.contains(&part)
+                && parts.iter().all(|&other| other == part || self.has(other))
+        })
+    }
+
+    /// For the lists: an evolution stands there instead of its two parts.
+    pub fn shown(&self) -> impl Iterator<Item = RunUpgrade> + '_ {
+        self.upgrades.iter().copied().filter(|part| {
+            !RunUpgrade::EVOLUTIONS
+                .iter()
+                .any(|&power| self.has(power) && power.needs().contains(part))
+        })
     }
 
     pub fn steps(&self) -> &[ComboStep] {
@@ -219,7 +263,34 @@ impl PlayerCombat {
             | RunUpgrade::Backblast
             | RunUpgrade::SplitBell
             | RunUpgrade::BloodPrice
-            | RunUpgrade::Ambush => {}
+            | RunUpgrade::Ambush
+            | RunUpgrade::BellChoir
+            | RunUpgrade::NeedleDance
+            | RunUpgrade::LastRage
+            | RunUpgrade::Thundercloud
+            | RunUpgrade::EyeOfTheStorm => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_second_half_of_a_pair_says_what_it_completes() {
+        let mut build = PlayerCombat::default();
+        assert_eq!(build.completes(RunUpgrade::Ambush), None);
+        build.grant(RunUpgrade::LooseSpring);
+        let whole = Some(RunUpgrade::NeedleDance);
+        assert_eq!(build.completes(RunUpgrade::Ambush), whole);
+        assert_eq!(build.completes(RunUpgrade::LooseSpring), None);
+        build.grant(RunUpgrade::Ambush);
+        build.grant(RunUpgrade::LongBlades);
+        build.grant(RunUpgrade::NeedleDance);
+        // Both parts still work, the lists only show what they became.
+        assert!(build.has(RunUpgrade::Ambush));
+        let shown: Vec<_> = build.shown().collect();
+        assert_eq!(shown, [RunUpgrade::LongBlades, RunUpgrade::NeedleDance]);
     }
 }

@@ -48,6 +48,9 @@ impl Plugin for InGamePlugin {
     fn build(&self, app: &mut App) {
         crate::progression::register(app);
         crate::player::smoke_form::register(app);
+        crate::player::evolve::register(app);
+        crate::player::items::register(app);
+        crate::drops::register(app);
         app.init_resource::<Words>()
             .init_resource::<crate::player::hood::HoodOff>()
             .add_message::<PlayerHit>()

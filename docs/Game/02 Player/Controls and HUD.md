@@ -10,6 +10,7 @@
 | Hold left click or J, then let go | The [[Flip finisher\|flip]], from level 6 |
 | Space | Dash along movement, or the way he last walked |
 | Right click or K | Turn into [[Smoke\|smoke]], from level 3 |
+| E | Take an [[Items and evolutions\|item]] that has a price. The others he just walks into |
 | Walk into a piece | Take that power at the portal. 1, 2 and 3 also work, for the left, lower and right one |
 | Hold Tab | Inspect gold, damage, speed, crit, moves, powers and style |
 | Esc | Pause, or one step back in a menu |

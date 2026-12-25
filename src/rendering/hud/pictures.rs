@@ -1,5 +1,5 @@
 //! The small pictures of the HUD. One letter is one pixel of the 640 x 360 picture.
-use crate::player::combat::RunUpgrade;
+use crate::player::{combat::RunUpgrade, items::Item};
 
 pub(super) type Art = [&'static str];
 
@@ -20,8 +20,104 @@ pub(super) fn power(upgrade: RunUpgrade) -> &'static Art {
         RunUpgrade::HeavyLanding => HEAVY_LANDING,
         RunUpgrade::SmokeForm => SMOKE,
         RunUpgrade::LiveSmoke => LIVE_SMOKE,
+        // Until the evolutions have their own, they borrow the picture of one part.
+        RunUpgrade::BellChoir => SPLIT_BELL,
+        RunUpgrade::NeedleDance => AMBUSH,
+        RunUpgrade::LastRage => BLOOD_PRICE,
+        RunUpgrade::Thundercloud => LIVE_SMOKE,
+        RunUpgrade::EyeOfTheStorm => HEAVY_LANDING,
     }
 }
+
+/// Placeholders, too.
+pub(super) fn item(item: Item) -> &'static Art {
+    match item {
+        Item::SecondShadow => SECOND_SHADOW,
+        Item::CrackedCrown => CRACKED_CROWN,
+        Item::BlackCandle => BLACK_CANDLE,
+        Item::LongNight => LONG_NIGHT,
+        Item::StormJar => STORM_JAR,
+        Item::GreedyCoin => GREEDY_COIN,
+    }
+}
+
+const SECOND_SHADOW: &Art = &[
+    "...##.....",
+    "...##.##..",
+    "..####.#..",
+    ".#.##.#.#.",
+    ".#.##.#.#.",
+    "...##..#..",
+    "..#..#..#.",
+    "..#..#..#.",
+    ".##.##.##.",
+    "..........",
+];
+
+const CRACKED_CROWN: &Art = &[
+    "..........",
+    "#...#....#",
+    "#...##...#",
+    "##.##.#.##",
+    "####.#####",
+    "#####.####",
+    "####.#####",
+    "..........",
+    "##########",
+    "..........",
+];
+
+const BLACK_CANDLE: &Art = &[
+    "....#.....",
+    "....##....",
+    "...###....",
+    "....#.....",
+    "..........",
+    "..#####...",
+    "..#####...",
+    "..#####...",
+    "..#####...",
+    ".#######..",
+];
+
+const LONG_NIGHT: &Art = &[
+    "...###....",
+    ".###......",
+    ".##.......",
+    "###.....#.",
+    "###...#...",
+    "###.......",
+    "####....#.",
+    ".####..##.",
+    "..######..",
+    "...####...",
+];
+
+const STORM_JAR: &Art = &[
+    "..######..",
+    "..........",
+    "..######..",
+    ".#...##.#.",
+    ".#..##..#.",
+    ".#.####.#.",
+    ".#..##..#.",
+    ".#.##...#.",
+    ".#......#.",
+    "..######..",
+];
+
+const GREEDY_COIN: &Art = &[
+    "...####...",
+    "..#....#..",
+    ".#..##..#.",
+    "#..#..#..#",
+    "#..#.....#",
+    "#..#.....#",
+    "#..#..#..#",
+    ".#..##..#.",
+    "..#....#..",
+    "...####...",
+];
 
 /// Four tones, from 0 for his ink to 3 for his eye.
 pub(super) const FACE: &Art = &[

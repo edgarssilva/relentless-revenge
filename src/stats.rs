@@ -12,6 +12,7 @@ use crate::{
     manifest::player::Growth,
     player::{
         combat::{PlayerCombat, RunUpgrade},
+        items::Items,
         Player, PlayerLevelUp,
     },
     progression::{LevelHealing, Save},
@@ -28,6 +29,10 @@ pub struct Health {
 impl Health {
     pub fn new(max: u32) -> Self {
         Self { current: max, max, safe: false }
+    }
+
+    pub fn below_half(&self) -> bool {
+        self.current.saturating_mul(2) < self.max
     }
 
     pub fn heal(&mut self, amount: u32) {
@@ -134,6 +139,8 @@ pub struct Revenge {
     /// Seconds this Revenge has been going.
     pub lasted: f32,
     pub total: f32,
+    /// Long Night: Revenge runs at half speed, and Rage fills slower.
+    pub long: bool,
 }
 
 impl Default for Revenge {
@@ -147,6 +154,7 @@ impl Default for Revenge {
             active: false,
             lasted: 0.0,
             total: 125.0,
+            long: false,
         }
     }
 }
@@ -156,6 +164,8 @@ impl Revenge {
     /// faster, twice as fast after another `TIRING`, so even a crowd can't feed it forever.
     const FRESH: f32 = 12.0;
     const TIRING: f32 = 8.0;
+    const LONG: f32 = 0.5;
+    const SLOW_FILL: f32 = 0.75;
 
     /// One full basic hit always fills the same amount, however strong he has become.
     /// Revenge makes his hits stronger, but they don't fill more for it.
@@ -165,7 +175,13 @@ impl Revenge {
     }
 
     pub fn fill(&mut self, rage: f32, blade: Blade) {
-        let gain = rage.min(self.total - self.amount);
+        // In Revenge hits and time slow down together, so it is the same fight twice as long.
+        let pace = match (self.long, self.active) {
+            (false, _) => 1.0,
+            (true, true) => Self::LONG,
+            (true, false) => Self::SLOW_FILL,
+        };
+        let gain = (rage * pace).min(self.total - self.amount);
         self.amount += gain;
         self.red += gain
             * match blade {
@@ -175,6 +191,15 @@ impl Revenge {
                 Blade::Blue => 0.0,
                 Blade::Both => 0.5,
             };
+    }
+
+    /// At least this part of the bar is full, zero to one. Revenge itself is left alone.
+    pub fn raise(&mut self, part: f32) {
+        let gain = self.total * part - self.amount;
+        if gain > 0.0 && !self.active {
+            self.amount += gain;
+            self.red += gain * 0.5;
+        }
     }
 
     /// The red and the blue part of the bar, zero to one.
@@ -203,12 +228,17 @@ impl Revenge {
         }
     }
 
+    /// How fast the time of Revenge runs.
+    fn pace(&self) -> f32 {
+        if self.long { Self::LONG } else { 1.0 }
+    }
+
     fn decay(&self) -> f32 {
         match self.active {
             // Up to 35% longer when both blades did the same work.
             true => {
                 let tired = 1.0 + (self.lasted - Self::FRESH).max(0.0) / Self::TIRING;
-                self.active_decay * tired / (1.0 + 0.35 * self.balance())
+                self.pace() * self.active_decay * tired / (1.0 + 0.35 * self.balance())
             }
             false => self.decay,
         }
@@ -244,6 +274,12 @@ impl Cooldown {
             // Spending the final charge leaves the first recharge running.
             self.reserve = false;
         }
+    }
+
+    /// Every dash he has, at once.
+    pub fn refill(&mut self, double: bool) {
+        self.timer.finish();
+        self.reserve |= double;
     }
 
     pub fn recharge_dash(&mut self, time: Duration, double: bool) {
@@ -301,28 +337,33 @@ pub fn level_up(
             &mut MovementSpeed,
             &mut Level,
             &mut PlayerCombat,
+            Option<&Items>,
         ),
         With<Player>,
     >,
     mut notices: MessageWriter<PlayerLevelUp>,
     mut save: Option<ResMut<Save>>,
 ) {
-    for (xp, progression, mut health, mut damage, mut speed, mut level, mut combat) in
+    for (xp, progression, mut health, mut damage, mut speed, mut level, mut combat, items) in
         query.iter_mut()
     {
         if health.current > 0 && xp.amount >= progression.xp_to_level_up(level.level) {
-            health.max += progression.0.level_health;
+            let gain = |gain: u32, scale: fn(&Items, u32) -> u32| {
+                items.map_or(gain, |items| scale(items, gain))
+            };
+            let more_health = gain(progression.0.level_health, Items::health);
+            health.max += more_health;
             let healing = save
                 .as_mut()
                 .map_or(LevelHealing::Locked, |save| save.gain_level());
             // The health he gains comes full. The rest only closes once he has earned it.
             let healed = match healing {
-                LevelHealing::Locked => progression.0.level_health,
+                LevelHealing::Locked => more_health,
                 _ => (health.max as f32 * progression.0.level_heal).round() as u32,
             };
             health.heal(healed);
             speed.speed += progression.0.level_speed;
-            damage.amount += progression.damage_gain(level.level);
+            damage.amount += gain(progression.damage_gain(level.level), Items::damage);
 
             level.level += 1;
             let learned = RunUpgrade::LEARNED
@@ -350,7 +391,7 @@ pub fn revenge_mode(mut query: Query<&mut Revenge>, time: Res<Time>) {
         }
 
         if revenge.active {
-            revenge.lasted += time.delta_secs();
+            revenge.lasted += time.delta_secs() * revenge.pace();
         }
         let before = revenge.amount;
         revenge.amount = (before - revenge.decay() * time.delta_secs()).max(0.0);
@@ -405,12 +446,13 @@ mod tests {
     #[test]
     fn fighting_makes_revenge_longer_but_never_endless() {
         // Even sides, then this many full hits every 0.4 seconds.
-        let seconds = |targets: u32| {
+        let seconds = |(targets, long): (u32, bool)| {
             let mut app = App::new();
             app.init_resource::<Time>()
                 .add_systems(Update, revenge_mode);
             let mut rage = Revenge::default();
             rage.fill(125.0, Blade::Both);
+            rage.long = long;
             let id = app.world_mut().spawn(rage).id();
             for frame in 1..12_000 {
                 app.world_mut()
@@ -427,12 +469,17 @@ mod tests {
             }
             panic!("it never ended");
         };
-        let [idle, duel, crowd, horde] = [0, 1, 5, 20].map(seconds);
+        let [idle, duel, crowd, horde] = [0, 1, 5, 20].map(|targets| seconds((targets, false)));
         println!("{idle} {duel} {crowd} {horde}");
         assert!((idle - 12.05).abs() < 0.1, "{idle}");
         assert!(duel > idle + 4.0, "{duel}");
         assert!(crowd > duel + 4.0, "{crowd}");
         assert!(horde < 120.0, "{horde}");
+        // Long Night is the same fight, twice as long.
+        for (targets, short) in [(0, idle), (1, duel)] {
+            let long = seconds((targets, true));
+            assert!((long / short - 2.0).abs() < 0.1, "{long} {short}");
+        }
     }
 
     #[test]

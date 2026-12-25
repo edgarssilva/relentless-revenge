@@ -2,9 +2,10 @@ use bevy::prelude::*;
 
 use crate::stats::{CriticalHit, Damage, Health, Money, MovementSpeed, Progression, Revenge};
 
-use super::{combat::{PlayerCombat, RunUpgrade}, Player, PlayerLevelUp};
+use super::{combat::{PlayerCombat, RunUpgrade}, items::Items, Player, PlayerLevelUp};
 use crate::{
     boss::Boss,
+    drops::Told,
     floor::{BossDefeated, CombatPlaytest, FloorResource, GenerateFloorMessage},
     map::{generation::TILE_SIZE, walkable::PortalProgress},
     progression::LevelHealing,
@@ -44,6 +45,7 @@ pub(crate) fn update_player_hud(
             &MovementSpeed,
             &Money,
             &PlayerCombat,
+            &Items,
             &Transform,
         ),
         With<Player>,
@@ -60,7 +62,7 @@ pub(crate) fn update_player_hud(
     let mut objective = String::new();
     let mut details = String::new();
 
-    if let Some((rage, damage, crit, speed, money, combat, transform)) = player {
+    if let Some((rage, damage, crit, speed, money, combat, items, transform)) = player {
         if keys.pressed(KeyCode::Tab) {
             let multiplier = rage.multiplier();
             let combo = if combat.has_finisher() {
@@ -82,7 +84,7 @@ pub(crate) fn update_player_hud(
             if combat.has(super::combat::RunUpgrade::ChainHook) {
                 details.push_str("\nChain Hook - dash then attack");
             }
-            details.push_str(&crate::progression::relics(combat));
+            details.push_str(&crate::progression::found(combat, items));
             if let Some(save) = &save {
                 details.push_str(&format!(
                     "\n{:?}   {} combat dashes",
@@ -123,6 +125,15 @@ pub(crate) fn update_player_hud(
                 None => "Final floor".to_owned(),
             };
             objective = format!("F{}  {exit}", floor.floor);
+            if let Some(drop) = floor.drops.first() {
+                let way = drop.at - position;
+                objective.push_str(&format!(
+                    "\n{} lies {}  {:.0} tiles",
+                    drop.loot.words().0,
+                    exit_direction(way),
+                    (way.length() / TILE_SIZE).ceil()
+                ));
+            }
             if matches!(floor.floor, 31..=35) {
                 objective.push_str("\nDash through blooms to poison enemies");
             }
@@ -164,6 +175,7 @@ pub(crate) fn tell_news(
     mut levels: MessageReader<PlayerLevelUp>,
     mut bosses: MessageReader<BossDefeated>,
     mut floors: MessageReader<GenerateFloorMessage>,
+    mut told: MessageReader<Told>,
     playtest: Res<CombatPlaytest>,
     floor: Res<FloorResource>,
     time: Res<Time>,
@@ -171,12 +183,14 @@ pub(crate) fn tell_news(
 ) {
     let level = levels.read().last();
     let boss = bosses.read().last();
+    let told = told.read().last();
     let entered_floor = floors.read().last().is_some() && !playtest.0;
     let boss_is_news = words
         .news()
         .is_some_and(|news| news.title.ends_with(" defeated"));
 
     let news = match (boss, level, entered_floor) {
+        (None, ..) if told.is_some() => told.map(|told| (told.title.clone(), told.line.clone())),
         (Some(boss), _, _) => Some((
             format!("{} defeated", boss.kind.name()),
             match (boss.unlocked, boss.kind) {
@@ -208,7 +222,7 @@ pub(crate) fn tell_news(
     };
 
     if let Some((title, line)) = news {
-        let level = boss.is_none() && level.is_some();
+        let level = boss.is_none() && told.is_none() && level.is_some();
         words.news = News { title, line, level };
         words.left = 2.5;
     } else if words.left > 0. {
@@ -242,6 +256,7 @@ mod tests {
         app.add_message::<GenerateFloorMessage>()
             .add_message::<BossDefeated>()
             .add_message::<PlayerLevelUp>()
+            .add_message::<Told>()
             .insert_resource(CombatPlaytest(false))
             .insert_resource(FloorResource {
                 floor: 3,

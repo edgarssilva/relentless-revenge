@@ -3,10 +3,12 @@ use bevy::prelude::*;
 
 use super::{
     letters::{BODY, TITLE},
-    pictures, rand, redraw, Pen, H, W,
+    pictures::{self, Art},
+    rand, redraw, Pen, H, W,
 };
 use crate::{
     colors::{colors, Paint},
+    drops::{Drop, Loot, REACH},
     layers::world_z,
     player::combat::RunUpgrade,
     progression::pick::Piece,
@@ -71,7 +73,7 @@ impl Offered {
         place: impl Fn(Vec3) -> Vec2,
         hero: Vec2,
         portal: Vec2,
-        choir: impl Fn(RunUpgrade) -> bool,
+        completes: impl Fn(RunUpgrade) -> Option<RunUpgrade>,
         now: f32,
     ) {
         let ground = |at: Vec2| place(at.extend(world_z::MAP));
@@ -85,7 +87,8 @@ impl Offered {
                 center
             };
             let at = from.lerp(to, t * t);
-            gem(pen, at, (13. * (1. - t * 0.8)) as i32, piece.power, *taken);
+            let (art, tones) = (pictures::power(piece.power), tones(piece.power.blade()));
+            gem(pen, at, (13. * (1. - t * 0.8)) as i32, art, tones, *taken);
         }
         let near = self
             .pieces
@@ -109,13 +112,65 @@ impl Offered {
             shadow(pen, foot, out);
             let on = near == Some(n);
             let size = if on { 15. } else { 12. };
-            aura(pen, at, piece.power.blade(), n as u32, now);
-            gem(pen, at, (size * out) as i32, piece.power, on);
+            let blade = piece.power.blade();
+            aura(pen, at, blade, n as u32, now);
+            let art = pictures::power(piece.power);
+            gem(pen, at, (size * out) as i32, art, tones(blade), on);
             if on && out >= 1. {
-                label(pen, at, center, piece.power, choir(piece.power));
+                let more = completes(piece.power).map(|whole| {
+                    let other = whole.needs().iter().find(|&&part| part != piece.power);
+                    let other = other.map_or("", |part| part.name());
+                    (format!("With {other} it can become {}", whole.name()), Blade::Both)
+                });
+                let more = more.as_ref().map(|(text, blade)| (text.as_str(), tones(*blade)[2]));
+                label(pen, at, center, piece.power.words(), more);
             }
         }
     }
+}
+
+/// What an elite left, where it fell. Items have no blade, so they stay without its color.
+pub(super) fn drops(
+    pen: &mut Pen,
+    place: impl Fn(Vec3) -> Vec2,
+    hero: Vec2,
+    drops: &[Drop],
+    now: f32,
+) {
+    let near = drops
+        .iter()
+        .map(|drop| drop.at.distance(hero))
+        .enumerate()
+        .filter(|&(_, far)| far < READ)
+        .min_by(|a, b| a.1.total_cmp(&b.1));
+    for (n, drop) in drops.iter().enumerate() {
+        let out = (drop.age / FLY).min(1.);
+        let up = 1. - (1. - out).powi(2);
+        let foot = place(drop.at.extend(world_z::MAP));
+        let bob = (now * 2.2 + n as f32 * 2.1).sin().round();
+        let at = foot - Vec2::Y * (FLOAT * up + bob);
+        shadow(pen, foot, up);
+        let far = near.filter(|&(nearest, _)| nearest == n).map(|(_, far)| far);
+        let (art, tones) = match drop.loot {
+            Loot::Item(item) => (pictures::item(item), plain()),
+            Loot::Power(power) => {
+                aura(pen, at, power.blade(), n as u32, now);
+                (pictures::power(power), tones(power.blade()))
+            }
+        };
+        let size = if far.is_some() { 15. } else { 12. };
+        gem(pen, at, (size * up) as i32, art, tones, far.is_some());
+        if let Some(far) = far.filter(|_| out >= 1.) {
+            let color = if far < REACH { colors().menus.white } else { colors().menus.quiet };
+            let more = drop.loot.has_a_price().then_some(("Press E to take it", color));
+            label(pen, at, at, drop.loot.words(), more);
+        }
+    }
+}
+
+pub(super) fn plain() -> [Paint; 4] {
+    let menus = &colors().menus;
+    [menus.black, menus.faint, menus.quiet, menus.white]
 }
 
 fn shadow(pen: &mut Pen, foot: Vec2, out: f32) {
@@ -163,9 +218,9 @@ fn aura(pen: &mut Pen, at: Vec2, blade: Blade, n: u32, now: f32) {
     }
 }
 
-fn gem(pen: &mut Pen, at: Vec2, r: i32, power: RunUpgrade, bright: bool) {
+fn gem(pen: &mut Pen, at: Vec2, r: i32, art: &Art, tones: [Paint; 4], bright: bool) {
     let (x, y) = (at.x as i32, at.y as i32);
-    let [_, deep, main, light] = tones(power.blade());
+    let [_, deep, main, light] = tones;
     let menus = &colors().menus;
     pen.gem_edge(x, y, r);
     for dy in -r..=r {
@@ -185,16 +240,20 @@ fn gem(pen: &mut Pen, at: Vec2, r: i32, power: RunUpgrade, bright: bool) {
     }
     if r >= 10 {
         let color = if bright { menus.white } else { menus.quiet };
-        pen.stamp(pictures::power(power), x - 4, y - 4, |_| color);
+        pen.stamp(art, x - 4, y - 4, |_| color);
     }
 }
 
 /// Its name and one line, on the side away from the portal.
-fn label(pen: &mut Pen, at: Vec2, portal: Vec2, power: RunUpgrade, choir: bool) {
-    let (name, line) = power.words();
+fn label(
+    pen: &mut Pen,
+    at: Vec2,
+    portal: Vec2,
+    (name, line): (&str, &str),
+    more: Option<(&str, Paint)>,
+) {
     let menus = &colors().menus;
-    let more = choir.then_some("Bell Choir: those bursts explode too");
-    let wide = [Some(line), more]
+    let wide = [Some(line), more.map(|(text, _)| text)]
         .into_iter()
         .flatten()
         .map(|text| BODY.width(text))
@@ -235,9 +294,8 @@ fn label(pen: &mut Pen, at: Vec2, portal: Vec2, power: RunUpgrade, choir: bool) 
     };
     pen.words(&TITLE, start(TITLE.width(name)), top, name, menus.white);
     pen.words(&BODY, start(BODY.width(line)), top + 19, line, menus.text);
-    if let Some(more) = more {
-        let [.., purple, _] = menus.both;
-        pen.words(&BODY, start(BODY.width(more)), top + 31, more, purple);
+    if let Some((more, color)) = more {
+        pen.words(&BODY, start(BODY.width(more)), top + 31, more, color);
     }
 }
 
@@ -272,7 +330,8 @@ mod tests {
             Vec2::new(320., 350.),
         ] {
             for power in crate::progression::RELICS {
-                label(&mut Pen(&mut data), at, Vec2::new(320., 180.), power, true);
+                let more = Some(("With Heavy Landing it can become Eye of the Storm", tones(Blade::Both)[2]));
+                label(&mut Pen(&mut data), at, Vec2::new(320., 180.), power.words(), more);
             }
         }
     }

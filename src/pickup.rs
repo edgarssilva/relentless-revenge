@@ -6,7 +6,7 @@ use crate::{
     enemy::Enemy,
     floor::EnemyKilledMessage,
     layers::world_z,
-    player::Player,
+    player::{items::Items, Player},
     rendering::{Orb, OrbLooks},
     stats::{Health, Money, XP},
 };
@@ -89,10 +89,13 @@ pub(crate) fn spawn_pickups(
 pub(crate) fn collect_pickups(
     mut commands: Commands,
     time: Res<Time>,
-    mut players: Query<(&Transform, &Health, &mut XP, &mut Money), (With<Player>, Without<Pickup>)>,
+    mut players: Query<
+        (&Transform, &Health, &mut XP, &mut Money, Option<&mut Items>),
+        (With<Player>, Without<Pickup>),
+    >,
     mut pickups: Query<(Entity, &mut Transform, &mut Pickup, &mut Orb), Without<Player>>,
 ) {
-    let Ok((player, health, mut xp, mut money)) = players.single_mut() else {
+    let Ok((player, health, mut xp, mut money, mut items)) = players.single_mut() else {
         return;
     };
     if health.current == 0 {
@@ -127,7 +130,10 @@ pub(crate) fn collect_pickups(
         if distance <= travel + COLLECT_RADIUS {
             match pickup.reward {
                 Reward::Experience(amount) => xp.amount = xp.amount.saturating_add(amount),
-                Reward::Money(amount) => money.0 = money.0.saturating_add(amount),
+                Reward::Money(amount) => {
+                    let worth = items.as_mut().map_or(amount, |items| items.gold(amount));
+                    money.0 = money.0.saturating_add(worth);
+                }
             }
             commands.entity(entity).despawn();
         } else {

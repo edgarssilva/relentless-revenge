@@ -70,6 +70,11 @@ impl Combo {
         }
     }
 
+    /// The next cut counts as the first one after a dash.
+    pub fn ambush(&mut self) {
+        self.after_dash = true;
+    }
+
     /// How far the flip is charged. It is ready at one, and goes on counting.
     pub fn charge(&self) -> f32 {
         self.held.map_or(0.0, |held| held / CHARGE_SECONDS)
@@ -468,7 +473,7 @@ pub fn attack_ability(
     }
     combo.after_dash = false;
     if combat.has(crate::player::combat::RunUpgrade::BloodPrice)
-        && health.is_some_and(|hp| hp.current.saturating_mul(2) < hp.max)
+        && health.is_some_and(Health::below_half)
     {
         step.damage_scale *= 1.4;
     }

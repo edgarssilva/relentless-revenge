@@ -2,7 +2,10 @@
 //! `rendering::hud::menu` paints them.
 use super::*;
 use crate::{
-    player::powers,
+    player::{
+        items::{Item, Items},
+        powers,
+    },
     stats::{CriticalHit, Revenge},
 };
 
@@ -76,6 +79,7 @@ impl Row {
 #[derive(Default, Clone)]
 pub(crate) struct Run {
     pub powers: Vec<RunUpgrade>,
+    pub items: Vec<Item>,
     pub damage: f32,
     pub critical: f64,
     pub gold: u32,
@@ -198,7 +202,7 @@ fn refresh(
     floor: Res<FloorResource>,
     portal: Res<PortalProgress>,
     players: Query<(), With<Player>>,
-    stats: Query<(&PlayerCombat, &Damage, &CriticalHit, &Money, &Revenge), With<Player>>,
+    stats: Query<(&PlayerCombat, &Damage, &CriticalHit, &Money, &Revenge, &Items), With<Player>>,
     profile: Option<Res<Save>>,
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -230,10 +234,12 @@ fn refresh(
         return;
     }
     // The last look at him. A dead player is already gone.
-    if let Ok((build, damage, critical, money, rage)) = stats.single() {
+    if let Ok((build, damage, critical, money, rage, items)) = stats.single() {
         let run = &mut menu.page.run;
         run.powers.clear();
-        run.powers.extend_from_slice(build.upgrades());
+        run.powers.extend(build.shown());
+        run.items.clear();
+        run.items.extend_from_slice(items.held());
         run.damage = damage.amount as f32 * rage.multiplier();
         (run.critical, run.gold) = (critical.chance, money.0);
     }

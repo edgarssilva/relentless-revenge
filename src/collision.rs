@@ -189,7 +189,7 @@ pub fn damageable_collision(
                     if enemy && damage_dealt > 0 && health.current == 0
                         && build.is_some_and(|build| {
                             if burst.is_some() {
-                                build.bell_choir()
+                                build.has(RunUpgrade::BellChoir)
                             } else {
                                 build.has(RunUpgrade::SplitBell) && (circular || daggers.contains(damage_entity))
                             }

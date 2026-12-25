@@ -1,5 +1,6 @@
 //! Plays the real game through the real keys, without a window, and logs every floor.
 //! RR_BOT=low|mid|high  RR_RUNS=n  RR_LOG=file  RR_MINUTES=limit of game time per run
+//! RR_SKIP=1 leaves everything lying that elites drop
 use std::{collections::{HashMap, VecDeque}, io::Write, time::Duration};
 
 use bevy::{
@@ -18,7 +19,7 @@ use crate::{
     floor::{BossDefeated, FloorResource},
     map::{generation::{MapResource, TILE_SIZE}, walkable::PortalProgress},
     pickup::Pickup,
-    player::{combat::{PlayerCombat, RunUpgrade}, Player, PlayerHit},
+    player::{combat::{PlayerCombat, RunUpgrade}, items::Items, Player, PlayerHit},
     progression::Save,
     state::State,
     stats::{Cooldown, Damage, Health, Level, Money, Revenge, XP},
@@ -132,6 +133,9 @@ struct Bot {
     ran: Run,
     over: f32,
     last_level: i32,
+    skip: bool,
+    found: Vec<String>,
+    told: String,
 }
 
 #[derive(Default)]
@@ -197,6 +201,9 @@ pub fn register(app: &mut App) {
             ran: default(),
             over: 0.,
             last_level: 1,
+            skip: std::env::var("RR_SKIP").is_ok(),
+            found: vec![],
+            told: String::new(),
         })
         .add_systems(
             PreUpdate,
@@ -423,7 +430,13 @@ fn play(
         });
     bot.idle = if target.is_some() { 0. } else { bot.idle + DT };
     let late = bot.idle > 12.;
+    let lying = floor.drops.iter().filter(|_| !bot.skip).map(|d| d.at)
+        .min_by(|a, b| a.distance(at).total_cmp(&b.distance(at)));
+    if lying.is_some_and(|d| d.distance(at) < 9.) && (now * 60.) as i32 % 10 == 0 {
+        keys.press(KeyCode::KeyE);
+    }
     let goal = target.map(|t| t.1)
+        .or(lying.filter(|_| bot.idle < 20.))
         .or_else(|| pickups.iter().filter(|_| !late).map(|p| p.translation.truncate())
             .filter(|p| walkable(&map, *p) || p.distance(at) > 25.)
             .min_by(|a, b| a.distance(at).total_cmp(&b.distance(at))))
@@ -544,7 +557,8 @@ fn play(
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn watch(
     mut bot: ResMut<Bot>,
-    mut players: Query<(&mut Transform, &Health, &Damage, &Level, &XP, &Money, &PlayerCombat, &Revenge), With<Player>>,
+    mut players: Query<(&mut Transform, &Health, &Damage, &Level, &XP, &Money, &PlayerCombat, &Revenge, &Items), With<Player>>,
+    mut told: MessageReader<crate::drops::Told>,
     enemies: Query<(Entity, &Health, &Transform), (Or<(With<Enemy>, With<Boss>)>, Without<Player>)>,
     mut hits: MessageReader<PlayerHit>,
     states: Query<&State, With<Player>>,
@@ -600,6 +614,10 @@ fn watch(
         bot.last_level = s.3;
         bot.f.full = s.1;
     }
+    for news in told.read() {
+        bot.found.push(format!("{}@{}", news.title, floor.floor));
+    }
+    if let Some(p) = &player { bot.told = format!("{:?}", p.8.held()); }
     // Skipped shots still cost a player their time, so count only play here.
     bot.f.time += dt;
     bot.ran.time += dt;
@@ -627,13 +645,14 @@ fn watch(
     let over_time = bot.ran.time > bot.limit;
     if end && bot.ran.time > 3. || over_time {
         let line = format!(
-            "{{\"k\":\"run\",\"run\":{},\"floor\":{},\"won\":{},\"late\":{},\"time\":{:.0},\"kills\":{},\"level\":{},\"coins\":{}}}\n",
-            bot.run, floor.floor, won, over_time, bot.ran.time, bot.ran.kills, bot.last_level, coins as i64 - bot.ran.coins0 as i64
+            "{{\"k\":\"run\",\"run\":{},\"floor\":{},\"won\":{},\"late\":{},\"time\":{:.0},\"kills\":{},\"level\":{},\"coins\":{},\"found\":{:?},\"held\":{:?}}}\n",
+            bot.run, floor.floor, won, over_time, bot.ran.time, bot.ran.kills, bot.last_level, coins as i64 - bot.ran.coins0 as i64, bot.found, bot.told
         );
         let why = format!("{{\"k\":\"why\",\"v\":{:?}}}\n", bot.why);
         bot.why.clear();
         bot.log.write_all(why.as_bytes()).unwrap();
         if bot.ran.time > 3. { bot.log.write_all(line.as_bytes()).unwrap(); bot.run += 1; }
+        bot.found.clear();
         if bot.run >= bot.runs || over_time { exit.write(AppExit::Success); }
         bot.ran = Run { coins0: coins, ..default() };
         bot.last_level = 1;

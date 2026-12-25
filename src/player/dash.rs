@@ -50,6 +50,11 @@ pub(crate) struct Lightning<'w, 's> {
 }
 
 impl Lightning<'_, '_> {
+    /// Only to be seen, it hits nobody.
+    pub fn flash(&mut self, bolt: BoltStrike) {
+        self.strikes.write(bolt);
+    }
+
     pub fn strike(
         &mut self,
         (entity, target, health, contact): (Entity, &Transform, &mut Health, &BodyContact),

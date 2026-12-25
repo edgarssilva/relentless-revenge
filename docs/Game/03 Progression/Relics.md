@@ -42,6 +42,6 @@ The echo inherits the shape of the third cut, including extra reach and width.
 | Backblast | Burst at dash origin · radius 24 · 75% dagger damage including Revenge |
 | Split Bell | Dagger and flip kills burst · radius 32 · one base dagger hit |
 
-Offers skip owned picks. Heavy Landing requires the [[Flip finisher]], Live Smoke requires [[Smoke]]. Combine Backblast and Split Bell for [[Bell Choir]].
+Offers skip owned picks. Heavy Landing requires the [[Flip finisher]], Live Smoke requires [[Smoke]]. Five pairs grow into one stronger power, like [[Bell Choir]]. An elite drops it, see [[Items and evolutions]].
 
 [[Build paths.canvas|Build paths]] · [[Practice rooms]] · [[Relic ideas]]

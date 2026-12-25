@@ -19,6 +19,7 @@ Look for a **gold pulse**, an amber edge and a small overhead bar. Crimson attac
 - One distant regular slot becomes an elite. The entrance dash pack stays intact.
 - Triple HP on top of the [[Enemy stats#Deeper regions|region strength]], double rewards and 25% less cooldown. The body and collider grow together.
 - The **Gargoyle Warden** marks three positions. Later elites keep their species’ usual moves.
+- Every elite drops [[Items and evolutions#Items|an item or an evolution]].
 
 Open the folded section on each creature card to compare its elite portrait.
 

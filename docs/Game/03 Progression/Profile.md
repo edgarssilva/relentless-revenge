@@ -32,4 +32,6 @@ At **50 combat dashes**, both alternate styles unlock. Press **3** on results to
 
 The OS data folder contains `relentless_revenge/progression.json` for money, ranks, dashes, levels, style and boss wins. Legacy statistics use `statistic.bin`. Quitting ends the active run.
 
+**Planned** · a shop with fewer, bigger steps and more missions, in [[Items and evolutions]].
+
 [[Balance]] · [[Boss rotation]] · [[Progression ideas]] · [[Source map]]

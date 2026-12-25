@@ -27,6 +27,7 @@ use crate::{
         combat::{PlayerCombat, RunUpgrade},
         dash::BoltStrike,
         hud::{level_progress, Words},
+        items::{Item, Items},
         smoke_form::SmokeForm,
         Player, PlayerHit,
     },
@@ -299,6 +300,7 @@ type Stats<'a> = (
     &'a PlayerCombat,
     &'a Transform,
     &'a SmokeForm,
+    &'a Items,
 );
 
 fn paint(
@@ -333,7 +335,7 @@ fn paint(
         return;
     };
     data.fill(0);
-    let Some((health, rage, level, xp, progression, dash, combat, body, smoke)) = player else {
+    let Some((health, rage, level, xp, progression, dash, combat, body, smoke, items)) = player else {
         // Dead. The next run starts fresh.
         *memory = None;
         return;
@@ -453,7 +455,8 @@ fn paint(
         old.power_flash = 1.;
     }
     old.powers = combat.upgrades().len();
-    powers(&mut pen, combat.upgrades(), old.power_flash > 0., smokes);
+    let newest = combat.upgrades().last().filter(|_| old.power_flash > 0.);
+    powers(&mut pen, combat.shown(), items.held(), newest.copied(), smokes);
 
     if let Some(domain) = &floor.domain {
         let left = floor.enemies.len();
@@ -475,13 +478,10 @@ fn paint(
         .follow(floor.floor, offer, |power| combat.has(power), dt);
     if let Some(portal) = portal.destination {
         let hero = body.translation.xy();
-        let choir = |power| match power {
-            RunUpgrade::Backblast => combat.has(RunUpgrade::SplitBell),
-            RunUpgrade::SplitBell => combat.has(RunUpgrade::Backblast),
-            _ => false,
-        };
-        old.offered.draw(&mut pen, place, hero, portal, choir, now);
+        let completes = |power| combat.completes(power);
+        old.offered.draw(&mut pen, place, hero, portal, completes, now);
     }
+    pieces::drops(&mut pen, place, body.translation.xy(), &floor.drops, now);
     say(&mut pen, &words);
     if let Some(name) = bosses.iter().next() {
         let x = (W - TITLE.width(name)) / 2;
@@ -676,21 +676,29 @@ fn smoke_icon(pen: &mut Pen, smoke: &SmokeForm, flash: f32) {
 
 /// What he stole, as small quiet pictures. Four in a row, so they stay clear
 /// of the boss bar in the middle.
-fn powers(pen: &mut Pen, upgrades: &[RunUpgrade], flash: bool, smokes: bool) {
+fn powers(
+    pen: &mut Pen,
+    upgrades: impl Iterator<Item = RunUpgrade>,
+    items: &[Item],
+    newest: Option<RunUpgrade>,
+    smokes: bool,
+) {
     let left = if smokes { 80 } else { 65 };
     // Smoke has its own place, with its recharge.
-    let shown = upgrades.iter().filter(|&&power| power != RunUpgrade::SmokeForm);
-    for (n, &upgrade) in shown.enumerate() {
-        let newest = flash && Some(&upgrade) == upgrades.last();
+    let hud = &colors().hud;
+    let shown = upgrades
+        .filter(|&power| power != RunUpgrade::SmokeForm)
+        .map(|power| {
+            let color = if newest == Some(power) { hud.white } else { hud.dim_gold };
+            (pictures::power(power), color)
+        })
+        .chain(items.iter().map(|&item| (pictures::item(item), colors().menus.quiet)));
+    for (n, (art, color)) in shown.enumerate() {
         pen.icon(
-            pictures::power(upgrade),
+            art,
             left + n as i32 % 4 * 14,
             H - 19 - n as i32 / 4 * 14,
-            if newest {
-                colors().hud.white
-            } else {
-                colors().hud.dim_gold
-            },
+            color,
         );
     }
 }

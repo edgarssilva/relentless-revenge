@@ -2,6 +2,10 @@
 
 # Progression ideas
 
+**The plan is on its own page now** · [[Items and evolutions]]. Below is what came before it.
+
+## Older draft
+
 [[Profile|Dagger damage and max health]] are playable. The draft calls them Honed Daggers and Tough Hide.
 
 | Additional purchase | Each rank | Cap |

@@ -18,6 +18,7 @@ use crate::{
     movement::easing::EaseTo,
     player::{
         combat::{PlayerCombat, RunUpgrade},
+        items::Items,
         spawn_player_entity, Player,
     },
     state::State,
@@ -326,23 +327,20 @@ fn between_runs(
     floor.opening_boss = save.opening_boss(Rng::new().bool());
     floor.pending_relics = 0;
     floor.relic_offer.clear();
+    floor.drops.clear();
     portal.boss_locked = false;
     requests.write(TriggerNextFloorMessage);
 }
 
-pub(crate) fn relics(build: &PlayerCombat) -> String {
+/// What he found in this run, in words.
+pub(crate) fn found(build: &PlayerCombat, items: &Items) -> String {
     RELICS
         .into_iter()
-        .filter(|&power| build.has(power))
-        .map(|power| {
-            let (name, line) = power.words();
-            format!("\n{name}: {line}")
-        })
-        .chain(
-            build
-                .bell_choir()
-                .then(|| "\nBell Choir: those bursts explode too".to_owned()),
-        )
+        .chain(RunUpgrade::EVOLUTIONS)
+        .filter(|&power| build.shown().any(|shown| shown == power))
+        .map(RunUpgrade::words)
+        .chain(items.held().iter().map(|item| item.words()))
+        .map(|(name, line)| format!("\n{name}: {line}"))
         .collect()
 }
 
@@ -521,7 +519,7 @@ mod tests {
             (263, 263, 31, 40)
         );
         assert!((cooldown.timer.duration().as_secs_f32() - 0.52).abs() < 0.001);
-        assert!(relics(build).is_empty());
+        assert!(found(build, &Items::default()).is_empty());
         assert!(!world.resource::<PortalProgress>().boss_locked);
         assert_eq!(world.resource::<FloorResource>().pending_relics, 0);
         assert!(world.resource::<FloorResource>().relic_offer.is_empty());

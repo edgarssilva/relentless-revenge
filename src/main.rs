@@ -9,6 +9,7 @@ mod boss;
 mod collision;
 mod colors;
 mod controller;
+mod drops;
 mod enemy;
 mod floor;
 mod game_states;

@@ -24,8 +24,10 @@ use leafwing_input_manager::Actionlike;
 pub(crate) mod cape;
 pub(crate) mod combat;
 pub(crate) mod dash;
+pub(crate) mod evolve;
 pub(crate) mod hood;
 pub(crate) mod hud;
+pub(crate) mod items;
 pub(crate) mod powers;
 pub(crate) mod smoke_form;
 mod visual;
@@ -84,6 +86,7 @@ pub(crate) fn spawn_player_entity(
             (
                 combat::PlayerCombat::default(),
                 smoke_form::SmokeForm::default(),
+                items::Items::default(),
                 crate::enemy::ContactRecovery::default(),
                 crate::controller::Combo::default(),
                 Progression(data.growth),
@@ -112,6 +115,8 @@ pub enum PlayerActions {
     Attack,
     Dash,
     Smoke,
+    /// Something with a price, lying in front of him.
+    Take,
 }
 
 impl PlayerActions {
@@ -147,6 +152,7 @@ fn default_keybindings() -> InputMap<PlayerActions> {
         .insert(Attack, MouseButton::Left)
         .insert(Dash, KeyCode::Space)
         .insert(Smoke, KeyCode::KeyK)
+        .insert(Take, KeyCode::KeyE)
         .insert(Smoke, MouseButton::Right);
 
     input_map

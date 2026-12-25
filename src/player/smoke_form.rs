@@ -26,6 +26,8 @@ const SHOCK_REACH: f32 = 2.;
 pub(crate) struct SmokeForm {
     left: f32,
     wait: f32,
+    /// He has not cut since he became smoke.
+    loaded: bool,
     shocked: Vec<(Entity, f32)>,
 }
 
@@ -47,9 +49,20 @@ impl SmokeForm {
         1. - self.wait / Self::RECHARGE
     }
 
-    fn start(&mut self) {
-        (self.left, self.wait) = (Self::SECONDS, Self::RECHARGE);
+    pub(super) fn start(&mut self) {
+        self.rise();
+        self.wait = Self::RECHARGE;
+    }
+
+    /// Smoke that costs him nothing.
+    pub(super) fn rise(&mut self) {
+        (self.left, self.loaded) = (Self::SECONDS, true);
         self.shocked.clear();
+    }
+
+    /// True for his first cut since he became smoke.
+    pub(super) fn discharge(&mut self) -> bool {
+        std::mem::take(&mut self.loaded)
     }
 
     fn advance(&mut self, dt: f32) {

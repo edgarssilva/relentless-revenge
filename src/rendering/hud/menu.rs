@@ -6,7 +6,7 @@ use super::{
     board, ease,
     letters::{BODY, HEADLINE, TITLE},
     pictures,
-    pieces::tones,
+    pieces::{plain, tones},
     Corner, Pen, Place, H, W,
 };
 use crate::{
@@ -215,13 +215,13 @@ fn amount(pen: &mut Pen, y: i32, gold: u32, color: Paint) {
 /// What he is made of. His gold stands beside the prices when there are any.
 fn run(pen: &mut Pen, run: &Run, gold: bool) {
     let menus = &colors().menus;
-    let count = run.powers.len() as i32;
-    let step = (170 / count.max(1)).clamp(13, 19);
+    let count = (run.powers.len() + run.items.len()) as i32;
+    let step = (170 / count.max(1)).clamp(11, 19);
     let tall = 24 + step * count.max(1) + 12 + 45;
     let mut y = ((H - tall) / 2 - 10).max(40);
     pen.words(&BODY, RIGHT, y, "THIS RUN", menus.white);
     y += 24;
-    if run.powers.is_empty() {
+    if count == 0 {
         pen.words(&BODY, RIGHT, y, "No powers yet", menus.faint);
         y += step;
     }
@@ -238,6 +238,11 @@ fn run(pen: &mut Pen, run: &Run, gold: bool) {
         if blade != Blade::Red {
             pen.slash(x, y + 5, far, far, menus.blue, -1);
         }
+        y += step;
+    }
+    for &item in &run.items {
+        pen.icon(pictures::item(item), RIGHT, y - 2, plain()[2]);
+        pen.words(&BODY, RIGHT + 18, y, item.words().0, menus.text);
         y += step;
     }
     y += 12;
@@ -331,9 +336,11 @@ mod tests {
             RunUpgrade::FlipFinisher,
             RunUpgrade::DamagingDash,
             RunUpgrade::ChainHook,
+            RunUpgrade::SmokeForm,
         ]);
         let full = Run {
             powers,
+            items: crate::player::items::Item::ALL.to_vec(),
             damage: 9999.,
             critical: 1.,
             gold: 1_000_000,

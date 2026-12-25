@@ -45,6 +45,7 @@
 | Are the blades strong enough at full Rage? Each one now grows with its own side | [[The two blades]] |
 | What do the next bosses add to his moves? | [[Combat 03#Your picks\|Combat 03]] |
 | Which frame, mark and power pick for the menus? One mix is in the game to try | [[UI system 01#Your picks\|UI system 01]] |
+| When do two powers become one, and can an item have a downside? | [[Items and evolutions#Still open\|Items and evolutions]] |
 | Does one blade change during a run? | [[Weapon 01#Does it change during a run?\|Weapon 01]] |
 
 ## Next
@@ -55,7 +56,7 @@
 
 **Later, on their own** · the Revenge ribbons, started in [[Revenge 03]]
 
-**On the side** · [[Combat 03|Combat and controls]], in the game: hold and let go to flip, a faster dash that is safe and breaks any cut, and [[Smoke|turning into smoke]]. Open is what the next bosses add. [[Level up 02|What happens when he gains a level]], in the game, and [[Profile#Level healing|healing on a level]] is a mission now. [[Coins 01|Money without a dark outline]], in the game. [[UI system 01|How every menu will look]], my suggestion is in the game for now and [[UI system 02|the title letters]] are decided, three choices are still waiting for your pick. [[Weapon 05|How the blades show his power]] is in the game. [[UI 03|The UI]], new and in the game. [[Sound 06|Game-like sounds with more bass]], being made with ElevenLabs, and a [[Sound references.canvas|board of 23 references]]
+**On the side** · [[Items and evolutions]], elites drop items and two powers grow into one, in the game with placeholder looks. The new shop and the missions come next. [[Combat 03|Combat and controls]], in the game: hold and let go to flip, a faster dash that is safe and breaks any cut, and [[Smoke|turning into smoke]]. Open is what the next bosses add. [[Level up 02|What happens when he gains a level]], in the game, and [[Profile#Level healing|healing on a level]] is a mission now. [[Coins 01|Money without a dark outline]], in the game. [[UI system 01|How every menu will look]], my suggestion is in the game for now and [[UI system 02|the title letters]] are decided, three choices are still waiting for your pick. [[Weapon 05|How the blades show his power]] is in the game. [[UI 03|The UI]], new and in the game. [[Sound 06|Game-like sounds with more bass]], being made with ElevenLabs, and a [[Sound references.canvas|board of 23 references]]
 
 ## How we got here
 

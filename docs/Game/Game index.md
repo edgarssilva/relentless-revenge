@@ -11,7 +11,7 @@ Everything that is not about the player's new design. It was moved here so the f
 | **Core idea** | [[The two blades]] · every ability comes from the red blade, the blue blade, or both |
 | Player today | [[The rogue]] · [[Dagger combo]] · [[Dash]] · [[Smoke]] · [[Revenge]] · [[Controls and HUD]] · [[UI 03\|New UI]] |
 | Combat plans | [[Combat 03]] · [[Combat 02]] · [[Combat 01]] · [[Combat references]] |
-| Progression | [[Build paths.canvas\|Build paths]] · [[Run loop]] · [[XP and pickups]] · [[Relics]] · [[Profile]] · [[Balance]] · [[Stolen powers]] |
+| Progression | [[Build paths.canvas\|Build paths]] · [[Run loop]] · [[XP and pickups]] · [[Relics]] · [[Items and evolutions]] · [[Icons 01]] · [[Profile]] · [[Balance]] · [[Stolen powers]] |
 | Enemies | [[Enemy gallery.canvas\|Enemy gallery]] · [[Bestiary]] · [[Marked beasts]] · [[Elites]] · [[Boss rotation]] |
 | World | [[World map.canvas\|World map]] · [[Floor atlas]] · [[Region order]] · [[Room generation]] · [[Portal and descent]] |
 | Art and tools | [[Art direction]] · [[Palette library]] · [[Asset builds]] · [[Combat tests]] · [[Balance bot]] |
