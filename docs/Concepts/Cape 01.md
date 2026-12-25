@@ -18,7 +18,7 @@ It is the cape from drawing **R9** in [[Player 07]], laid flat and put on moving
 | Running | Flies behind him |
 | Dash | Streams out flat, then settles |
 | Cuts and flip | Swings around with him |
-| Revenge | Rises, with ice blue lines |
+| Revenge | Purple, longer, and streams away in the wind |
 | Falling into a portal | Lifts up, then drops when he lands |
 
 It is real cloth physics, pulled toward a strong shape for each move. Like him, it is shown in held drawings.
@@ -36,7 +36,7 @@ The game has the first one, **Fade 1 · Brushed**.
 
 ## Your pick
 
-- [ ] In Revenge the cape is ice blue, while the blades and lightning are purple. Keep it, or make the cape purple too?
+- [x] In Revenge the cape is purple too, since 25 December. See [[Game/02 Player/Revenge|Revenge]]
 
 ## The files
 

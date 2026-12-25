@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use bevy::prelude::{
-    Bundle, Commands, Component, Entity, MessageWriter, Query, Res, Time, Timer, Vec2, With,
+    Bundle, Commands, Component, Entity, MessageWriter, Query, Res, ResMut, Time, Timer, Vec2, With,
     Without,
 };
 
@@ -14,17 +14,20 @@ use crate::{
         combat::{PlayerCombat, RunUpgrade},
         Player, PlayerLevelUp,
     },
+    progression::{LevelHealing, Save},
 };
 
 #[derive(Component)]
 pub struct Health {
     pub current: u32,
     pub max: u32,
+    /// Nothing can hurt him right now.
+    pub safe: bool,
 }
 
 impl Health {
     pub fn new(max: u32) -> Self {
-        Self { current: max, max }
+        Self { current: max, max, safe: false }
     }
 
     pub fn heal(&mut self, amount: u32) {
@@ -32,6 +35,9 @@ impl Health {
     }
 
     pub fn damage(&mut self, damage: &Damage) -> u32 {
+        if self.safe {
+            return 0;
+        }
         let lost = self.current.min(damage.amount);
         self.current -= lost;
         lost
@@ -125,6 +131,8 @@ pub struct Revenge {
     pub decay: f32,
     pub active_decay: f32,
     pub active: bool,
+    /// Seconds this Revenge has been going.
+    pub lasted: f32,
     pub total: f32,
 }
 
@@ -137,28 +145,36 @@ impl Default for Revenge {
             decay: 2.5,
             active_decay: 14.0,
             active: false,
+            lasted: 0.0,
             total: 125.0,
         }
     }
 }
 
 impl Revenge {
+    /// Hits hold the bar up in Revenge. After this many seconds it drains faster and
+    /// faster, twice as fast after another `TIRING`, so even a crowd can't feed it forever.
+    const FRESH: f32 = 12.0;
+    const TIRING: f32 = 8.0;
+
     /// One full basic hit always fills the same amount, however strong he has become.
+    /// Revenge makes his hits stronger, but they don't fill more for it.
     pub fn record(&mut self, damage_dealt: u32, basic_hit: &Damage, blade: Blade) {
-        self.fill(damage_dealt as f32 / basic_hit.amount.max(1) as f32 * 2.25, blade);
+        let basic = basic_hit.amount.max(1) as f32 * self.multiplier();
+        self.fill(damage_dealt as f32 / basic * 2.25, blade);
     }
 
     pub fn fill(&mut self, rage: f32, blade: Blade) {
-        if !self.active {
-            let gain = rage.min(self.total - self.amount);
-            self.amount += gain;
-            self.red += gain
-                * match blade {
-                    Blade::Red => 1.0,
-                    Blade::Blue => 0.0,
-                    Blade::Both => 0.5,
-                };
-        }
+        let gain = rage.min(self.total - self.amount);
+        self.amount += gain;
+        self.red += gain
+            * match blade {
+                // Both blades are one now, so any hit fills the bar from where they met.
+                _ if self.active => self.meet,
+                Blade::Red => 1.0,
+                Blade::Blue => 0.0,
+                Blade::Both => 0.5,
+            };
     }
 
     /// The red and the blue part of the bar, zero to one.
@@ -190,7 +206,10 @@ impl Revenge {
     fn decay(&self) -> f32 {
         match self.active {
             // Up to 35% longer when both blades did the same work.
-            true => self.active_decay / (1.0 + 0.35 * self.balance()),
+            true => {
+                let tired = 1.0 + (self.lasted - Self::FRESH).max(0.0) / Self::TIRING;
+                self.active_decay * tired / (1.0 + 0.35 * self.balance())
+            }
             false => self.decay,
         }
     }
@@ -286,26 +305,37 @@ pub fn level_up(
         With<Player>,
     >,
     mut notices: MessageWriter<PlayerLevelUp>,
+    mut save: Option<ResMut<Save>>,
 ) {
     for (xp, progression, mut health, mut damage, mut speed, mut level, mut combat) in
         query.iter_mut()
     {
         if health.current > 0 && xp.amount >= progression.xp_to_level_up(level.level) {
             health.max += progression.0.level_health;
-            let healed = (health.max as f32 * progression.0.level_heal).round() as u32;
+            let healing = save
+                .as_mut()
+                .map_or(LevelHealing::Locked, |save| save.gain_level());
+            // The health he gains comes full. The rest only closes once he has earned it.
+            let healed = match healing {
+                LevelHealing::Locked => progression.0.level_health,
+                _ => (health.max as f32 * progression.0.level_heal).round() as u32,
+            };
             health.heal(healed);
             speed.speed += progression.0.level_speed;
             damage.amount += progression.damage_gain(level.level);
 
             level.level += 1;
-            let unlocked_finisher =
-                level.level >= PlayerCombat::FINISHER_LEVEL && !combat.has_finisher();
-            if unlocked_finisher {
-                combat.grant(RunUpgrade::FlipFinisher);
+            let learned = RunUpgrade::LEARNED
+                .into_iter()
+                .find(|&(at, power)| level.level >= at && !combat.has(power))
+                .map(|(_, power)| power);
+            if let Some(power) = learned {
+                combat.grant(power);
             }
             notices.write(PlayerLevelUp {
                 level: level.level,
-                unlocked_finisher,
+                learned,
+                healing,
             });
         }
     }
@@ -315,9 +345,13 @@ pub fn revenge_mode(mut query: Query<&mut Revenge>, time: Res<Time>) {
     for mut revenge in &mut query {
         if revenge.amount >= revenge.total && !revenge.active {
             revenge.active = true;
+            revenge.lasted = 0.0;
             revenge.meet = (revenge.red / revenge.amount).clamp(0.0, 1.0);
         }
 
+        if revenge.active {
+            revenge.lasted += time.delta_secs();
+        }
         let before = revenge.amount;
         revenge.amount = (before - revenge.decay() * time.delta_secs()).max(0.0);
         if revenge.amount == 0.0 {
@@ -352,7 +386,7 @@ mod tests {
     }
 
     #[test]
-    fn revenge_takes_sustained_damage_and_cannot_refill_while_active() {
+    fn revenge_takes_sustained_damage_and_hits_hold_it_up() {
         let mut revenge = Revenge::default();
         revenge.record(600, &Damage::new(30), Blade::Both);
         assert!(revenge.amount < revenge.total * 0.5);
@@ -361,8 +395,44 @@ mod tests {
         assert_eq!(revenge.amount, revenge.total);
         revenge.active = true;
         revenge.amount = 40.0;
-        revenge.record(600, &Damage::new(30), Blade::Both);
-        assert_eq!(revenge.amount, 40.0);
+        // A full hit is 45 in Revenge, and still fills the same.
+        revenge.record(45, &Damage::new(30), Blade::Red);
+        assert_eq!(revenge.amount, 42.25);
+        revenge.record(9000, &Damage::new(30), Blade::Red);
+        assert_eq!(revenge.amount, revenge.total);
+    }
+
+    #[test]
+    fn fighting_makes_revenge_longer_but_never_endless() {
+        // Even sides, then this many full hits every 0.4 seconds.
+        let seconds = |targets: u32| {
+            let mut app = App::new();
+            app.init_resource::<Time>()
+                .add_systems(Update, revenge_mode);
+            let mut rage = Revenge::default();
+            rage.fill(125.0, Blade::Both);
+            let id = app.world_mut().spawn(rage).id();
+            for frame in 1..12_000 {
+                app.world_mut()
+                    .resource_mut::<Time>()
+                    .advance_by(Duration::from_millis(10));
+                app.update();
+                let mut rage = app.world_mut().get_mut::<Revenge>(id).unwrap();
+                if !rage.active {
+                    return frame as f32 / 100.0;
+                }
+                if frame % 40 == 0 {
+                    rage.record(45 * targets, &Damage::new(30), Blade::Both);
+                }
+            }
+            panic!("it never ended");
+        };
+        let [idle, duel, crowd, horde] = [0, 1, 5, 20].map(seconds);
+        println!("{idle} {duel} {crowd} {horde}");
+        assert!((idle - 12.05).abs() < 0.1, "{idle}");
+        assert!(duel > idle + 4.0, "{duel}");
+        assert!(crowd > duel + 4.0, "{crowd}");
+        assert!(horde < 120.0, "{horde}");
     }
 
     #[test]
@@ -417,7 +487,7 @@ mod tests {
                 Player,
                 XP::new(xp_for_five),
                 progression,
-                Health::new(100),
+                Health { current: 50, ..Health::new(100) },
                 Damage::new(10),
                 MovementSpeed::new(36),
                 Level { level: 4 },
@@ -427,6 +497,9 @@ mod tests {
 
         app.update();
         assert_eq!(app.world().get::<Level>(player).unwrap().level, 5);
+        // Healing is not earned yet, so only the health he gained comes full.
+        let health = app.world().get::<Health>(player).unwrap();
+        assert_eq!((health.current, health.max), (65, 115));
         assert!(!app
             .world()
             .get::<PlayerCombat>(player)

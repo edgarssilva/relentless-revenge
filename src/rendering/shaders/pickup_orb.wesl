@@ -1,7 +1,7 @@
 import bevy_pbr::render::forward_io::VertexOutput;
 import bevy_pbr::render::mesh_functions::get_tag;
 import bevy_pbr::render::mesh_view_bindings::globals;
-import super::colors::{COIN_1, COIN_2, COIN_3, COIN_EDGE_1, EXPERIENCE_1, EXPERIENCE_2, EXPERIENCE_3};
+import super::colors::{COIN_1, COIN_2, COIN_3, EXPERIENCE_1, EXPERIENCE_2, EXPERIENCE_3};
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> kind: vec4<f32>;
 
@@ -16,6 +16,32 @@ fn outside(p: vec2<f32>, tail: f32) -> f32 {
     return min(round, abs(p.y) - (1.0 + p.x / tail));
 }
 
+// A solid coin in a soft gold light, without an outline. It spins while it waits.
+fn coin(p: vec2<f32>, tail: f32, turn: f32, pixel: f32) -> vec4<f32> {
+    let flies = tail > 0.3;
+    let phase = 6.2832 * (globals.time * 0.55 + turn);
+    let wide = select(max(abs(cos(phase)), 0.4), 1.0, flies);
+    let far = (length(vec2(p.x / wide, p.y)) - 1.0) * wide;
+    // The same point the way the screen sees it, so its light side stays up while it flies.
+    let up = -normalize(dpdy(p));
+    let seen = vec2(p.x * up.y - p.y * up.x, dot(p, up));
+    // A small star each time its face turns to us.
+    let glint = select(smoothstep(0.93, 1.0, cos(2.0 * phase)), 0.0, flies);
+    let star = abs(seen - vec2(-0.35, 0.4));
+    if glint > 0.3 && min(star.x, star.y) < 0.5 * pixel && max(star.x, star.y) < 1.3 * glint {
+        return vec4(COIN_3, 1.0);
+    }
+    if far < 0.1 {
+        let lit = seen.x / wide * -0.5 + seen.y * 0.8;
+        return vec4(select(select(COIN_2, COIN_1, lit < -0.50), COIN_3, lit > 0.38), 1.0);
+    }
+    let left = 1.0 - 0.75 * clamp(-p.x / max(tail, 1.0), 0.0, 1.0);
+    let glow = outside(p, tail);
+    if glow < 0.45 { return vec4(COIN_2, 0.32 * left); }
+    if glow < 0.95 { return vec4(COIN_2, 0.12 * left); }
+    discard;
+}
+
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let tag = get_tag(in.instance_index);
@@ -25,17 +51,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // One pixel of the picture, in orb sizes.
     let pixel = max(length(vec2(dpdx(p.x), dpdy(p.x))), 0.001);
 
-    if kind.x > 0.5 {
-        // A coin. It spins while it waits.
-        let spin = select(abs(cos(6.2832 * (globals.time * 0.55 + turn))), 1.0, tail > 0.3);
-        let wide = max(spin, 0.5);
-        let far = length(vec2(p.x / wide, p.y)) - 1.0;
-        let edge = far * wide;
-        if edge > pixel { discard; }
-        if edge > 0.0 { return vec4(COIN_EDGE_1, 1.0); }
-        let lit = p.x / wide * -0.5 + p.y * 0.8;
-        return vec4(select(select(COIN_2, COIN_1, lit < -0.42), COIN_3, lit > 0.42), 1.0);
-    }
+    if kind.x > 0.5 { return coin(p, tail, turn, pixel); }
 
     // Pure energy: no outline, only light that gets weaker toward the outside.
     // Its edge is never still, and the whole orb breathes.

@@ -2,11 +2,12 @@ use bevy::prelude::*;
 
 use crate::stats::{CriticalHit, Damage, Health, Money, MovementSpeed, Progression, Revenge};
 
-use super::{combat::PlayerCombat, Player, PlayerLevelUp};
+use super::{combat::{PlayerCombat, RunUpgrade}, Player, PlayerLevelUp};
 use crate::{
     boss::Boss,
     floor::{BossDefeated, CombatPlaytest, FloorResource, GenerateFloorMessage},
     map::{generation::TILE_SIZE, walkable::PortalProgress},
+    progression::LevelHealing,
 };
 
 /// What the HUD says in words. The painted HUD writes it on the canvas.
@@ -63,7 +64,7 @@ pub(crate) fn update_player_hud(
         if keys.pressed(KeyCode::Tab) {
             let multiplier = rage.multiplier();
             let combo = if combat.has_finisher() {
-                "4 hits - Flip finisher".to_owned()
+                "3 hits - Hold to flip".to_owned()
             } else {
                 format!("3 hits - Flip at LV {}", PlayerCombat::FINISHER_LEVEL)
             };
@@ -189,10 +190,11 @@ pub(crate) fn tell_news(
         (None, _, false) if boss_is_news => None,
         (None, Some(level), _) => Some((
             format!("Level {}", level.level),
-            if level.unlocked_finisher {
-                "Flip unlocked: a fourth hit".into()
-            } else {
-                "Damage and health up".into()
+            match level.learned {
+                Some(RunUpgrade::FlipFinisher) => "Hold attack, let go to flip".into(),
+                Some(RunUpgrade::SmokeForm) => "Right click to become smoke".into(),
+                _ if level.healing == LevelHealing::New => "Levels heal you now".into(),
+                _ => "Damage and health up".into(),
             },
         )),
         (None, None, true) => Some((
@@ -259,11 +261,20 @@ mod tests {
 
         app.world_mut().write_message(PlayerLevelUp {
             level: 6,
-            unlocked_finisher: true,
+            learned: Some(RunUpgrade::FlipFinisher),
+            healing: default(),
         });
         app.update();
-        let flip = "Flip unlocked: a fourth hit".to_owned();
+        let flip = "Hold attack, let go to flip".to_owned();
         assert_eq!(line(&app), Some((flip, true)));
+
+        app.world_mut().write_message(PlayerLevelUp {
+            level: 7,
+            learned: None,
+            healing: LevelHealing::New,
+        });
+        app.update();
+        assert_eq!(line(&app), Some(("Levels heal you now".into(), true)));
 
         app.world_mut()
             .resource_mut::<Time>()

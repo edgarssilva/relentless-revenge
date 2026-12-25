@@ -12,5 +12,5 @@ xp_curve: 80
 level_health: 15
 level_damage: 1.8
 level_speed: 1
-# Part of full health that comes back on a level. A boss gives all of it back.
+# Part of full health that comes back on a level, once he has unlocked it. A boss gives all of it back.
 level_heal: 0.35

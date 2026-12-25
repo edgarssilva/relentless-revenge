@@ -24,7 +24,7 @@ use crate::{
     animation::AnimationPlugin,
     attack::{lifetimes, tick_cooldown},
     collision::CollisionPlugin,
-    controller::{attack_ability, dash_ability, finish_dash, move_player},
+    controller::{attack_ability, cut_landing, dash_ability, finish_dash, move_player, smoke_is_safe},
     enemy::EnemyBehaviourPlugin,
     floor::FloorPlugin,
     helper::follow_player_camera,
@@ -47,7 +47,9 @@ pub(crate) enum InGameSet {
 impl Plugin for InGamePlugin {
     fn build(&self, app: &mut App) {
         crate::progression::register(app);
+        crate::player::smoke_form::register(app);
         app.init_resource::<Words>()
+            .init_resource::<crate::player::hood::HoodOff>()
             .add_message::<PlayerHit>()
             .add_message::<crate::player::dash::BoltStrike>()
             .add_message::<PlayerLevelUp>()
@@ -86,6 +88,7 @@ impl Plugin for InGamePlugin {
                         crate::attack::echo_cuts,
                         move_player,
                         dash_ability,
+                        cut_landing,
                         attack_ability,
                         crate::attack::heavy_landing,
                     )
@@ -103,6 +106,7 @@ impl Plugin for InGamePlugin {
                 (
                     update_debug_grid,
                     update_dash_strike.after(crate::movement::easing::ease_to_position),
+                    smoke_is_safe.after(crate::movement::easing::ease_to_position),
                     resolve_boss_defeat
                         .after(update_dash_strike)
                         .after(crate::collision::damageable_collision),
@@ -112,6 +116,7 @@ impl Plugin for InGamePlugin {
                         .before(trigger_enemy_death),
                     finish_dash.after(update_dash_strike),
                     update_player_visual,
+                    crate::player::hood::blow_hood_off,
                     update_player_attack_pose,
                     spawn_flip_rings,
                     trigger_enemy_death.after(update_dash_strike),

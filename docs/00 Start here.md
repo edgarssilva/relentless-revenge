@@ -10,7 +10,7 @@
 
 **Since 24 December 2026** the real game has the hooded man, his cape and both blades. The old hero and his daggers are gone from it. Play with `cargo run`, or try things in the [[Practice rooms|practice room]] with `cargo run -- --playground`.
 
-**Still missing on him** · the hood coming off in Revenge.
+**Since 25 December 2026** his hood blows off in [[Game/02 Player/Revenge|Revenge]], and his cape and hood turn purple and fly in the wind. Waiting for your reaction.
 
 **Core idea** · [[The two blades]]. One blade is black and red, the other white and blue. Every ability comes from one of them, or from both, and both together are purple. Red smokes, blue makes lightning. Rage fills from both sides and turns purple when they meet.
 
@@ -42,20 +42,20 @@
 | How sharp should the pixel world be? | [[Resolution 01]] |
 | Do the two blades feel right in the game? Should Revenge last longer when you mix them? | [[The two blades]] |
 | You said "mostly" on the blades. What is still not right on them? | [[Weapon 08#What is not right yet?\|Weapon 08]] |
-| Should the blades show his Rage, from calm to purple? | [[Weapon 05]] |
+| Are the blades strong enough at full Rage? Each one now grows with its own side | [[The two blades]] |
+| What do the next bosses add to his moves? | [[Combat 03#Your picks\|Combat 03]] |
 | Which frame, mark and power pick for the menus? One mix is in the game to try | [[UI system 01#Your picks\|UI system 01]] |
 | Does one blade change during a run? | [[Weapon 01#Does it change during a run?\|Weapon 01]] |
 
 ## Next
 
 1. Play him, then your notes on the man, the moves, the cape and the blades
-2. The hood comes off when Revenge starts
-3. Softer changes from one move to the next
-4. Final cloth colors
+2. Softer changes from one move to the next
+3. Final cloth colors
 
 **Later, on their own** · the Revenge ribbons, started in [[Revenge 03]]
 
-**On the side** · [[Level up 01|What happens when he gains a level]], ten tries waiting for your pick. [[UI system 01|How every menu will look]], my suggestion is in the game for now and [[UI system 02|the title letters]] are decided, three choices are still waiting for your pick. [[Weapon 05|How the blades show his power]] is waiting for your pick. [[UI 03|The UI]], new and in the game. [[Sound 06|Game-like sounds with more bass]], being made with ElevenLabs, and a [[Sound references.canvas|board of 23 references]]
+**On the side** · [[Combat 03|Combat and controls]], in the game: hold and let go to flip, a faster dash that is safe and breaks any cut, and [[Smoke|turning into smoke]]. Open is what the next bosses add. [[Level up 02|What happens when he gains a level]], in the game, and [[Profile#Level healing|healing on a level]] is a mission now. [[Coins 01|Money without a dark outline]], in the game. [[UI system 01|How every menu will look]], my suggestion is in the game for now and [[UI system 02|the title letters]] are decided, three choices are still waiting for your pick. [[Weapon 05|How the blades show his power]] is in the game. [[UI 03|The UI]], new and in the game. [[Sound 06|Game-like sounds with more bass]], being made with ElevenLabs, and a [[Sound references.canvas|board of 23 references]]
 
 ## How we got here
 

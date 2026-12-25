@@ -4,7 +4,7 @@ import super::outlines::dagger;
 import super::colors::{RED_AURA_1, BLUE_AURA_1, REVENGE_AURA_1};
 
 // How far the glow reaches in pixels, and the light on the floor in world units.
-const HALO = 5;
+const HALO = 6;
 const FLOOR = 15.0;
 
 fn on_screen(world: vec3<f32>, size: vec2<f32>) -> vec2<f32> {
@@ -53,7 +53,8 @@ fn dagger_light(pixel: vec2<i32>, size: vec2<f32>, world: vec3<f32>, normal: vec
             }
         }
         if nearest > 90.0 { continue; }
-        let fade = 1.0 - sqrt(nearest) / f32(HALO + 1);
+        // A stronger blade glows further, not only brighter.
+        let fade = saturate(1.0 - sqrt(nearest) / (4.0 + 3.0 * saturate(foot.w)));
         color = mix(color, tint, select(1.0, 0.4, inked) * min(0.6, stepped(foot.w * fade * fade * 0.8, 16.0)));
     }
     return min(color, vec3(1.0));

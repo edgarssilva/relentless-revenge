@@ -10,7 +10,8 @@ use crate::{
     floor::TriggerNextFloorMessage, game_states::loading::GameAssets, progression::RELICS,
 };
 
-const EXTRA: [RunUpgrade; 3] = [
+const EXTRA: [RunUpgrade; 4] = [
+    RunUpgrade::SmokeForm,
     RunUpgrade::FlipFinisher,
     RunUpgrade::DamagingDash,
     RunUpgrade::ChainHook,
@@ -29,13 +30,12 @@ pub(crate) struct PowerPanel {
 
 impl PowerPanel {
     fn toggle(&mut self, power: RunUpgrade) {
-        use RunUpgrade::*;
         if self.draft.contains(&power) {
             self.draft
-                .retain(|&p| p != power && !(power == FlipFinisher && p == HeavyLanding));
+                .retain(|&p| p != power && p.needs() != Some(power));
         } else {
-            if power == HeavyLanding && !self.draft.contains(&FlipFinisher) {
-                self.draft.push(FlipFinisher);
+            if let Some(first) = power.needs().filter(|first| !self.draft.contains(first)) {
+                self.draft.push(first);
             }
             self.draft.push(power);
         }

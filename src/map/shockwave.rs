@@ -1,10 +1,13 @@
 use bevy::prelude::*;
 
-use crate::{attack::CircularStrike, floor::GenerateFloorMessage, player::Player};
+use crate::{attack::CircularStrike, floor::GenerateFloorMessage, player::Player, stats::Revenge};
 
 use super::generation::{GroundPatch, TileMarker, TILE_SIZE};
 
 const DURATION: f32 = 0.5;
+/// How far the wave runs when Revenge breaks out of him.
+pub(crate) const REVENGE_REACH: f32 = 62.0;
+pub(crate) const REVENGE_LONG: f32 = 0.62;
 const WIDTH: f32 = 12.0;
 const START_FRONT: f32 = 5.0;
 const LIFT_STEP: f32 = 0.275;
@@ -18,6 +21,7 @@ pub(crate) struct Landing {
 pub(crate) struct GroundShockwave {
     origin: Vec2,
     elapsed: f32,
+    long: f32,
     reach: f32,
 }
 
@@ -27,6 +31,8 @@ pub(crate) fn update_ground_shockwave(
     mut landings: MessageReader<Landing>,
     strikes: Query<(&ChildOf, &CircularStrike), Added<CircularStrike>>,
     players: Query<&Transform, With<Player>>,
+    rage: Query<(&Transform, &Revenge), With<Player>>,
+    mut raged: Local<bool>,
     tiles: Query<&Transform, With<TileMarker>>,
     mut patches: Query<
         (&ChildOf, &mut Transform),
@@ -46,6 +52,7 @@ pub(crate) fn update_ground_shockwave(
             *wave = Some(GroundShockwave {
                 origin: player.translation.truncate(),
                 elapsed: 0.0,
+                long: DURATION,
                 reach: TILE_SIZE * if landing.heavy { 2.6 } else { 1.7 },
             });
         }
@@ -55,18 +62,29 @@ pub(crate) fn update_ground_shockwave(
             *wave = Some(GroundShockwave {
                 origin: player.translation.truncate(),
                 elapsed: 0.0,
+                long: DURATION,
                 reach: strike.0 + TILE_SIZE,
             });
         }
     }
 
+    if let Ok((player, rage)) = rage.single() {
+        if rage.active && !*raged {
+            *wave = Some(GroundShockwave {
+                origin: player.translation.truncate(),
+                elapsed: 0.0,
+                long: REVENGE_LONG,
+                reach: REVENGE_REACH,
+            });
+        }
+        *raged = rage.active;
+    }
+
     let Some(active) = wave.as_ref() else {
         return;
     };
-    let progress = (active.elapsed / DURATION).min(1.0);
-    // Ease out while keeping enough speed for the trailing edge to clear the floor.
-    let travel = progress + 0.45 * progress * (1.0 - progress);
-    let front = START_FRONT.lerp(active.reach + WIDTH, travel);
+    let progress = (active.elapsed / active.long).min(1.0);
+    let front = front(progress, active.reach);
     let rebound = pulse((active.elapsed - 0.095) / 0.15);
     let reach_squared = active.reach * active.reach;
     for (parent, mut patch) in &mut patches {
@@ -91,6 +109,13 @@ pub(crate) fn update_ground_shockwave(
     if progress >= 1.0 {
         *wave = None;
     }
+}
+
+/// How far out the wave is.
+pub(crate) fn front(progress: f32, reach: f32) -> f32 {
+    // Ease out while keeping enough speed for the trailing edge to clear the floor.
+    let travel = progress + 0.45 * progress * (1.0 - progress);
+    START_FRONT.lerp(reach + WIDTH, travel)
 }
 
 fn pulse(phase: f32) -> f32 {
@@ -155,5 +180,34 @@ mod tests {
             .advance_by(Duration::from_millis(330));
         app.update();
         assert_eq!(heights(&app), [0.0; 3]);
+    }
+
+    #[test]
+    fn revenge_sends_out_one_wave_and_the_floor_ends_flat() {
+        let mut app = App::new();
+        app.init_resource::<Time>()
+            .add_message::<GenerateFloorMessage>()
+            .add_message::<Landing>()
+            .add_systems(Update, update_ground_shockwave);
+        let world = app.world_mut();
+        let player = world.spawn((Player, Transform::default(), Revenge::default())).id();
+        let tile = world.spawn((TileMarker, Transform::default())).id();
+        let patch = world
+            .spawn((GroundPatch, ChildOf(tile), Transform::from_xyz(30., 0., 0.)))
+            .id();
+        let highest = |app: &mut App| {
+            let mut top = 0_f32;
+            for _ in 0..60 {
+                app.world_mut().resource_mut::<Time>().advance_by(Duration::from_millis(16));
+                app.update();
+                top = top.max(app.world().get::<Transform>(patch).unwrap().translation.z);
+            }
+            assert_eq!(app.world().get::<Transform>(patch).unwrap().translation.z, 0.);
+            top
+        };
+        assert_eq!(highest(&mut app), 0.);
+        app.world_mut().get_mut::<Revenge>(player).unwrap().active = true;
+        assert!(highest(&mut app) > 3. * LIFT_STEP);
+        assert_eq!(highest(&mut app), 0.);
     }
 }

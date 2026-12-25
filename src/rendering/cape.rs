@@ -24,6 +24,7 @@ use crate::{
         cape::{
             down, id, nearest_turn, side, strips, Air, Body, Cape, Feel, Shape, Strip, COLS, ROWS,
         },
+        hood::HoodOff,
         Player, PlayerVisual,
     },
     state::State,
@@ -37,6 +38,9 @@ const FEET: Vec3 = Vec3::new(0., 0., world_z::MAP - world_z::PLAYER);
 const LONGEST: f32 = 60.;
 /// Faster down than this is a fall, in units a second.
 const FALLING: f32 = 25.;
+/// In Revenge the cloth is this much longer, and this wind has it, in units a second.
+const LOOSE: f32 = 1.4;
+const WIND: f32 = 26.;
 /// How long it keeps flying after a dash or a fall.
 const LANDING: f32 = 0.45;
 
@@ -202,8 +206,8 @@ impl Act {
             Act::Flip => Shape::Spin,
             Act::FlipLands => Shape::Land,
             Act::Stand if since_flight < LANDING => Shape::Land,
-            Act::Fall => Shape::Revenge,
-            _ if revenge => Shape::Revenge,
+            Act::Fall => Shape::Rise,
+            _ if revenge => Shape::Wind,
             _ => Shape::Hang,
         }
     }
@@ -234,6 +238,9 @@ struct Worn {
     age: f32,
     since_flight: f32,
     air: Air,
+    /// Right on the screen, on the floor, and which way along it the wind blows in Revenge.
+    screen: Vec3,
+    lee: f32,
     hold: f32,
     /// His neck and shoulders in the last drawing.
     drawn: Option<[Vec3; 3]>,
@@ -256,6 +263,8 @@ impl Worn {
             age: 1.,
             since_flight: LANDING,
             air: Air::default(),
+            screen: Vec3::X,
+            lee: 1.,
             hold: 0.,
             drawn: None,
         }
@@ -278,8 +287,16 @@ impl Worn {
         body.yaw = nearest_turn(self.body.yaw, body.yaw);
         self.body = body;
 
-        let rise = Vec3::Z * if revenge { 16. } else { 0. };
-        self.air.wind = self.air.wind.lerp(rise, 1. - (-dt * 5.).exp());
+        // From in front of him, but always across the screen, so that the cloth is never hidden behind him.
+        let back = -body.forward();
+        if back.dot(self.screen) * self.lee < -0.35 {
+            self.lee = -self.lee;
+        }
+        let way = (back * 0.6 + self.screen * self.lee * 0.8).normalize_or(back);
+        let wind = if revenge { way * WIND + Vec3::Z * 5. } else { Vec3::ZERO };
+        self.air.gust = if revenge { 0.5 } else { 0. };
+        self.air.wind = self.air.wind.lerp(wind, 1. - (-dt * 5.).exp());
+        self.cape.loosen(if revenge { LOOSE } else { 1. }, dt);
         self.cape.update(body, act.shape(self.since_flight, revenge), self.air, dt);
         let follow = 1. - (-dt * 9.).exp();
         for (late, now) in self.late.iter_mut().zip(&self.cape.at) {
@@ -354,6 +371,7 @@ fn wear(
     time: Res<Time>,
     style: Res<PoseStyle>,
     flash: Res<Flash>,
+    hood: Res<HoodOff>,
     players: Query<
         (
             Entity,
@@ -428,6 +446,7 @@ fn wear(
     }
     let falls = below || (jumps && worn.act == Act::Fall) || worn.body.at.z - at.z > FALLING * dt.max(0.001);
     let act = if falls { Act::Fall } else { act(state, ease, charge, strikes, recover) };
+    worn.screen = (camera.rotation * Vec3::X).with_z(0.).normalize_or(Vec3::X);
     worn.advance(act, stance, look, at, floor, rage.active, dt);
 
     shown.set_if_neq(Visibility::Visible);
@@ -455,7 +474,7 @@ fn wear(
         Some(_) => 7.,
         None => 0.,
     };
-    let wanted = Vec4::new(rage.active as u8 as f32, hit, 0., 0.);
+    let wanted = Vec4::new((rage.active || hood.0) as u8 as f32, hit, 0., 0.);
     if cloths.get(&cloth.0).is_some_and(|cloth| cloth.look != wanted) {
         if let Some(mut cloth) = cloths.get_mut(&cloth.0) {
             cloth.look = wanted;

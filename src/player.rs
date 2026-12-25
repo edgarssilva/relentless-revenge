@@ -24,8 +24,10 @@ use leafwing_input_manager::Actionlike;
 pub(crate) mod cape;
 pub(crate) mod combat;
 pub(crate) mod dash;
+pub(crate) mod hood;
 pub(crate) mod hud;
 pub(crate) mod powers;
+pub(crate) mod smoke_form;
 mod visual;
 pub(crate) use visual::{
     spawn_flip_rings, update_player_attack_pose, update_player_visual, ChannelHand, PlayerHead,
@@ -41,7 +43,9 @@ pub(crate) struct PlayerHit(pub u32);
 #[derive(Message)]
 pub(crate) struct PlayerLevelUp {
     pub level: i32,
-    pub unlocked_finisher: bool,
+    /// A new move that came with it.
+    pub learned: Option<combat::RunUpgrade>,
+    pub healing: crate::progression::LevelHealing,
 }
 
 pub fn spawn_player(
@@ -79,6 +83,7 @@ pub(crate) fn spawn_player_entity(
             },
             (
                 combat::PlayerCombat::default(),
+                smoke_form::SmokeForm::default(),
                 crate::enemy::ContactRecovery::default(),
                 crate::controller::Combo::default(),
                 Progression(data.growth),
@@ -106,6 +111,7 @@ pub enum PlayerActions {
     MoveRight,
     Attack,
     Dash,
+    Smoke,
 }
 
 impl PlayerActions {
@@ -139,7 +145,9 @@ fn default_keybindings() -> InputMap<PlayerActions> {
         .insert(MoveRight, KeyCode::KeyD)
         .insert(Attack, KeyCode::KeyJ)
         .insert(Attack, MouseButton::Left)
-        .insert(Dash, KeyCode::Space);
+        .insert(Dash, KeyCode::Space)
+        .insert(Smoke, KeyCode::KeyK)
+        .insert(Smoke, MouseButton::Right);
 
     input_map
 }

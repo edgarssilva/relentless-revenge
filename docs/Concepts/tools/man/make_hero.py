@@ -48,6 +48,7 @@ for name,(L,end) in C.items():
         for kp in c.keyframe_points: kp.interpolation='CONSTANT'
     act.use_frame_range=True; act.frame_start,act.frame_end=0,end; act.use_cyclic=name in('Idle','Walk'); print('CLIP',name,len(L),'poses')
 RIG.animation_data.action=bpy.data.actions['Idle']; S.frame_start,S.frame_end=0,119; S.frame_set(0); cam=S.camera; w=Vector((math.sin(.7)*.97,-math.cos(.7)*.97,.24)); cam.location=Vector((0,0,.8))+w*6.4; cam.rotation_mode='QUATERNION'; cam.rotation_quaternion=w.to_track_quat('Z','Y'); RIG.show_in_front=True; RIG.data.display_type='STICK'
+for n in[x for x in bpy.data.objects.keys() if x[:4]in('Hood','Hair') and x not in('Hood','Hair')]: bpy.data.objects[n].hide_viewport=bpy.data.objects[n].hide_render=True   # Revenge only, the game picks which one shows
 for col in (bpy.data.materials,bpy.data.meshes,bpy.data.objects):
     for x in [x for x in col if x.users==0]: col.remove(x)
 print('materials',{o.name:[m.name for m in o.data.materials] for o in S.objects if o.type=='MESH'},'bones',len(bo)); bpy.ops.wm.save_as_mainfile(filepath=out,compress=True); print('BLEND',os.path.getsize(out)//1024,'KB')

@@ -71,8 +71,10 @@ pub(crate) enum Shape {
     Slash,
     /// Thrown wide by a turn.
     Spin,
-    /// Rises and burns.
-    Revenge,
+    /// Climbs and burns, in a fall.
+    Rise,
+    /// Revenge: the wind has it.
+    Wind,
 }
 
 /// His body at one moment, as far as the cape cares. Everything is measured from `at`, the floor below him.
@@ -250,6 +252,8 @@ pub(crate) struct Cape {
     /// Seconds in this shape, and how much of the pull is in.
     age: f32,
     pull: f32,
+    /// How much longer than cut it is. Revenge loosens it.
+    long: f32,
     time: f32,
     left: f32,
     phase: f32,
@@ -317,7 +321,7 @@ impl Cape {
                     - Vec3::Z * feel.length * down(r);
             }
         }
-        Self { feel, slits, own, free, spans, at, before: at, links, body, shape: Shape::Hang, age: 0.0, pull: 0.0, time: 0.0, left: 0.0, phase: 0.0 }
+        Self { feel, slits, own, free, spans, at, before: at, links, body, shape: Shape::Hang, age: 0.0, pull: 0.0, long: 1.0, time: 0.0, left: 0.0, phase: 0.0 }
     }
 
     /// How far below its slits a bit of cloth is, zero to about one.
@@ -331,6 +335,11 @@ impl Cape {
             *p += way;
         }
         self.body.at += way;
+    }
+
+    /// Lets the cloth out, or takes it in again.
+    pub(crate) fn loosen(&mut self, to: f32, dt: f32) {
+        self.long += (to - self.long) * (1.0 - (-dt * 7.0).exp());
     }
 
     pub(crate) fn update(&mut self, body: Body, shape: Shape, air: Air, dt: f32) {
@@ -375,7 +384,11 @@ impl Cape {
         }
         self.body = body;
         // Fire is not flat.
-        let flat = if self.shape == Shape::Revenge { 0.12 } else { feel.flat };
+        let flat = match self.shape {
+            Shape::Rise => 0.12,
+            Shape::Wind => 0.35,
+            _ => feel.flat,
+        };
 
         let mut push = [Vec3::ZERO; N];
         let mut parts = [0.0f32; N];
@@ -451,7 +464,7 @@ impl Cape {
                 if wa + wb == 0.0 {
                     continue;
                 }
-                let fix = d * ((len - l.rest) / len * l.give / (wa + wb));
+                let fix = d * ((len - l.rest * self.long) / len * l.give / (wa + wb));
                 self.at[l.a] += fix * wa;
                 self.at[l.b] -= fix * wb;
             }
@@ -489,7 +502,7 @@ impl Cape {
         for r in 1..ROWS {
             for c in 0..COLS {
                 let (i, up) = (id(c, r), id(c, r - 1));
-                let rest = feel.length / (ROWS - 1) as f32 * 1.06;
+                let rest = feel.length * self.long / (ROWS - 1) as f32 * 1.06;
                 let d = self.at[i] - self.at[up];
                 if d.length_squared() > rest * rest {
                     let p = self.at[up] + d.normalize() * rest;
@@ -504,6 +517,7 @@ impl Cape {
     /// Where this bit of cloth would be in a drawing of the move, and how hard it is pulled there.
     fn goal(&self, body: &Body, u: f32, v: f32, stream: Vec3) -> Option<(Vec3, f32)> {
         let feel = &self.feel;
+        let length = feel.length * self.long;
         let top = body.anchor(u, feel.collar);
         let flat = |d: Vec3| Vec3::new(d.x, d.y, 0.0).normalize_or(-body.forward());
         let (behind, right) = (flat(stream), body.right);
@@ -516,7 +530,7 @@ impl Cape {
             for i in 0..n {
                 let s = (i as f32 + 0.5) / n as f32 * v;
                 let a = up + bend * (s - 0.5);
-                p += (behind * a.sin() - Vec3::Z * a.cos()) * (feel.length * v / n as f32);
+                p += (behind * a.sin() - Vec3::Z * a.cos()) * (length * v / n as f32);
             }
             p
         };
@@ -535,23 +549,33 @@ impl Cape {
                 let sink = (self.age / 0.75).min(1.0);
                 let back = -body.forward();
                 let a = 1.5 - 0.95 * sink * sink;
-                let p = (back * a.sin() - Vec3::Z * a.cos()) * feel.length * v + spread(5.0);
+                let p = (back * a.sin() - Vec3::Z * a.cos()) * length * v + spread(5.0);
                 // Held hard at first, so the strips do not curl forward when he stops.
                 Some((top + p, 90.0 + 1500.0 * (1.0 - sink).powi(3)))
             }
             Shape::Slash => {
                 let back = -body.forward();
                 let a = 1.12 + 0.4 * (v - 0.5);
-                let p = (back * a.sin() - Vec3::Z * a.cos()) * feel.length * v * 0.96 + spread(5.2);
+                let p = (back * a.sin() - Vec3::Z * a.cos()) * length * v * 0.96 + spread(5.2);
                 Some((top + p, 420.0))
             }
             Shape::Spin => {
                 let out = (top - body.neck()).normalize_or(-body.forward());
                 let out = flat(out + body.back() * 0.6);
-                let p = out * feel.length * v * 0.94 - Vec3::Z * 3.0 * v * v;
+                let p = out * length * v * 0.94 - Vec3::Z * 3.0 * v * v;
                 Some((top + p, 420.0))
             }
-            Shape::Revenge => {
+            Shape::Wind => {
+                // Torn loose and dragged along: almost level, with big slow waves that end in a whip.
+                let t = self.phase;
+                let roll = (t * 0.62 - v * 4.4 + u * 1.3).sin() + 0.45 * (t * 1.1 - v * 7.5 - u * 2.0).sin();
+                let sway = (t * 0.45 - v * 3.0 + 1.0).sin();
+                let p = along(1.52 + 0.16 * (t * 0.21).sin(), 0.55)
+                    + Vec3::Z * 2.3 * v * roll
+                    + right * (u * 3.0 + 1.9 * sway * v) * v;
+                Some((top + p, 330.0))
+            }
+            Shape::Rise => {
                 // Tongues of fire: each part of the hem climbs, folds and falls back on its own.
                 let t = self.time * 5.2;
                 let climb = 1.0 - v * (0.16 + 0.22 * (t * 1.3 + u * 6.0).sin());
@@ -561,7 +585,7 @@ impl Cape {
                 let a = 1.75 + 0.20 * (t * 0.45 + u).sin() + 1.0 * (v - 0.5);
                 let back = -body.forward();
                 let (sin, cos) = a.sin_cos();
-                let p = (back * sin - Vec3::Z * cos) * feel.length * v * climb
+                let p = (back * sin - Vec3::Z * cos) * length * v * climb
                     + (back * cos + Vec3::Z * sin) * 2.6 * v * roll
                     + right * (u * 4.6 + 2.8 * sway * v) * v;
                 Some((top + p, 420.0))

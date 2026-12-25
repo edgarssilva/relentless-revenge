@@ -181,6 +181,7 @@ fn playtest_keys(
     } else if let Ok(mut combat) = players.single_mut() {
         for (key, power) in [
             (KeyCode::F6, RunUpgrade::FlipFinisher),
+            (KeyCode::F6, RunUpgrade::SmokeForm),
             (KeyCode::Digit1, RunUpgrade::Backblast),
             (KeyCode::Digit2, RunUpgrade::SplitBell),
         ] {

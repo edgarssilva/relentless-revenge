@@ -20,7 +20,7 @@
 
 `DaggerSwing::blade()` in `attack.rs` answers it: cut 1 is `Red`, cut 2 is `Blue`, cut 3 and the flip are `Both`. Dash hits are `Blue`. Damage without a swing, such as a relic burst, counts as `Both`.
 
-`Revenge` in `stats.rs` keeps the whole amount and how much of it is red. `Revenge::record` adds a hit. `meet` is the place where the sides touched. The closer that is to the middle, the longer Revenge lasts, up to 35% more. See [[The two blades]].
+`Revenge` in `stats.rs` keeps the whole amount and how much of it is red. `Revenge::record` adds a hit. `meet` is the place where the sides touched. The closer that is to the middle, the longer Revenge lasts, up to 35% more. Hits during Revenge fill the bar too. `FRESH` and `TIRING` decide when the drain starts to speed up and how fast. See [[The two blades]].
 
 ## Follow a dash
 

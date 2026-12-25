@@ -1,4 +1,4 @@
-use bevy::prelude::*;
+use bevy::{ecs::system::SystemParam, prelude::*};
 
 use crate::{
     attack::Damageable,
@@ -41,6 +41,59 @@ pub(crate) struct BoltStrike {
 /// They fall one after the other, in the order he passed them.
 const STRIKE_GAP: f32 = 0.05;
 
+/// What a bolt does to one enemy: damage, Rage, sparks and a kick of the camera.
+#[derive(SystemParam)]
+pub(crate) struct Lightning<'w, 's> {
+    shake: Query<'w, 's, &'static mut Shake>,
+    strikes: MessageWriter<'w, BoltStrike>,
+    commands: Commands<'w, 's>,
+}
+
+impl Lightning<'_, '_> {
+    pub fn strike(
+        &mut self,
+        (entity, target, health, contact): (Entity, &Transform, &mut Health, &BodyContact),
+        (damage, basic, level, mut revenge): (
+            &Damage,
+            Option<&Damage>,
+            Option<&Level>,
+            Option<&mut Revenge>,
+        ),
+        way: Vec2,
+        wait: f32,
+    ) {
+        let at = target.translation + Vec3::Z * contact.radius();
+        let lost = health.damage(damage);
+        self.strikes.write(BoltStrike { at, wait });
+        if lost == 0 {
+            return;
+        }
+        if let Ok(mut shake) = self.shake.single_mut() {
+            shake.add_damage(Shake::weigh(lost, basic), level.map_or(1, |level| level.level));
+        }
+        if let Some(revenge) = revenge.as_deref_mut() {
+            revenge.record(lost, basic.unwrap_or(damage), Blade::Blue);
+        }
+        self.commands.entity(entity).try_insert(HitFlash {
+            timer: Timer::from_seconds(0.13, TimerMode::Once),
+            critical: false,
+        });
+        Impact::spawn(
+            &mut self.commands,
+            Some(entity),
+            at,
+            way,
+            contact.radius(),
+            if revenge.is_some_and(|r| r.active) {
+                |c| c.both_blades.sparks
+            } else {
+                |c| c.blue_blade.sparks
+            },
+            false,
+        );
+    }
+}
+
 pub(crate) fn update_dash_strike(
     mut players: Query<
         (
@@ -58,10 +111,8 @@ pub(crate) fn update_dash_strike(
         (Entity, &Transform, &mut Health, &BodyContact),
         (With<Damageable>, Without<Player>),
     >,
-    mut camera_shake: Query<&mut Shake>,
     map: Res<MapResource>,
-    mut strikes: MessageWriter<BoltStrike>,
-    mut commands: Commands,
+    mut lightning: Lightning,
 ) {
     for (player, transform, mut dash, mut revenge, level, basic, moving) in &mut players {
         let end = transform.translation.truncate();
@@ -77,46 +128,22 @@ pub(crate) fn update_dash_strike(
                 {
                     continue;
                 }
-                let lost = health.damage(&dash.damage);
-                strikes.write(BoltStrike {
-                    at: target.translation + Vec3::Z * contact.radius(),
-                    wait: STRIKE_GAP * dash.hit.len() as f32,
-                });
+                let wait = STRIKE_GAP * dash.hit.len() as f32;
                 dash.hit.push(entity);
-                if lost == 0 {
-                    continue;
-                }
-                if let Ok(mut shake) = camera_shake.single_mut() {
-                    shake.add_damage(Shake::weigh(lost, basic), level.map_or(1, |level| level.level));
-                }
-                if let Some(revenge) = revenge.as_deref_mut() {
-                    revenge.record(lost, basic.unwrap_or(&dash.damage), Blade::Blue);
-                }
-                commands.entity(entity).try_insert(HitFlash {
-                    timer: Timer::from_seconds(0.13, TimerMode::Once),
-                    critical: false,
-                });
-                Impact::spawn(
-                    &mut commands,
-                    Some(entity),
-                    target.translation + Vec3::Z * contact.radius(),
+                lightning.strike(
+                    (entity, target, &mut health, contact),
+                    (&dash.damage, basic, level, revenge.as_deref_mut()),
                     (position - closest)
                         .try_normalize()
                         .unwrap_or_else(|| (end - dash.previous).normalize_or_zero()),
-                    contact.radius(),
-                    if revenge.as_deref().is_some_and(|r| r.active) {
-                        |c| c.both_blades.sparks
-                    } else {
-                        |c| c.blue_blade.sparks
-                    },
-                    false,
+                    wait,
                 );
             }
 
             dash.previous = end;
         }
         if !moving {
-            commands.entity(player).remove::<DashStrike>();
+            lightning.commands.entity(player).remove::<DashStrike>();
         }
     }
 }

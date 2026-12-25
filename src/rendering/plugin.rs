@@ -93,6 +93,15 @@ impl PixelCamera {
     pub(super) fn resolution(&self) -> UVec2 {
         PIXEL_RESOLUTIONS[self.resolution_index]
     }
+
+    #[cfg(test)]
+    pub(super) fn for_tests() -> Self {
+        Self {
+            resolution_index: 0,
+            world_layer: RenderLayers::layer(0),
+            camera_layer: RenderLayers::layer(1),
+        }
+    }
 }
 
 #[derive(Component)]
@@ -121,6 +130,10 @@ impl Plugin for PixelRenderPlugin {
         load_shader_library!(app, "shaders/inverted_crown.wesl");
         load_shader_library!(app, "shaders/outlines.wesl");
         load_shader_library!(app, "shaders/dagger_glow.wesl");
+        load_shader_library!(app, "shaders/level_light.wesl");
+        load_shader_library!(app, "shaders/ground.wesl");
+        load_shader_library!(app, "shaders/smoke_body.wesl");
+        load_shader_library!(app, "shaders/shock.wesl");
         load_shader_library!(app, "shaders/ambient_occlusion.wesl");
         load_shader_library!(app, "shaders/contact_shadows.wesl");
         embedded_asset!(app, "shaders/toon.wesl");
@@ -128,7 +141,9 @@ impl Plugin for PixelRenderPlugin {
         super::hud::register(app);
         super::feedback::register(app);
         super::smoke::register(app);
+        super::smoke_form::register(app);
         super::orb::register(app);
+        super::level_up::register(app);
         super::daggers::register(app);
         super::cape::register(app);
         app.insert_resource(PixelCamera {
@@ -151,6 +166,7 @@ impl Plugin for PixelRenderPlugin {
                     .after(bevy::app::AnimationSystems)
                     .after(snap_visual_children),
                 (update_floor_rendering, super::lights::spawn_particles, super::lights::drift).chain(),
+                super::shock::break_out,
             )
                 .before(TransformSystems::Propagate),
         )
@@ -169,7 +185,7 @@ impl Plugin for PixelRenderPlugin {
         )
         .add_plugins((
             super::contact_shadows::ContactShadowPlugin,
-            super::swoosh::SwooshPlugin,
+            super::flip_ring::FlipRingPlugin,
             super::impact::ImpactPlugin,
             Material2dPlugin::<PixelCanvas>::default(),
             MaterialPlugin::<ToonMaterial>::default(),
@@ -261,7 +277,13 @@ fn setup_pixel_camera(
             channel_hand: Vec4::ZERO,
             eye: Vec4::ZERO,
             eye_axis: Vec4::ZERO,
+            right_eye: Vec4::ZERO,
+            right_eye_axis: Vec4::ZERO,
             daggers: [Vec4::ZERO; 4],
+            level_light: Vec4::W,
+            smoke_feet: Vec4::ZERO,
+            smoke_now: Vec4::ZERO,
+            shock: Vec4::ZERO,
             light_count: 0,
             lights: default(),
             palette: prepare_palette(),
@@ -336,7 +358,7 @@ fn toggle_pixel_density(
     pixel_camera.resolution_index = next_index;
 }
 
-fn fit_pixel_canvas(
+pub(super) fn fit_pixel_canvas(
     mut canvas: Query<&mut Transform, With<PixelCanvasQuad>>,
     windows: Query<Ref<Window>, With<PrimaryWindow>>,
     pixel_camera: Res<PixelCamera>,
@@ -571,20 +593,26 @@ fn advance_ripples(ripples: &mut [Vec4; 2], feet: Vec4, delta: f32) {
     }
 }
 
-fn eye_anchor(head: &GlobalTransform, camera: &Transform) -> (Vec4, Vec4) {
+/// How far his eyes are apart, in the size of the node on his left one.
+const BETWEEN_EYES: f32 = 1.46;
+/// They are this much bigger in Revenge.
+const BURNING_EYES: f32 = 1.5;
+
+/// `side` is one for his left eye and minus one for the right one.
+fn eye_anchor(head: &GlobalTransform, camera: &Transform, side: f32) -> (Vec4, Vec4) {
     // The node sits on his left eye and faces +Z with his head. Keep the
     // streak attached through head turns and flips.
-    let origin = head.translation();
+    let origin = head.transform_point(Vec3::X * BETWEEN_EYES * (side - 1.) / 2.);
     let scale = head.affine().transform_vector3(Vec3::X).length();
     if scale < 1e-4 {
         return (Vec4::ZERO, Vec4::ZERO);
     }
-    let facing = head.rotation() * Vec3::new(0.33, 0., 0.944);
+    let facing = head.rotation() * Vec3::new(0.33 * side, 0., 0.944);
     let visibility = facing.dot(*camera.back());
     if visibility < 0.12 {
         return (Vec4::ZERO, Vec4::ZERO);
     }
-    let tip = head.transform_point(Vec3::new(1.93, 0.77, -0.12));
+    let tip = origin + head.affine().transform_vector3(Vec3::new(1.93 * side, 0.77, -0.12));
     let axis = camera.rotation.inverse() * (tip - origin) / scale;
     (origin.extend(scale), axis.extend(visibility))
 }
@@ -615,9 +643,17 @@ fn update_player_effects(
         style.channel_hand = hand.single().map_or(Vec4::ZERO, |wrist| {
             wrist.translation().extend(1.)
         });
-        (style.eye, style.eye_axis) = head
-            .single()
-            .map_or((Vec4::ZERO, Vec4::ZERO), |head| eye_anchor(head, camera));
+        let eye = |side| {
+            head.single()
+                .map_or((Vec4::ZERO, Vec4::ZERO), |head| eye_anchor(head, camera, side))
+        };
+        (style.eye, style.eye_axis) = eye(1.);
+        // The right one only burns in Revenge.
+        (style.right_eye, style.right_eye_axis) = if revenge { eye(-1.) } else { default() };
+        if revenge {
+            style.eye.w *= BURNING_EYES;
+            style.right_eye.w *= BURNING_EYES;
+        }
         let surface = if style.portal.z > 0. || style.discharge > 0. {
             0.
         } else {
@@ -673,7 +709,7 @@ mod tests {
     fn eye_follows_the_head_and_disappears_from_behind() {
         let camera = Transform::IDENTITY;
         let head = Transform::from_xyz(2., -4., 7.).with_scale(Vec3::splat(1.25));
-        let (origin, stroke) = eye_anchor(&GlobalTransform::from(head), &camera);
+        let (origin, stroke) = eye_anchor(&GlobalTransform::from(head), &camera, 1.);
         assert!(origin.truncate().abs_diff_eq(head.translation, 1e-5));
         assert_eq!(origin.w, 1.25);
         assert!(stroke.x > 0. && stroke.y > 0.);
@@ -681,7 +717,7 @@ mod tests {
         let back = head.with_rotation(bevy::math::Quat::from_rotation_y(std::f32::consts::PI));
         for hidden in [back, head.with_scale(Vec3::ZERO)] {
             assert_eq!(
-                eye_anchor(&GlobalTransform::from(hidden), &camera),
+                eye_anchor(&GlobalTransform::from(hidden), &camera, 1.),
                 (Vec4::ZERO, Vec4::ZERO),
             );
         }

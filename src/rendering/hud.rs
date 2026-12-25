@@ -17,12 +17,17 @@ use crate::{
     floor::FloorResource,
     game_states::ingame::InGameSet,
     helper::Shake,
-    map::walkable::PortalProgress,
+    layers::world_z,
+    map::{
+        shockwave::{front, REVENGE_LONG, REVENGE_REACH},
+        walkable::PortalProgress,
+    },
     boss::Boss,
     player::{
         combat::{PlayerCombat, RunUpgrade},
         dash::BoltStrike,
         hud::{level_progress, Words},
+        smoke_form::SmokeForm,
         Player, PlayerHit,
     },
     progression::menu::Menu,
@@ -49,6 +54,8 @@ const BLACK: Paint = Paint([0, 0, 0, 255]);
 /// How long one bolt stays, and when it starts to fade.
 const STRIKE: f32 = 0.18;
 const STRIKE_FADES: f32 = 0.09;
+/// How fast the lightning ring of Revenge burns out. It is gone before the shockwave it rides on.
+const BURST: f32 = 2.6;
 
 #[derive(Component)]
 struct Board(Handle<Image>);
@@ -99,13 +106,13 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
 struct Corner;
 
 /// Where the canvas is in the window.
-struct Place {
-    corner: Vec2,
-    size: Vec2,
+pub(super) struct Place {
+    pub corner: Vec2,
+    pub size: Vec2,
 }
 
 impl Place {
-    fn new(window: &Window, canvas: &Transform) -> Self {
+    pub fn new(window: &Window, canvas: &Transform) -> Self {
         let size = canvas.scale.xy();
         let corner = (window.size() - size) * 0.5 + canvas.translation.xy() * Vec2::new(1., -1.);
         Self { corner, size }
@@ -154,6 +161,8 @@ struct Memory {
     beat: f32,
     dash_ready: bool,
     dash_flash: f32,
+    smoke_ready: bool,
+    smoke_flash: f32,
     xp: f32,
     earned: f32,
     level: i32,
@@ -190,6 +199,8 @@ impl Memory {
             beat: 0.,
             dash_ready: true,
             dash_flash: 0.,
+            smoke_ready: true,
+            smoke_flash: 0.,
             xp: 0.,
             earned: 0.,
             level,
@@ -205,9 +216,10 @@ impl Memory {
         let fade = |value: &mut f32, speed: f32| *value = (*value - speed * dt).max(0.);
         fade(&mut self.swell.x, 6.);
         fade(&mut self.swell.y, 6.);
-        fade(&mut self.burst, 2.6);
+        fade(&mut self.burst, BURST);
         fade(&mut self.hurt, 3.2);
         fade(&mut self.dash_flash, 5.);
+        fade(&mut self.smoke_flash, 5.);
         fade(&mut self.level_flash, 1.2);
         fade(&mut self.power_flash, 0.7);
         self.strikes.retain_mut(|(_, age)| {
@@ -228,6 +240,10 @@ impl Memory {
             if sides[side] > self.last_rage[side] + 0.004 && !active {
                 self.swell[side] = 1.;
             }
+        }
+        // In Revenge the two are one, and a hit still thickens the bar.
+        if active && sides.element_sum() > self.last_rage.element_sum() + 0.004 {
+            self.swell.x = 1.;
         }
         self.last_rage = sides;
         self.rage += (sides - self.rage) * ease(14., dt);
@@ -282,6 +298,7 @@ type Stats<'a> = (
     &'a Cooldown,
     &'a PlayerCombat,
     &'a Transform,
+    &'a SmokeForm,
 );
 
 fn paint(
@@ -316,7 +333,7 @@ fn paint(
         return;
     };
     data.fill(0);
-    let Some((health, rage, level, xp, progression, dash, combat, body)) = player else {
+    let Some((health, rage, level, xp, progression, dash, combat, body, smoke)) = player else {
         // Dead. The next run starts fresh.
         *memory = None;
         return;
@@ -368,7 +385,7 @@ fn paint(
     }
     if old.burst > 0. {
         revenge_ring(&mut pen, 1. - old.burst, now, him, |way, reach| {
-            place(body.translation + (way * reach).extend(1.))
+            place((body.translation.xy() + way * reach).extend(world_z::MAP))
         });
     }
 
@@ -423,11 +440,20 @@ fn paint(
         combat.has(RunUpgrade::LooseSpring),
         old.dash_flash,
     );
+    let smokes = combat.has(RunUpgrade::SmokeForm);
+    if smokes {
+        let ready = smoke.charge() >= 1.;
+        if ready && !old.smoke_ready {
+            old.smoke_flash = 1.;
+        }
+        old.smoke_ready = ready;
+        smoke_icon(&mut pen, smoke, old.smoke_flash);
+    }
     if combat.upgrades().len() > old.powers {
         old.power_flash = 1.;
     }
     old.powers = combat.upgrades().len();
-    powers(&mut pen, combat.upgrades(), old.power_flash > 0.);
+    powers(&mut pen, combat.upgrades(), old.power_flash > 0., smokes);
 
     if let Some(domain) = &floor.domain {
         let left = floor.enemies.len();
@@ -497,7 +523,8 @@ fn revenge_ring(
 ) {
     let [dark, deep, soft, core] = colors().both_blades.bolt;
     let mut seed = redraw(now, 30., 5);
-    let reach = 6. + 52. * (1. - (1. - out).powi(2));
+    // The front of the shockwave, see shock.rs.
+    let reach = front(out / (BURST * REVENGE_LONG), REVENGE_REACH);
     let spikes = (reach * 26.) as usize / 11 + 1;
     let spike: Vec<f32> = (0..=spikes)
         .map(|n| if n < spikes { rand(&mut seed) } else { 0. })
@@ -555,12 +582,12 @@ fn bars(pen: &mut Pen, old: &Memory, rage: &Revenge, power: f32, now: f32) {
         pen.rect(0, 0, caught_up.min(earned), 1, c.hud.experience);
     }
     let at = |part: f32| (part * W as f32).round() as i32;
+    // Four pixels, and one more for a moment after a hit.
+    let tall = |swell: f32| 4 + i32::from(swell > 0.3);
     if rage.active {
         let (from, to) = rage.span(power.min((1. - old.burst).powf(0.6)));
-        pen.bar(at(from), at(to), 4, c.both_blades.bar, now);
+        pen.bar(at(from), at(to), tall(old.swell.x), c.both_blades.bar, now);
     } else {
-        // Four pixels, and one more for a moment after a hit.
-        let tall = |swell: f32| 4 + i32::from(swell > 0.3);
         pen.bar(0, at(old.rage.x), tall(old.swell.x), c.red_blade.bar, now);
         pen.bar(W - at(old.rage.y), W, tall(old.swell.y), c.blue_blade.bar, -now);
     }
@@ -574,20 +601,27 @@ fn portrait(pen: &mut Pen, hurt: f32, revenge: bool, now: f32) {
         0
     };
     let hud = &colors().hud;
-    let tones = if hurt > 0.45 {
-        hud.face_hurt
-    } else if revenge {
-        hud.face_revenge
-    } else {
-        hud.face
+    let face = if revenge { pictures::FACE_REVENGE } else { pictures::FACE };
+    // The ends of his eyes burn in Revenge.
+    let lick = (now * 9.) as i32 % 3;
+    let paint = |tone: u8| {
+        let tone = usize::from(tone - b'0');
+        match (hurt > 0.45, revenge) {
+            (true, false) => hud.face_hurt[tone],
+            (true, true) => hud.face_hurt[[0, 1, 2, 3, 2, 1, 2, 3][tone]],
+            (false, false) => hud.face[tone],
+            (false, true) => match (tone, lick) {
+                (6, 0) => hud.face_revenge[4],
+                (7, 1) => hud.face_revenge[6],
+                _ => hud.face_revenge[tone],
+            },
+        }
     };
     let (left, top) = (5 + jolt, H - 34);
     for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-        pen.stamp(pictures::FACE, left + dx, top + dy, |_| hud.ink);
+        pen.stamp(face, left + dx, top + dy, |_| hud.ink);
     }
-    pen.stamp(pictures::FACE, left, top, |tone| {
-        tones[usize::from(tone - b'0')]
-    });
+    pen.stamp(face, left, top, paint);
 }
 
 /// His level, on the corner of his head. It hops when he gains one.
@@ -624,14 +658,33 @@ fn dash_icon(pen: &mut Pen, dash: &Cooldown, spring: bool, flash: f32) {
     }
 }
 
+/// Next to the dash. The line empties while he is smoke, then fills until he can do it again.
+fn smoke_icon(pen: &mut Pen, smoke: &SmokeForm, flash: f32) {
+    let hud = &colors().hud;
+    let (x, y) = (58, H - 19 - (3. * flash).round() as i32);
+    let bright = smoke.on() || smoke.charge() >= 1.;
+    pen.icon(pictures::SMOKE, x, y, if bright { hud.white } else { hud.off });
+    let part = if smoke.on() {
+        smoke.left() / SmokeForm::SECONDS
+    } else {
+        smoke.charge()
+    };
+    pen.rect(x - 1, H - 7, 12, 3, hud.ink);
+    pen.rect(x, H - 6, 10, 1, hud.off);
+    pen.rect(x, H - 6, (10. * part) as i32, 1, hud.white);
+}
+
 /// What he stole, as small quiet pictures. Four in a row, so they stay clear
 /// of the boss bar in the middle.
-fn powers(pen: &mut Pen, upgrades: &[RunUpgrade], flash: bool) {
-    for (n, &upgrade) in upgrades.iter().enumerate() {
-        let newest = flash && n + 1 == upgrades.len();
+fn powers(pen: &mut Pen, upgrades: &[RunUpgrade], flash: bool, smokes: bool) {
+    let left = if smokes { 80 } else { 65 };
+    // Smoke has its own place, with its recharge.
+    let shown = upgrades.iter().filter(|&&power| power != RunUpgrade::SmokeForm);
+    for (n, &upgrade) in shown.enumerate() {
+        let newest = flash && Some(&upgrade) == upgrades.last();
         pen.icon(
             pictures::power(upgrade),
-            65 + n as i32 % 4 * 14,
+            left + n as i32 % 4 * 14,
             H - 19 - n as i32 / 4 * 14,
             if newest {
                 colors().hud.white

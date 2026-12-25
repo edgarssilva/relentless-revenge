@@ -47,8 +47,8 @@ Each effect takes its color from the blade that made it. All of them turn violet
 
 | Effect | Code | Notes |
 | --- | --- | --- |
-| Cuts | `swoosh.rs`, `swoosh.wesl` | Colors are `cut` in `red_blade`, `blue_blade` and `both_blades` of `assets/colors.yaml`. The third cut uses red and blue together |
-| Flip ring | `BrushRing` in `swoosh.rs`, `ring.wesl` | A dry brush ring that runs outward and breaks up |
+| Cuts | `cut.rs`, `daggers.rs`, `smear.wesl` | One shape from the blade to the edge of the hit area. Colors are `smear` in `red_blade`, `blue_blade` and `both_blades` of `assets/colors.yaml`. The third cut uses red and blue together |
+| Flip ring | `BrushRing` in `flip_ring.rs`, `ring.wesl` | A dry brush ring that runs outward and breaks up |
 | Dash smoke | `smoke.rs`, `streak.wesl` | One stroke from where he stood to where he is. It hangs 4 units behind him and fades in 0.30 seconds |
 | Mist under the Rage bar | `feedback.rs`, `canvas.wesl` | `PixelCanvas::bars` holds the end of the red side, the start of the blue side and whether Revenge is on |
 

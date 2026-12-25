@@ -16,6 +16,8 @@ pub(crate) enum Action {
     Blades,
     Health,
     Style,
+    Healing,
+    Aim,
     Retry,
     Quit,
     Confirm,
@@ -128,7 +130,8 @@ pub(super) fn register(app: &mut App) {
     app.init_resource::<Menu>()
         .add_systems(
             Update,
-            buttons
+            (buttons, change_aim)
+                .chain()
                 .before(between_runs)
                 .run_if(in_state(GameState::InGame)),
         )
@@ -175,6 +178,15 @@ pub(crate) fn buttons(
     let chosen = click.or(pressed([KeyCode::Enter, KeyCode::Space]).then_some(menu.focus));
     if let Some(row) = chosen.and_then(|row| menu.page.rows.get(row)) {
         menu.clicked = row.open.then_some(row.action);
+    }
+}
+
+fn change_aim(menu: Res<Menu>, save: Option<ResMut<Save>>) {
+    if let (Some(Action::Aim), Some(mut save)) = (menu.clicked, save) {
+        save.aim = match save.aim {
+            Aim::Mouse => Aim::Movement,
+            Aim::Movement => Aim::Mouse,
+        };
     }
 }
 
@@ -252,10 +264,11 @@ fn write(screen: Screen, floor: &FloorResource, profile: Option<&Profile>, run: 
         Screen::Pause => Page {
             title: "Paused",
             note: place,
-            rows: vec![
-                Row::new(Action::Resume, "Resume"),
-                Row::new(Action::Quit, "Quit to desktop"),
-            ],
+            rows: [Row::new(Action::Resume, "Resume")]
+                .into_iter()
+                .chain(profile.map(aim))
+                .chain([Row::new(Action::Quit, "Quit to desktop")])
+                .collect(),
             keys: vec![choose, ("Esc", "Resume")],
             coins: None,
             run,
@@ -287,8 +300,20 @@ fn write(screen: Screen, floor: &FloorResource, profile: Option<&Profile>, run: 
     }
 }
 
+fn aim(profile: &Profile) -> Row {
+    let (way, hint) = match profile.aim {
+        Aim::Mouse => ("Mouse", "A click cuts toward the cursor"),
+        Aim::Movement => ("Movement", "A click cuts the way you walk"),
+    };
+    Row {
+        value: Value::Words(way.into()),
+        hint: hint.into(),
+        ..Row::new(Action::Aim, "Aim")
+    }
+}
+
 /// What he can buy with the gold he brought back.
-fn shop(profile: &Profile) -> [Row; 3] {
+fn shop(profile: &Profile) -> [Row; 4] {
     let upgrade = |action, label, rank, step| {
         let bonus = rank * step;
         let price = Profile::price(rank);
@@ -329,6 +354,22 @@ fn shop(profile: &Profile) -> [Row; 3] {
         shop: true,
         ..Row::new(Action::Style, "Footwork")
     };
+    let heals = profile.levels >= HEALING_LEVELS;
+    let healing = Row {
+        value: Value::Words(if heals {
+            "Yours".into()
+        } else {
+            format!("{}/{HEALING_LEVELS}", profile.levels)
+        }),
+        hint: if heals {
+            "A new level heals you".into()
+        } else {
+            "Gain levels in any run to unlock".into()
+        },
+        open: heals,
+        shop: true,
+        ..Row::new(Action::Healing, "Level healing")
+    };
     [
         upgrade(
             Action::Blades,
@@ -338,6 +379,7 @@ fn shop(profile: &Profile) -> [Row; 3] {
         ),
         upgrade(Action::Health, "Max health", profile.hide, Profile::HIDE),
         dash,
+        healing,
     ]
 }
 
@@ -363,8 +405,8 @@ mod tests {
                     floor: 2,
                     ..default()
                 })
-                .add_systems(Update, buttons)
-                .add_systems(Last, refresh);
+                .add_systems(Update, (buttons, change_aim).chain())
+                .add_systems(Last, (refresh, save_changes));
             setup(&mut app.world_mut().commands(), &dir);
             app.world_mut().flush();
             app.world_mut().resource_mut::<Save>().coins = 100;
@@ -441,6 +483,45 @@ mod tests {
         mouse.release(MouseButton::Left);
         stage.0.update();
         assert!(!stage.paused());
+    }
+
+    #[test]
+    fn aim_changes_in_the_pause_menu_and_is_saved_right_away() {
+        let mut stage = Stage::new();
+        stage.0.world_mut().spawn(Player);
+        stage.tap(KeyCode::Escape);
+        stage.tap(KeyCode::ArrowDown);
+        let shown = |stage: &Stage| {
+            let row = &stage.menu().page.rows[1];
+            assert_eq!(row.label, "Aim");
+            match &row.value {
+                Value::Words(words) => words.clone(),
+                _ => panic!("Aim shows no value"),
+            }
+        };
+        let saved = |stage: &Stage| {
+            let mut app = App::new();
+            setup(&mut app.world_mut().commands(), &stage.1);
+            app.world_mut().flush();
+            app.world().resource::<Save>().aim
+        };
+        assert_eq!(shown(&stage), "Mouse");
+        stage.tap(KeyCode::Enter);
+        assert_eq!(saved(&stage), Aim::Movement);
+        // One press is one change, and the game stays paused.
+        stage.0.update();
+        assert_eq!(shown(&stage), "Movement");
+        assert!(stage.paused());
+
+        stage.0.world_mut().resource_mut::<Menu>().hovered = Some(1);
+        let mut mouse = stage
+            .0
+            .world_mut()
+            .resource_mut::<ButtonInput<MouseButton>>();
+        mouse.press(MouseButton::Left);
+        mouse.release(MouseButton::Left);
+        stage.0.update();
+        assert_eq!(saved(&stage), Aim::Mouse);
     }
 
     #[test]

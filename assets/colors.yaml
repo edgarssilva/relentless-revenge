@@ -19,14 +19,12 @@ red_blade:
   cracks: ["#6a0c16", "#e0303a", "#ff8a70"] # the fire inside the claw
   grip: ["#241a20", "#3a2c33", "#54434c"]
   aura: "#ff2a30" # the light it gives off
-  smear: ["#120d1d", "#5e0d1a", "#e84646"] # the line that follows the point in a cut: ink, middle, edge
+  smear: ["#120d1d", "#5e0d1a", "#e84646"] # what a cut leaves in the air: ink, middle, edge
   smoke: ["#0f0b15", "#241c28", "#c0202a"] # smoke, its lighter side, fresh ash
-  # The brush stroke of a cut: outline, trail, body, thin line.
-  cut: [palette.night, palette.night, palette.ink.1, palette.crimson.2]
-  cut_critical: palette.crimson.3 # the thin line on a critical hit
+  smear_critical: palette.crimson.4 # the edge of it on a critical hit
   sparks: [palette.crimson.3, palette.crimson.4] # on a hit: late, early
-  dash: ["#120d1d", red_blade.cut.4] # the smoke he leaves: ink, color
-  ring: ["#191227", red_blade.cut.4] # his half of the ring under a flip landing: ink, line
+  dash: ["#120d1d", palette.crimson.2] # the smoke he leaves: ink, color
+  ring: ["#191227", palette.crimson.2] # the ring under him while he is smoke: ink, line
   bar: ["#c4303a", "#7a1c28", "#3c101a", "#0b0710"] # his side of Rage, top to bottom
   # The mist at the border when hurt and under the bar, from the inside to the edge.
   mist: ["#4c0b16", "#4c0b16", "#4f0b16", "#540c17", "#5e0d1a", "#6e0e1c"]
@@ -41,11 +39,10 @@ blue_blade:
   grip: ["#7f90b4", "#b7c3db", "#dfe6f2"]
   aura: "#46b0ff"
   smear: ["#2462b0", "#8fd2f0", "#ffffff"]
-  arc: ["#54b4e8", "#f2fbff"] # small lightning: around it, core
-  cut: ["#4a66bd", "#7c99e0", "#aec4f3", "#e6eeff"]
+  arc: ["#54b4e8", "#f2fbff"] # small lightning, also on the floor when a flip lands: around it, core
   sparks: [palette.cobalt.5, palette.cobalt.6]
   bolt: [palette.cobalt.4, palette.cobalt.5] # lightning on those he dashed through: edge, end
-  ring: ["#adc4f2", blue_blade.cut.2]
+  ring: ["#adc4f2", "#7c99e0"] # the ring under a flip landing
   flash: "#76aaf3" # light on the floor when a flip lands
   bar: ["#a6cbfb", "#7cb4f8", "#7cb4f8", "#5c94e4"]
   mist: ["#1c3875", "#1c3875", "#214285", "#2b549e", "#3b6bbd", "#4c85d9"]
@@ -53,7 +50,6 @@ blue_blade:
 # Both blades together: the third cut, and everything in Revenge.
 both_blades:
   third_sparks: [palette.slate.6, palette.slate.7]
-  cut: [palette.violet.2, palette.night, palette.ink.1, palette.violet.4]
   sparks: [palette.violet.3, palette.violet.4]
   dash: ["#120d1d", both_blades.sparks.1]
   ring: ["#191227", "#ad81df"]
@@ -84,6 +80,11 @@ hero:
   hair: ["#0b0c15", "#171a26", "#2b303e"]
   hood: ["#2b2d38", "#474a59", "#6a6e7e"]
   hood_inside: ["#0c0d15", "#14151e", "#20222d"]
+  # In Revenge: the hood on his back, and the light in his hair and eyes.
+  revenge_hood: ["#2d2148", "#48336f", "#6a519a"]
+  revenge_hood_inside: ["#140d22", "#1f1633", "#2d2148"]
+  revenge_hair: ["#2f2150", "#573d8b", "#9d7ade"]
+  revenge_eye: ["#ffffff", "#e2d2ff", "#b389f3"] # core, glow, tip
   shirt: ["#0c0d15", "#1b1d2a", "#2f3344"]
   trousers: ["#4d5264", "#8d93a3", "#bcc2cd"]
   trousers_shade: ["#3b4051", "#6b7284", "#969dac"]
@@ -98,9 +99,11 @@ cape:
   line: "#0b0811" # the ink strokes on it and its torn edge
   rags: "#0b0811" # the black cloth below
   # In Revenge.
-  revenge_blue: cape.blue
-  revenge_blue_shade: cape.blue_shade
-  revenge_line: "#9fe4ff"
+  revenge_gray: ["#2d2148", "#48336f", "#61498f"]
+  revenge_gray_shade: ["#1f1735", "#34254f", "#45326b"]
+  revenge_blue: ["#45307a", "#5f459a", "#7c5dbd"]
+  revenge_blue_shade: ["#33235a", "#463275", "#5a4391"]
+  revenge_line: "#d9c2ff"
 
 # ------------------------------------------------------------------- XP and his gold
 
@@ -109,7 +112,6 @@ cape:
 rewards:
   experience: ["#2f8a70", "#5cbf9a", "#bfe8d5"] # glow, body, core
   coin: ["#8f5c30", "#d9a150", "#f2dfab"]
-  coin_edge: "#4a2c22"
 
 # ----------------------------------------------------------------------- The world
 
@@ -182,7 +184,8 @@ hud:
   blood: "#ea283a"
   face: [palette.night, palette.ink.3, "#8a7a92", "#f4ecf0"]
   face_hurt: [palette.night, palette.crimson.2, palette.crimson.4, "#ffffff"]
-  face_revenge: ["#2a1a40", palette.violet.2, palette.violet.4, "#ffffff"]
+  # Hair, cloth, light on the cloth, eyes, skin, light on the hair, ends of the eyes.
+  face_revenge: ["#160d26", "#573d8b", "#9d7ade", "#ffffff", "#cfa9c4", "#573d8b", "#c9a6ff", "#e2d2ff"]
   elite_health: "#ffb343"
   boss_health: palette.violet.4
   health_back: "#21182e"

@@ -9,7 +9,8 @@ Everything that is not about the player's new design. It was moved here so the f
 | Overview | [[Game Bible.canvas\|Game Bible]] · [[Practice rooms\|Playground]] · [[Source map]] |
 | Story | [[Original pitch]] · [[The stolen kingdoms]] · [[The prison\|The Pit]] · [[Story route]] · [[The Jailer]] |
 | **Core idea** | [[The two blades]] · every ability comes from the red blade, the blue blade, or both |
-| Player today | [[The rogue]] · [[Dagger combo]] · [[Dash]] · [[Revenge]] · [[Controls and HUD]] · [[UI 03\|New UI]] |
+| Player today | [[The rogue]] · [[Dagger combo]] · [[Dash]] · [[Smoke]] · [[Revenge]] · [[Controls and HUD]] · [[UI 03\|New UI]] |
+| Combat plans | [[Combat 03]] · [[Combat 02]] · [[Combat 01]] · [[Combat references]] |
 | Progression | [[Build paths.canvas\|Build paths]] · [[Run loop]] · [[XP and pickups]] · [[Relics]] · [[Profile]] · [[Balance]] · [[Stolen powers]] |
 | Enemies | [[Enemy gallery.canvas\|Enemy gallery]] · [[Bestiary]] · [[Marked beasts]] · [[Elites]] · [[Boss rotation]] |
 | World | [[World map.canvas\|World map]] · [[Floor atlas]] · [[Region order]] · [[Room generation]] · [[Portal and descent]] |

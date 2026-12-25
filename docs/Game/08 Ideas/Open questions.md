@@ -19,7 +19,9 @@
 
 ## Next combat decisions
 
-- **Should a dash cut a swing short?** Nearly all damage lands while he is stuck in a swing. See [[Balance#Still open|Balance]].
+**Open round** · [[Combat 03]] has what the next bosses could add to his moves. [[Combat 01]] is the first round, with dash upgrades and one hero or more.
+
+- What makes the [[Smoke]] last longer during a run? A second level of it, a power at the portal, or kills that add time.
 - Can all three styles pull the shooter after a turn while both chasers move? Test before deciding on optional dash targeting.
 - Which of the [[Return 01|five paper versions of Return]] makes the player feel they stole a shot? Keep attack out of the input.
 - Does an echo earned on 20 still feel valuable with Echoing Steel already equipped? Compare a stronger echo with a different reward.

@@ -67,13 +67,30 @@ pub(crate) enum RunUpgrade {
     LooseSpring,
     EchoingSteel,
     HeavyLanding,
+    SmokeForm,
+    LiveSmoke,
 }
 
 impl RunUpgrade {
+    /// Moves that come with a level, and which one.
+    pub const LEARNED: [(i32, Self); 2] = [
+        (3, Self::SmokeForm),
+        (PlayerCombat::FINISHER_LEVEL, Self::FlipFinisher),
+    ];
+
+    /// It does nothing without this one.
+    pub fn needs(self) -> Option<Self> {
+        match self {
+            Self::HeavyLanding => Some(Self::FlipFinisher),
+            Self::LiveSmoke => Some(Self::SmokeForm),
+            _ => None,
+        }
+    }
+
     /// Its name, and what it does in one short line.
     pub fn words(self) -> (&'static str, &'static str) {
         match self {
-            Self::FlipFinisher => ("Flip", "A fourth hit, all around you"),
+            Self::FlipFinisher => ("Flip", "Hold attack, let go to land with lightning"),
             Self::DamagingDash => ("Damaging Dash", "Your dash hits everyone you cross"),
             Self::ChainHook => ("Chain Hook", "Attack after a dash to pull them in"),
             Self::LongBlades => ("Long Blades", "Both blades reach 40% further"),
@@ -86,6 +103,8 @@ impl RunUpgrade {
             Self::LooseSpring => ("Loose Spring", "You can dash twice"),
             Self::EchoingSteel => ("Echoing Steel", "Your third cut hits again at half"),
             Self::HeavyLanding => ("Heavy Landing", "The flip pulls enemies in"),
+            Self::SmokeForm => ("Smoke", "Right click and nothing can touch you"),
+            Self::LiveSmoke => ("Live Smoke", "Your smoke shocks whoever you touch"),
         }
     }
 
@@ -96,12 +115,13 @@ impl RunUpgrade {
     /// Red moves, grabs and leaves things behind. Blue strikes and jumps between enemies.
     pub fn blade(self) -> Blade {
         match self {
-            Self::Backblast | Self::ChainHook | Self::Ambush | Self::BloodPrice => Blade::Red,
-            Self::SplitBell | Self::DamagingDash | Self::LooseSpring | Self::QuickHands => {
+            Self::Backblast | Self::ChainHook | Self::Ambush | Self::BloodPrice | Self::SmokeForm => {
+                Blade::Red
+            },
+            Self::SplitBell | Self::DamagingDash | Self::LooseSpring | Self::QuickHands | Self::LiveSmoke | Self::FlipFinisher => {
                 Blade::Blue
             }
-            Self::FlipFinisher
-            | Self::HeavyLanding
+            Self::HeavyLanding
             | Self::EchoingSteel
             | Self::Cleave
             | Self::LongBlades => Blade::Both,
@@ -126,6 +146,8 @@ impl Default for PlayerCombat {
 
 impl PlayerCombat {
     pub const FINISHER_LEVEL: i32 = 6;
+    /// Where the flip sits in `steps`, after the three cuts.
+    pub const FLIP: usize = BASE_COMBO.len();
 
     pub fn has_finisher(&self) -> bool {
         self.upgrades.contains(&RunUpgrade::FlipFinisher)
@@ -187,7 +209,9 @@ impl PlayerCombat {
                     size.y *= 1.8;
                 }
             }
-            RunUpgrade::DamagingDash
+            RunUpgrade::SmokeForm
+            | RunUpgrade::LiveSmoke
+            | RunUpgrade::DamagingDash
             | RunUpgrade::ChainHook
             | RunUpgrade::LooseSpring
             | RunUpgrade::EchoingSteel

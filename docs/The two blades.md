@@ -81,7 +81,7 @@ Close up, on dark water and on pale stone:
 
 The three normal cuts are red, blue and both, so just attacking fills both sides evenly.
 
-**My addition, tell me if you don't like it** · the closer to the middle they meet, the longer Revenge lasts. One blade alone gives 8.9 seconds, an even mix gives 12. It is in the game now and easy to take out.
+**My addition, tell me if you don't like it** · the closer to the middle they meet, the longer Revenge lasts. One blade alone gives 8.9 seconds, an even mix gives 12, and [[Revenge|hits make it longer]]. It is in the game now and easy to take out.
 
 ### The bar and the border are one thing
 
@@ -125,8 +125,9 @@ The same slashes on every floor. They are rough shapes made with code, only to t
 | [[Dagger combo\|First cut]], right arm | **Red** | |
 | Second cut, left arm | **Blue** | |
 | Third cut, both arms | **Both** · black and white cross, purple only where they touch | |
-| [[Flip finisher\|Flip]] | **Both** | |
+| [[Flip finisher\|Flip]] | | **Blue** · he lands with lightning |
 | [[Chain Hook]] | **Red** · smoke grabs and pulls | **Blue** · a shock when they arrive |
+| [[Smoke]] | **Red** · he is smoke, nothing touches him | **Blue** · Live Smoke, lightning in it shocks whoever he touches |
 | [[Relics\|Backblast]] | **Red** · the smoke he left behind bursts | |
 | [[Relics\|Split Bell]] | **Blue** · a kill jumps to the next enemy | |
 | [[Bell Choir]], those two together | **Both** · purple | |
@@ -147,13 +148,24 @@ Picks can be shown as red, blue or purple. Someone can go for a red build, a blu
 | Rage from two sides | Every hit counts for its blade. A hit with both is split in half | `stats.rs` · `collision.rs` |
 | The bar | Red left, blue right, purple in Revenge | `rendering/hud.rs` |
 | Mist and border | Hangs from the bar. Purple border from 85% Rage | `rendering/feedback.rs` · `shaders/canvas.wesl` |
-| Cuts | First red, second blue, third and flip both. All purple in Revenge | `attack.rs` · `rendering/swoosh.rs` |
+| Cuts | First red, second blue, third both, the flip blue. All purple in Revenge | `attack.rs` · `rendering/cut.rs` |
 | Hit sparks | Red, blue, or ivory for both. Violet in Revenge | `collision.rs` |
 | Dash smoke | Black and red, gone 0.3 seconds after he lands | `rendering/smoke.rs` |
 | Dash lightning | Needs [[Damaging Dash]]. One bolt per enemy, 0.05 seconds apart | `player/dash.rs` |
-| Flip ring | Half red, half blue. It only shows the landing | `player/visual.rs` · `shaders/ring.wesl` |
+| Flip ring | Blue, with lightning over the floor. It only shows the landing | `player/visual.rs` · `shaders/ring.wesl` |
 | Lightning on his body | Only in Revenge, violet | `rendering/plugin.rs` |
-| The blades | Smoke and ash from the red one, sparks and small lightning from the blue one, a line behind each cut, light on him and the stone. More with Rage | `rendering/daggers.rs` · `shaders/bits.wesl`, `smear.wesl`, `dagger_glow.wesl` |
+| The blades | Smoke and ash from the red one, sparks and small lightning from the blue one, a line behind each cut, light on him and the stone. **Each blade grows with its own side of Rage** | `rendering/daggers.rs` · `shaders/bits.wesl`, `smear.wesl`, `dagger_glow.wesl` |
+
+**How strong each blade looks** · it follows its own side of the bar, in small steps. Hit only with red and only the red one wakes up.
+
+![[Media/Two-blades-levels/levels.png|1200]]
+
+![[Media/Two-blades-levels/filling-up.mp4]]
+
+- **Red** · longer and fatter smoke, more ash, more fire on the blade and in the black claw, a wider glow.
+- **Blue** · more and bigger bolts with a blue edge, a wider charge that runs up the blade, two of them when high, a wider glow.
+- **The first half counts for more.** Both share one bar, so with even play each side only gets to 50%. That already looks three quarters awake.
+- **Revenge** · both are purple and never calmer than a full bar.
 
 **No blade yet** · [[Relics]], [[Chain Hook]] and [[Bell Choir]] keep their old colors, and hits from relic bursts count as both. The later powers do not exist yet.
 
@@ -162,7 +174,7 @@ Picks can be shown as red, blue or purple. Someone can go for a red build, a blu
 **Drawings and sound**
 
 - [x] The blades themselves, as 3D models with their effects, in [[Weapon 08]]. Small changes can still come
-- [ ] A bigger difference between calm and full Rage, from the idea in [[Weapon 05]]
+- [x] A bigger difference between calm and full Rage, from the idea in [[Weapon 05]]
 - [ ] The slashes drawn properly. The ones in the game are a soft first version made with code
 - [ ] [[Revenge 03|Him in Revenge]] · purple in the smoke. His eyes can stay ice blue
 - [ ] One burned arm, from [[Parts 01]]. It could be the right one, which holds the red blade
@@ -177,7 +189,7 @@ Picks can be shown as red, blue or purple. Someone can go for a red build, a blu
 - [x] The new blades with their smoke, lightning and light
 - [x] The new man, see [[Base model 05]]
 - [x] His cape, see [[Cape 01]]
-- [ ] The hood coming off in Revenge
+- [x] The hood coming off in Revenge
 
 **Next** · play it. Does Revenge come often enough? Can you see at a glance which blade hit?
 

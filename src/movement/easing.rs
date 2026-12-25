@@ -21,9 +21,14 @@ impl From<EaseFunction> for Easing {
 }
 
 impl Easing {
+    /// The dash clip has 60 frames. He leaves on the first of these and arrives on the second.
+    const LEAVES: f32 = 20.0 / 60.0;
+    const ARRIVES: f32 = 36.0 / 60.0;
+
     fn at(self, x: f32) -> f32 {
         match self {
-            Self::Dash => EaseFunction::SmoothStep.sample_clamped((x * 60.0 - 20.0) / 16.0),
+            Self::Dash => EaseFunction::SmoothStep
+                .sample_clamped((x - Self::LEAVES) / (Self::ARRIVES - Self::LEAVES)),
             Self::Curve(function) => function.sample_clamped(x),
         }
     }
@@ -55,6 +60,27 @@ impl EaseTo {
         self.crosses_gaps = true;
         self
     }
+
+    /// Start part of the way in.
+    pub fn skip(mut self, part: f32) -> Self {
+        self.elapsed = self.duration * part;
+        self
+    }
+
+    /// He is between the two ends of a dash, where he is only smoke.
+    pub fn is_smoke(&self) -> bool {
+        let part = self.elapsed / self.duration;
+        self.start.is_some()
+            && matches!(self.easing, Easing::Dash)
+            && (Easing::LEAVES..Easing::ARRIVES).contains(&part)
+    }
+
+    /// How much of the pose after a dash is over, zero to one. None until he has arrived.
+    pub fn landing(&self) -> Option<f32> {
+        let arrived = self.elapsed / self.duration - Easing::ARRIVES;
+        (self.start.is_some() && matches!(self.easing, Easing::Dash) && arrived >= 0.0)
+            .then(|| arrived / (1.0 - Easing::ARRIVES))
+    }
 }
 
 pub fn ease_to_position(
@@ -74,7 +100,9 @@ pub fn ease_to_position(
                     commands.entity(entity).remove::<EaseTo>();
                     continue;
                 }
-                ease.duration *= actual_distance / requested_distance;
+                let shorter = actual_distance / requested_distance;
+                ease.duration *= shorter;
+                ease.elapsed *= shorter;
                 ease.position = landing;
             }
             ease.start = Some(start);

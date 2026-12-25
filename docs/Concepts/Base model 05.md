@@ -65,7 +65,7 @@ Astra looked twice. The first time it called the hood "a keeper", but a "rounded
 
 ## Still missing
 
-- The hood coming off when Revenge starts
+- The hood coming off when Revenge starts. Done on 25 December, see [[Game/02 Player/Revenge|Revenge]]
 - Changes from one move to the next
 
 ## The files

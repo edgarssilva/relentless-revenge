@@ -12,8 +12,10 @@ import super::entrance_ruins::entrance_ruins;
 import super::palette::nearest_swatch;
 
 import super::scene::{scene_depth, scene_normals, scene_color, style, view};
-import super::outlines::{edges, surface_normal, player_palette, dagger};
+import super::outlines::{edges, surface_normal, player_palette, dagger, profile, Edges, PLAYER};
 import super::dagger_glow::dagger_light;
+import super::level_light::level_light;
+import super::smoke_body::smoke_body;
 import super::contact_shadows::shade_player_shadow;
 
 // The world gets its finished surface here, before the effects: see effect_order in layers.rs.
@@ -25,15 +27,12 @@ struct Surface {
 }
 
 fn stylize_with_exit_light(
-    pixel: vec2<i32>, uv: vec2<f32>, color: vec3<f32>, depth: f32, fog: vec4<f32>,
+    uv: vec2<f32>, color: vec3<f32>, depth: f32, fog: vec4<f32>, center: vec4<f32>, edge: Edges,
     incident: ptr<function, vec3<f32>>, front: ptr<function, f32>,
 ) -> vec3<f32> {
-    let center = textureLoad(scene_normals, pixel, 0);
     let normal = surface_normal(center);
-    let edge = edges(pixel, depth, center, normal);
     var scene = color;
     if edge.ink != 0u {
-        *front = max(*front, edge.front);
         scene = mix(style.palette[edge.ink].linear_rgb, fog.rgb, fog.a);
     } else {
         // The hero already chose an exact swatch in the forward pass.
@@ -68,7 +67,15 @@ fn abyss_color(world: vec3<f32>) -> vec3<f32> {
 fn fragment(in: FullscreenVertexOutput) -> Surface {
     let pixel = vec2<i32>(in.position.xy);
     let sample = textureLoad(scene_color, pixel, 0);
-    let depth = textureLoad(scene_depth, pixel, 0);
+    let made = textureLoad(scene_normals, pixel, 0);
+    var depth = textureLoad(scene_depth, pixel, 0);
+    // A line is drawn on whatever lies behind its owner. From here on it stands where the
+    // owner stands, or the water, haze and portal behind them would cover it.
+    var edge = Edges(0u, 0.0, depth);
+    if style.enabled != 0u {
+        edge = edges(pixel, depth, made, surface_normal(made));
+        if edge.ink != 0u { depth = edge.front; }
+    }
     let size = vec2<f32>(textureDimensions(scene_color));
     let has_ruins = style.ruins.w > 0.0;
     var fog = vec4(0.0);
@@ -76,7 +83,7 @@ fn fragment(in: FullscreenVertexOutput) -> Surface {
     let world = position_ndc_to_world(ndc, view.world_from_clip);
     // The deck occludes the diver as they go through the mouth. Once
     // below its underside the diver is in the shaft, outside the basin.
-    let diver = style.shaft.x > 0.0 && u32(round(textureLoad(scene_normals, pixel, 0).a * 3.0)) == 1u;
+    let diver = style.shaft.x > 0.0 && profile(made) == PLAYER;
     if !diver && (depth == 0.0 || world.z < -5.0) {
         var background = style.palette[0].linear_rgb;
         if has_ruins {
@@ -102,11 +109,13 @@ fn fragment(in: FullscreenVertexOutput) -> Surface {
     var front = depth;
     var color = mix(sample.rgb, fog.rgb, fog.a);
     if style.enabled != 0u {
-        color = stylize_with_exit_light(pixel, in.uv, sample.rgb, depth, fog, &incident, &front);
+        color = stylize_with_exit_light(in.uv, sample.rgb, depth, fog, made, edge, &incident, &front);
     }
     let basin = depth == 0.0 || world.z < -8.5;
     let flooded = style.abyss == 1u || (basin && style.abyss == 2u && style.kiln_heat < 0.75);
-    if style.enabled != 0u && flooded && !has_ruins && !diver {
+    // The shallow water never covers a line, not even around feet that stand in it.
+    let dry = edge.ink != 0u && !basin;
+    if style.enabled != 0u && flooded && !dry && !has_ruins && !diver {
         var reflection_light = vec3(0.0);
         let water = choir_water(pixel, size, world, depth, color, basin, &reflection_light);
         let heat = select(0.0, smoothstep(0.0, 0.75, style.kiln_heat), basin);
@@ -119,19 +128,19 @@ fn fragment(in: FullscreenVertexOutput) -> Surface {
     if style.discharge > 0.0 || (style.portal.z > 0.0 && style.channel < 1.0) {
         incident += portal_energy(world, false);
     }
-    let made = textureLoad(scene_normals, pixel, 0);
     let glows = dagger(made);
     if style.enabled != 0u && !glows && (style.light_count > 0u || any(incident > vec3(0.0))) {
-        let normal = surface_normal(textureLoad(scene_normals, pixel, 0));
-        color = illuminate(world, depth, normal, color, incident, player_palette(made), &front);
+        color = illuminate(world, depth, surface_normal(made), color, incident, player_palette(made), &front);
     }
     if style.enabled != 0u && !glows && depth > 0.0 {
         color = dagger_light(pixel, size, world, surface_normal(made), color);
     }
     if style.enabled != 0u {
+        color = smoke_body(pixel, color, &front);
+        color = level_light(pixel, color, &front);
         color = eye_light(world, color, &front);
     }
-    if style.dust_frame > 0.0 && u32(round(textureLoad(scene_normals, pixel, 0).a * 3.0)) != 1u {
+    if style.dust_frame > 0.0 && profile(made) != PLAYER {
         color = impact_dust(world, color);
     }
     return Surface(vec4(color, sample.a), front);

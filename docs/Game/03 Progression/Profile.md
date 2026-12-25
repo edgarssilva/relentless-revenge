@@ -19,8 +19,17 @@ At **50 combat dashes**, both alternate styles unlock. Press **3** on results to
 - The check uses **46 units** for ordinary enemies and **85** for bosses.
 - Failed inputs, empty rooms and practice modes contribute nothing.
 
+## Level healing
+
+**Mission** · Gain **20 levels**, counted over all runs, also the ones he loses. From then on every new level heals 35% of his max health, and a small wave of light shows it.
+
+- It works from the level that unlocks it. The top of the screen says "Levels heal you now".
+- The end of a run shows how far he is, like 9/20.
+- Before that a level only fills the 15 HP it adds. Bosses still heal him.
+- The 20 is `HEALING_LEVELS` in `progression.rs`, the 35% is `level_heal` in `player.yaml`.
+
 ## Save files
 
-The OS data folder contains `relentless_revenge/progression.json` for money, ranks, dashes, style and boss wins. Legacy statistics use `statistic.bin`. Quitting ends the active run.
+The OS data folder contains `relentless_revenge/progression.json` for money, ranks, dashes, levels, style and boss wins. Legacy statistics use `statistic.bin`. Quitting ends the active run.
 
 [[Balance]] · [[Boss rotation]] · [[Progression ideas]] · [[Source map]]

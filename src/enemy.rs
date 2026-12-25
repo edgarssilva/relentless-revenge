@@ -46,7 +46,7 @@ pub(crate) use state_machine::{closest_point_on_segment, MawState};
 
 pub(crate) const NOTICE_DISTANCE: f32 = 46.0;
 const CONTACT_DISTANCE: f32 = 7.5;
-const PLAYER_BODY_RADIUS: f32 = 3.5;
+pub(crate) const PLAYER_BODY_RADIUS: f32 = 3.5;
 const CONTACT_RECOVERY: f32 = 0.55;
 
 #[derive(Component)]

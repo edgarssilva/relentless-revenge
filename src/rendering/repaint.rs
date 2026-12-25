@@ -47,7 +47,7 @@ impl FromWorld for HeroPaint {
 
 // The columns stand in the same order in assets/models/player/build_hero.py,
 // which is how the model finds them.
-fn hero_columns() -> [Column; 9] {
+fn hero_columns() -> [Column; 12] {
     let h = &colors().hero;
     [
         h.skin,
@@ -59,6 +59,9 @@ fn hero_columns() -> [Column; 9] {
         h.trousers,
         h.trousers_shade,
         h.boots,
+        h.revenge_hood,
+        h.revenge_hood_inside,
+        h.revenge_hair,
     ]
 }
 
@@ -82,12 +85,12 @@ fn blade_columns() -> [[[Column; 6]; 2]; 2] {
 fn cape_columns() -> [[Column; 8]; 2] {
     let c = &colors().cape;
     let hit = [colors().materials.ivory, colors().materials.crimson];
-    let columns = |blue, blue_shade, line| {
-        [c.gray, c.gray_shade, blue, blue_shade, [line; 3], [c.rags; 3], hit[0], hit[1]]
+    let columns = |gray, gray_shade, blue, blue_shade, line| {
+        [gray, gray_shade, blue, blue_shade, [line; 3], [c.rags; 3], hit[0], hit[1]]
     };
     [
-        columns(c.blue, c.blue_shade, c.line),
-        columns(c.revenge_blue, c.revenge_blue_shade, c.revenge_line),
+        columns(c.gray, c.gray_shade, c.blue, c.blue_shade, c.line),
+        columns(c.revenge_gray, c.revenge_gray_shade, c.revenge_blue, c.revenge_blue_shade, c.revenge_line),
     ]
 }
 

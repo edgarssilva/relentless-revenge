@@ -1,12 +1,12 @@
-[[00 Start here|Home]]  /  [[XP and pickups]]  /  [[Controls and HUD]]  /  [[UI system 01|How every menu will look]]    #open
+[[00 Start here|Home]]  /  [[XP and pickups]]  /  [[Controls and HUD]]  /  [[UI system 01|How every menu will look]]    
 
 # Level up 01 · Lines that rise, light that winds in
+
+**Next round** · You kept the ribbons, Wind 1, and added a wave and words close to him: [[Level up 02]]. The other tries are set aside.
 
 **24 December 2026.** Today a new level only shows on the HUD: the XP line lights up, the number hops, a line of text appears. Nothing happens around him. You liked two of my first five tries, the lines that rise and the light that winds around him, so this page is variations of those two. Nothing in the game has changed.
 
 **How to answer** · One effect and one for the words, for example *"Both 1, Words 2"*. Mixing is fine: *"Wind 2, then Rise 3"*.
-
-**Try them yourself** · `bash ~/.cache/rr-levelup/play.sh` starts a test copy with its own saves. **L** plays the effect again, **K** goes to the next one, **H** goes back.
 
 ## 1 · What other games do
 

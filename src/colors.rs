@@ -81,35 +81,37 @@ colors! {
     red_blade: RedBlade {
         body: [Paint; 3], light: [Paint; 3], deep: [Paint; 3], shell: [Paint; 3],
         cracks: [Paint; 3], grip: [Paint; 3], aura: Paint, smear: [Paint; 3], smoke: [Paint; 3],
-        cut: [Paint; 4], cut_critical: Paint, sparks: [Paint; 2], dash: [Paint; 2],
+        smear_critical: Paint, sparks: [Paint; 2], dash: [Paint; 2],
         ring: [Paint; 2], bar: [Paint; 4], mist: [Paint; 6],
     }
     blue_blade: BlueBlade {
         body: [Paint; 3], light: [Paint; 3], deep: [Paint; 3], shell: [Paint; 3],
         cracks: [Paint; 3], grip: [Paint; 3], aura: Paint, smear: [Paint; 3], arc: [Paint; 2],
-        cut: [Paint; 4], sparks: [Paint; 2], bolt: [Paint; 2], ring: [Paint; 2], flash: Paint,
+        sparks: [Paint; 2], bolt: [Paint; 2], ring: [Paint; 2], flash: Paint,
         bar: [Paint; 4], mist: [Paint; 6],
     }
     both_blades: BothBlades {
         red_body: [Paint; 3], red_light: [Paint; 3], red_deep: [Paint; 3],
         blue_body: [Paint; 3], blue_light: [Paint; 3], blue_deep: [Paint; 3],
         cracks: [Paint; 3], aura: Paint, smear: [Paint; 3], smoke: [Paint; 3], arc: [Paint; 2],
-        third_sparks: [Paint; 2], cut: [Paint; 4], sparks: [Paint; 2], dash: [Paint; 2],
+        third_sparks: [Paint; 2], sparks: [Paint; 2], dash: [Paint; 2],
         ring: [Paint; 2], flash: Paint, lightning: [Paint; 3], bolt: [Paint; 4],
         bar: [Paint; 4], mist: [Paint; 6],
     }
     hero: Hero {
         eye: [Paint; 3], skin: [Paint; 3], shaded_skin: [Paint; 3], hair: [Paint; 3],
-        hood: [Paint; 3], hood_inside: [Paint; 3], shirt: [Paint; 3], trousers: [Paint; 3],
+        hood: [Paint; 3], hood_inside: [Paint; 3], revenge_hood: [Paint; 3],
+        revenge_hood_inside: [Paint; 3], revenge_hair: [Paint; 3], revenge_eye: [Paint; 3], shirt: [Paint; 3], trousers: [Paint; 3],
         trousers_shade: [Paint; 3], boots: [Paint; 3],
     }
     cape: Cape {
         gray: [Paint; 3], gray_shade: [Paint; 3], blue: [Paint; 3], blue_shade: [Paint; 3],
-        line: Paint, rags: Paint, revenge_blue: [Paint; 3], revenge_blue_shade: [Paint; 3],
+        line: Paint, rags: Paint, revenge_gray: [Paint; 3], revenge_gray_shade: [Paint; 3],
+        revenge_blue: [Paint; 3], revenge_blue_shade: [Paint; 3],
         revenge_line: Paint,
     }
     rewards: Rewards {
-        experience: [Paint; 3], coin: [Paint; 3], coin_edge: Paint,
+        experience: [Paint; 3], coin: [Paint; 3],
     }
     palette: Palette {
         night: Paint, ink: [Paint; 3], slate: [Paint; 7], rust: [Paint; 6], moss: [Paint; 7],
@@ -133,7 +135,7 @@ colors! {
     hud: Hud {
         ink: Paint, white: Paint, off: Paint, ahead: Paint, level: Paint, experience: Paint, experience_new: Paint,
         gold: Paint, dim_gold: Paint, here: [Paint; 2], boss_gem: [Paint; 2], blood: Paint,
-        face: [Paint; 4], face_hurt: [Paint; 4], face_revenge: [Paint; 4], elite_health: Paint,
+        face: [Paint; 4], face_hurt: [Paint; 4], face_revenge: [Paint; 8], elite_health: Paint,
         boss_health: Paint, health_back: Paint, boss_name: Paint,
     }
     menus: Menus {
@@ -434,8 +436,11 @@ pub(crate) fn shader_module() -> String {
         ("RED_AURA", &[c.red_blade.aura]),
         ("BLUE_AURA", &[c.blue_blade.aura]),
         ("REVENGE_AURA", &[c.both_blades.aura]),
+        ("BLUE_ARC", &c.blue_blade.arc),
+        ("REVENGE_ARC", &c.both_blades.arc),
         ("LIGHTNING", &c.both_blades.lightning),
         ("EYE", &c.hero.eye),
+        ("REVENGE_EYE", &c.hero.revenge_eye),
         ("FLAME", &c.lights.flame),
         ("EMBERS", &c.lights.embers),
         ("STARS", &c.lights.stars),
@@ -444,7 +449,6 @@ pub(crate) fn shader_module() -> String {
         ("SPARK_SHADOW", &[c.effects.spark_shadow]),
         ("EXPERIENCE", &c.rewards.experience),
         ("COIN", &c.rewards.coin),
-        ("COIN_EDGE", &[c.rewards.coin_edge]),
     ] {
         for (n, paint) in paints.iter().enumerate() {
             module += &format!("const {name}_{} = {};\n", n + 1, number(paint.linear()));
@@ -497,7 +501,7 @@ mod tests {
         assert!(broken("  torch:", "  torhc:").contains("lights.torch"));
         assert!(broken("  torch:", "  extra: \"#000000\"\n  torch:").contains("lights.extra"));
         assert!(broken("  behind: \"#06040f\"", "  behind: menus.behind").contains("itself"));
-        assert!(broken("palette.crimson.3 #", "palette.crimson.9 #").contains("crimson.9"));
+        assert!(broken("palette.crimson.4 #", "palette.crimson.9 #").contains("crimson.9"));
     }
 
     #[test]

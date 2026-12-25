@@ -17,7 +17,7 @@ const COLLECT_RADIUS: f32 = 1.35;
 /// Faster than he can run or dash away, also late in a run.
 const FASTEST: f32 = 150.0;
 const PULL: f32 = 170.0;
-const BURST_TIME: f32 = 0.24;
+const BURST_TIME: f32 = 0.28;
 const ORB_HEIGHT: f32 = 2.8;
 const GOLDEN_TURN: f32 = 0.618_034;
 
@@ -69,7 +69,7 @@ pub(crate) fn spawn_pickups(
         for (n, &reward) in rewards.iter().enumerate() {
             let turn = (start + n as f32 / rewards.len() as f32).fract();
             let coin = matches!(reward, Reward::Money(_));
-            let far = if n % 2 == 0 { 3.6 } else { 2.6 };
+            let far = if n % 2 == 0 { 7.0 } else { 5.2 };
             commands.spawn((
                 Pickup {
                     reward,
@@ -79,7 +79,7 @@ pub(crate) fn spawn_pickups(
                     age: -0.04 * n as f32,
                     pull_speed: 0.0,
                 },
-                looks.dress(coin, if coin { 0.85 } else { 0.95 }, turn),
+                looks.dress(coin, if coin { 1.1 } else { 0.95 }, turn),
                 Transform::from_translation(origin),
             ));
         }
@@ -106,7 +106,7 @@ pub(crate) fn collect_pickups(
             pickup.age += dt;
             let burst = (pickup.age / BURST_TIME).clamp(0.0, 1.0);
             let bob = if burst < 1.0 {
-                1.25 * (burst * std::f32::consts::PI).sin()
+                2.2 * (burst * std::f32::consts::PI).sin()
             } else {
                 0.35 * ((pickup.age - BURST_TIME) * 5.0).sin()
             };

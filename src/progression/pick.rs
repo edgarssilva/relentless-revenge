@@ -104,7 +104,7 @@ fn roll(build: &PlayerCombat) -> Vec<RunUpgrade> {
     let mut left: Vec<_> = RELICS
         .into_iter()
         .filter(|&power| !build.has(power))
-        .filter(|&power| power != RunUpgrade::HeavyLanding || build.has_finisher())
+        .filter(|power| power.needs().is_none_or(|move_| build.has(move_)))
         .collect();
     Rng::new().shuffle(&mut left);
     left.truncate(SIDES.len());
@@ -221,6 +221,7 @@ mod tests {
         let (mut app, hero, _) = scene(0);
         let mut build = app.world_mut().get_mut::<PlayerCombat>(hero).unwrap();
         build.grant(RunUpgrade::FlipFinisher);
+        build.grant(RunUpgrade::SmokeForm);
         RELICS.into_iter().for_each(|power| build.grant(power));
         app.world_mut()
             .resource_mut::<FloorResource>()

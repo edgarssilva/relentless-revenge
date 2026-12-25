@@ -434,7 +434,7 @@ mod tests {
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             60,
         )))
-        .add_message::<PlayerHit>()
+        .add_message::<PlayerHit>().add_message::<crate::player::dash::BoltStrike>()
         .add_systems(
             Update,
             (
@@ -693,7 +693,8 @@ mod tests {
         }
         assert_eq!(app.world().get::<Health>(target).unwrap().current, 8);
         assert_eq!(app.world().get::<Damage>(player).unwrap().amount, 4);
-        assert_eq!(app.world().get::<Revenge>(player).unwrap().amount, 10.0);
+        // 12 damage is two full hits in Revenge, and they hold the bar up.
+        assert_eq!(app.world().get::<Revenge>(player).unwrap().amount, 14.5);
         assert_eq!(hitboxes.iter(app.world()).count(), 0);
         assert_eq!(app.world().get::<State>(player), Some(&State::Idle));
 

@@ -1,5 +1,6 @@
 import super::descent::descent;
 import super::entrance_ruins::foreground_dust;
+import super::shock::shock;
 import super::scene::{scene_color, scene_depth, style, view};
 import bevy_core_pipeline::fullscreen_vertex_shader::FullscreenVertexOutput;
 import bevy_render::view::position_ndc_to_world;
@@ -8,7 +9,7 @@ import bevy_render::view::position_ndc_to_world;
 @fragment
 fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let pixel = vec2<i32>(in.position.xy);
-    let sample = textureLoad(scene_color, pixel, 0);
+    let sample = shock(pixel, in.uv);
     let size = vec2<f32>(textureDimensions(scene_color));
     var color = sample.rgb;
     if style.ruins.w > 0.0 {

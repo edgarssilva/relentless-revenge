@@ -195,7 +195,9 @@ pub(super) fn update_bolts(
         let intended = from + bolt.velocity * delta;
         let to = map.clip_player_move(from, intended);
         let closest = closest_point_on_segment(from, to, target);
-        if closest.distance_squared(target) <= (BOLT_RADIUS + PLAYER_BODY_RADIUS).powi(2)
+        // Smoke lets it fly on.
+        if !health.safe
+            && closest.distance_squared(target) <= (BOLT_RADIUS + PLAYER_BODY_RADIUS).powi(2)
             && map.clip_player_move(closest, target) == target
         {
             if !hurt {

@@ -426,7 +426,7 @@ mod tests {
                     .spawn((
                         Enemy,
                         GlobalTransform::from_xyz(3., 3., 0.),
-                        Health { current, max: 100 },
+                        Health { current, max: 100, safe: false },
                     ))
                     .id()
             });

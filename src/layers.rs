@@ -25,6 +25,6 @@ pub mod effect_order {
     pub const PICKUP: f32 = 15_000.0;
     pub const DASH_SMOKE: f32 = 20_000.0;
     pub const BLADE_SMEAR: f32 = 30_000.0;
-    pub const CUT: f32 = 40_000.0;
     pub const BLADE_BITS: f32 = 50_000.0;
+    pub const LEVEL_RIBBONS: f32 = 55_000.0;
 }

@@ -328,6 +328,7 @@ pub(crate) fn update_slime(
                     }
                     Move::Hook { target } => {
                         if !moving
+                            && !player_health.safe
                             && player_position.distance(target) <= SLAM_RADIUS
                             && map.clip_player_move(position, player_position) == player_position
                         {

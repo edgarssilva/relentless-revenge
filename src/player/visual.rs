@@ -24,7 +24,7 @@ use crate::{
     stats::{Blade, MovementSpeed, Revenge},
 };
 
-use super::{combat::StrikePattern, Player};
+use super::{combat::StrikePattern, hood::Headwear, Player};
 
 const IDLE_SPEED: f32 = 0.72;
 const MODEL: &str = "models/player/hero.glb";
@@ -135,6 +135,9 @@ fn setup_hero(
             }
             if let Some(joint) = Joint::called(name) {
                 commands.entity(entity).insert(joint);
+            }
+            if let Some(part) = Headwear::called(name) {
+                commands.entity(entity).insert((part, part.shown(0)));
             }
             if name == "Eye" {
                 commands.entity(entity).insert(PlayerHead);
@@ -290,7 +293,7 @@ pub(crate) fn update_player_visual(
         } else {
             charge.map(|phase| phase.forward)
         };
-        let rotation = heading(facing.unwrap_or_else(|| controlled.facing(direction)));
+        let rotation = heading(facing.unwrap_or_else(|| controlled.looking(direction)));
         if transform.rotation != rotation {
             transform.rotation = rotation;
         }
@@ -420,9 +423,10 @@ pub(crate) fn update_player_attack_pose(
 
 pub(crate) fn spawn_flip_rings(
     strikes: Query<(Entity, &CircularStrike, Has<crate::attack::RelicBurst>, Option<&ChildOf>), Added<CircularStrike>>,
-    owners: Query<&Revenge>,
+    owners: Query<(&Revenge, &Transform)>,
+    mut bolts: Option<ResMut<Messages<super::dash::BoltStrike>>>,
     time: Option<Res<Time>>,
-    mut rings: Option<ResMut<Assets<crate::rendering::swoosh::BrushRing>>>,
+    mut rings: Option<ResMut<Assets<crate::rendering::flip_ring::BrushRing>>>,
     mut camera_shake: Query<&mut Shake>,
     mut kit: Local<Option<(Handle<Mesh>, Handle<Mesh>, Handle<ToonMaterial>, Handle<ToonMaterial>)>>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -434,6 +438,14 @@ pub(crate) fn spawn_flip_rings(
             if let Ok(mut shake) = camera_shake.single_mut() {
                 shake.land_flip();
             }
+            // One bolt comes down with him.
+            let him = owner.and_then(|owner| owners.get(owner.parent()).ok());
+            if let (Some((_, him)), Some(bolts)) = (him, &mut bolts) {
+                bolts.write(super::dash::BoltStrike {
+                    at: him.translation + Vec3::Z * (world_z::MAP - world_z::PLAYER),
+                    wait: 0.,
+                });
+            }
         }
         let (mesh, brush, ice, amber) = kit.get_or_insert_with(|| {
             (
@@ -444,7 +456,7 @@ pub(crate) fn spawn_flip_rings(
             )
         });
         let material = if burst { amber } else { ice };
-        let power = owner.is_some_and(|o| owners.get(o.parent()).is_ok_and(|r| r.active));
+        let power = owner.is_some_and(|o| owners.get(o.parent()).is_ok_and(|(rage, _)| rage.active));
         let floor = world_z::MAP - world_z::PLAYER - local_z::PLAYER_MELEE_ATTACK;
         let mark = floor + world_z::GROUND_MARK - world_z::MAP;
         commands.spawn((
@@ -468,7 +480,7 @@ pub(crate) fn spawn_flip_rings(
             commands.spawn((
                 ChildOf(strike),
                 Mesh3d(brush.clone()),
-                MeshMaterial3d(rings.add(crate::rendering::swoosh::BrushRing { ring })),
+                MeshMaterial3d(rings.add(crate::rendering::flip_ring::BrushRing { ring })),
                 Transform::from_xyz(0.0, 0.0, mark).with_scale(Vec3::splat(radius.0)),
             ));
             continue;

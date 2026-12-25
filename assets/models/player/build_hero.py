@@ -32,14 +32,23 @@ HERO = {
     "Trousers": "trousers",
     "Trousers shade": "trousers_shade",
     "Boots": "boots",
+    "Revenge hood": "revenge_hood",
+    "Revenge hood inside": "revenge_hood_inside",
+    "Revenge hair": "revenge_hair",
 }
 HERO_COLUMNS = [
     "skin", "shaded_skin", "hair", "hood", "hood_inside",
     "shirt", "trousers", "trousers_shade", "boots",
+    "revenge_hood", "revenge_hood_inside", "revenge_hair",
 ]
 BLADE_COLUMNS = ["body", "light", "deep", "shell", "crack", "grip"]
 CLIPS = ["Idle", "Walk", "Slash", "Return", "Cross", "Flip", "Dash", "Channel"]
 NODES = ["Red blade", "Blue blade", "Eye"]
+# Drawings of his hood and hair. src/player/hood.rs shows one of each at a time.
+DRAWINGS = [
+    "Hood", "Hood 1", "Hood 2", "Hood 3", "Hood 4", "Hood 5", "Hood 6",
+    "Hair", "Hair blown", "Hair free 1", "Hair free 2", "Hair free 3",
+]
 
 
 def paint(mesh, columns, count, along):
@@ -67,6 +76,7 @@ def build():
     hero = bpy.data.materials.new("Hero")
     for part in [part for part in scene.objects if part.type == "MESH"]:
         mesh = part.data
+        part.hide_viewport = part.hide_render = False
         for modifier in [m for m in part.modifiers if m.type == "SUBSURF"]:
             part.modifiers.remove(modifier)
         names = [material.name for material in mesh.materials]
@@ -104,7 +114,8 @@ def check():
         ways = {sampler.get("interpolation", "LINEAR") for sampler in clip["samplers"]}
         assert ways == {"STEP"}, f"{name} moves between its poses: {ways}"
     nodes = {node.get("name") for node in gltf["nodes"]}
-    assert not set(NODES) - nodes, f"missing {set(NODES) - nodes}"
+    missing = set(NODES + DRAWINGS) - nodes
+    assert not missing, f"missing {missing}"
     materials = {material["name"] for material in gltf["materials"]}
     assert materials == {"Hero", "Red blade", "Blue blade"}, materials
     for mesh in gltf["meshes"]:

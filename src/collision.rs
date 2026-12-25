@@ -19,7 +19,7 @@ use crate::{
     helper::Shake,
     rendering::impact::{Impact, Sparks},
     movement::easing::EaseTo,
-    player::{Player, PlayerHit},
+    player::{dash::BoltStrike, Player, PlayerHit},
     stats::{Damage, Health, Level},
     GameState,
 };
@@ -83,6 +83,7 @@ pub fn damageable_collision(
     mut camera_shake: Query<&mut Shake>,
     mut commands: Commands,
     mut player_hits: MessageWriter<PlayerHit>,
+    mut lightning: MessageWriter<BoltStrike>,
 ) -> Result {
     let started = events.read().filter_map(|event| match *event {
         CollisionEvent::Started(a, b, flags)
@@ -106,6 +107,7 @@ pub fn damageable_collision(
             intersects.then_some((blade, target))
         })
     });
+    let mut bolts = 0;
     for (e1, e2) in started.chain(cuts) {
         //TODO: Check what to do when both entities have damage and damageable
         if let Some((damage_entity, damaged_entity)) = match (
@@ -140,7 +142,13 @@ pub fn damageable_collision(
                 damageable_query.get_mut(damaged_entity).unwrap();
 
             let damage_dealt = health.damage(damage);
-            let blade = swing.map_or(Blade::Both, |swing| swing.blade());
+            // The flip belongs to the blue blade, so it lands with lightning.
+            let flip = circular && burst.is_none();
+            let blade = match swing {
+                Some(swing) => swing.blade(),
+                None if flip => Blade::Blue,
+                None => Blade::Both,
+            };
             if player && damage_dealt > 0 {
                 player_hits.write(PlayerHit(damage_dealt));
             }
@@ -193,12 +201,15 @@ pub fn damageable_collision(
             }
 
             if damage_dealt > 0 && (enemy || boss) {
+                let raging = player_query
+                    .single()
+                    .is_ok_and(|(rage, ..)| rage.is_some_and(|rage| rage.active));
                 let duration = if critical { 0.20 } else { 0.10 };
                 let tint: Sparks = if burst.is_some() {
                     |c| c.effects.relic_sparks
                 } else if phantom.is_some() {
                     |c| c.blue_blade.sparks
-                } else if swing.is_some_and(|s| s.revenge) {
+                } else if swing.is_some_and(|s| s.revenge) || (flip && raging) {
                     |c| c.both_blades.sparks
                 } else {
                     match blade {
@@ -214,6 +225,13 @@ pub fn damageable_collision(
                 let (_, kind, elite, launch) = bodies.get(damaged_entity)?;
                 let bounds = kind.map_or(Vec2::new(0.0, 22.75), |k| k.hurtbox_heights(elite));
                 let height = bounds.x.midpoint(bounds.y) + launch.map_or(0.0, Knockup::height);
+                if flip {
+                    lightning.write(BoltStrike {
+                        at: transform.translation + Vec3::Z * height,
+                        wait: 0.03 * bolts as f32,
+                    });
+                    bolts += 1;
+                }
                 // A wide swing can clip an enemy beside the blade. Use the
                 // attacker's position for the contact side, keeping knockback unchanged.
                 let incoming = if phantom.is_some() {

@@ -17,7 +17,7 @@ When floors **1, 3, 6, 8, 11 and 15** are clear and the portal opens, three piec
 
 | Red | Blue | Both |
 | --- | --- | --- |
-| Backblast, Ambush, Blood Price, [[Chain Hook]] | Split Bell, Loose Spring, Quick Hands, [[Damaging Dash]] | Long Blades, Cleave, Echoing Steel, Heavy Landing, [[Flip finisher\|Flip]], [[Bell Choir]] |
+| Backblast, Ambush, Blood Price, [[Chain Hook]] | Split Bell, Loose Spring, Quick Hands, [[Smoke\|Live Smoke]], [[Damaging Dash]], [[Flip finisher\|Flip]] | Long Blades, Cleave, Echoing Steel, Heavy Landing, [[Bell Choir]] |
 
 ## Dagger modifiers
 
@@ -37,10 +37,11 @@ The echo inherits the shape of the third cut, including extra reach and width.
 | --- | --- |
 | Ambush | Double the first swing after a dash |
 | Loose Spring | Two charges, recharging one at a time |
+| Live Smoke | As [[Smoke\|smoke]], whoever he touches takes half a basic hit, every 0.5 s |
 | Heavy Landing | Pull non-boss targets 13–50 units away toward a 13-unit ring during the flip windup |
 | Backblast | Burst at dash origin · radius 24 · 75% dagger damage including Revenge |
 | Split Bell | Dagger and flip kills burst · radius 32 · one base dagger hit |
 
-Offers skip owned picks. Heavy Landing requires [[Flip finisher]]. Combine Backblast and Split Bell for [[Bell Choir]].
+Offers skip owned picks. Heavy Landing requires the [[Flip finisher]], Live Smoke requires [[Smoke]]. Combine Backblast and Split Bell for [[Bell Choir]].
 
 [[Build paths.canvas|Build paths]] · [[Practice rooms]] · [[Relic ideas]]

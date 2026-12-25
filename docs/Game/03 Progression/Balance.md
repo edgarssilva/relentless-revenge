@@ -28,7 +28,7 @@ Changed on 24 December 2026. The [[Balance bot]] played about 580 runs in all. T
 
 | Part | Rule | Where to change it |
 | --- | --- | --- |
-| [[XP and pickups\|Levels]] | About one per floor, all run long. +15 HP, +1.8 damage, +1 speed, heal 35% | `player.yaml` · `xp_curve`, `level_…` |
+| [[XP and pickups\|Levels]] | About one per floor, all run long. +15 HP, +1.8 damage, +1 speed, heal 35% once [[Profile#Level healing\|unlocked]] | `player.yaml` · `xp_curve`, `level_…` |
 | [[Enemy stats#Deeper regions\|Enemies]] | Stronger per region. About 2 hits to kill at the end of the Choir, 2.5 when the Kiln starts | `domains.yaml` · `health`, `damage` |
 | [[Demon Slime\|Bosses]] | About 10 seconds of fighting each. Stronger each time | `bosses.yaml`, then `boss_health`, `boss_damage` in `domains.yaml` |
 | [[Boss rotation\|Healing at bosses]] | 30% on arrival, everything after the win | `floor.rs` · `BOSS_REST` |
@@ -51,7 +51,8 @@ The YAML files are in `assets/`, the Rust files in `src/`.
 
 ## Still open
 
-- **Should a dash cut a swing short?** Over 90% of the damage the bot takes lands in the middle of a swing, when he cannot move. Fast reactions barely help. Letting a dash cancel the end of a swing would reward skill more than any number here.
+- **Smoke makes it far too easy.** A dash breaks any cut now, and [[Smoke]] is in. The bot won **20 of 29** games with both, before it was 9 of 72. The test was stopped early at its time limit, and it ran on the version before the flip on letting go. **Being easy is fine for now** (decided on 25 December 2026). The smoke felt too short, so it lasts 3 s now and recharges in 18 s, before it was 1.5 s and 10 s. Look at it again when the other numbers are done.
+- **Healing on a level is a mission now**, see [[Profile#Level healing]]. The bot played 15 new saves each way on 25 December 2026. Without the healing the middle first run ends on floor 12, with it on floor 35. Nearly everyone unlocks it during run two, and then 12 of 15 reach floor 35 in that run. So the start is a real fight now, but after the unlock it is still as easy as before, because of the smoke. The bot was stopped before its last runs.
 - **Is "closer" the platforms?** Bridges are shorter. The fall between floors still takes 3 to 5 seconds, see [[Portal and descent]].
 - **The bot is not a person.** Your own runs decide.
 

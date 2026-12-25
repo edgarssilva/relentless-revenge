@@ -73,8 +73,19 @@ pub(crate) struct PixelPostProcessSettings {
     // World position and scale, then the camera-space stroke and visibility.
     pub eye: Vec4,
     pub eye_axis: Vec4,
+    pub right_eye: Vec4,
+    pub right_eye_axis: Vec4,
     /// Foot and point of the red dagger, then of the blue one. How bright, then 0 red, 1 blue, 2 Revenge.
     pub daggers: [Vec4; 4],
+    /// His feet, and how far the light of a new level ran up. One when there is none.
+    pub level_light: Vec4,
+    /// His feet, and how much of him is smoke.
+    pub smoke_feet: Vec4,
+    /// Time in steps, Revenge, if lightning runs through the smoke, and the charge of the flip:
+    /// up to one while it builds, then two that falls back to one.
+    pub smoke_now: Vec4,
+    /// Where Revenge broke out of him, how far out the shockwave is, and how strong it still is.
+    pub shock: Vec4,
     pub(super) light_count: u32,
     pub(super) lights: [LightSample; MAX_LIGHTS],
     pub(super) palette: [PaletteSwatch; PALETTE_SIZE],
@@ -188,7 +199,7 @@ pub(crate) fn overlay_pass(
     let Some(pipelines) = pipelines else { return };
     let view = view.into_inner();
     let falling = view.4.enabled != 0 && view.4.shaft.x > 0.0;
-    if !falling && view.4.ruins.w == 0.0 {
+    if !falling && view.4.ruins.w == 0.0 && view.4.shock.w == 0.0 {
         return;
     }
     fullscreen_pass(view, &pipelines, false, &pipeline_cache, &settings_uniforms, &view_uniforms, ctx);

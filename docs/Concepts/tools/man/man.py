@@ -1,7 +1,7 @@
 """rig0.blend + parts.npz -> man.blend : skin and shirt, trousers, boots, eyes, light, camera"""
 import bpy, bmesh, numpy as np, math, os, json
 C=bpy.context; S=C.scene; old=bpy.data.objects['Body']; rig=bpy.data.objects['Player skeleton']; bpy.data.objects.remove(old); X_=os.environ.get('X',''); d=np.load(f'parts{X_}.npz'); names=[b for b,_ in json.load(open('bones.json'))]
-CLOTH={'Hood':(.105,.107,.125),'Hood inside':(.012,.012,.016)}; COL=dict(CLOTH,Skin=(.55,.40,.32),Shirt=(.030,.030,.035),Trousers=(.40,.40,.415),**{'Trousers shade':(.17,.17,.185),'Trousers fold':(.055,.055,.065)},Boots=(.022,.022,.025),Hair=(.015,.015,.018)); MT={}
+CLOTH={'Hood':(.105,.107,.125),'Hood inside':(.012,.012,.016),'Revenge hood':(.065,.033,.16),'Revenge hood inside':(.012,.008,.03)}; COL=dict(CLOTH,Skin=(.55,.40,.32),Shirt=(.030,.030,.035),Trousers=(.40,.40,.415),**{'Trousers shade':(.17,.17,.185),'Trousers fold':(.055,.055,.065)},Boots=(.022,.022,.025),Hair=(.015,.015,.018)); MT={}
 for n,c in COL.items(): m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*c,1); b.inputs['Roughness'].default_value=.8; b.inputs['Specular IOR Level'].default_value=.2; m.diffuse_color=(*c,1); MT[n]=m
 def part(n,v,f,w,mats,mi=None,edges=None):
     k=np.unique(f[f>=0]); mp=-np.ones(len(v),int); mp[k]=np.arange(len(k)); me=bpy.data.meshes.new(n); me.from_pydata(v[k].tolist(),[],[tuple(int(mp[x]) for x in q if x>=0) for q in f]); me.update(); o=bpy.data.objects.new(n,me); S.collection.objects.link(o)
@@ -75,6 +75,11 @@ E_=np.load('eyes.npz')
 for s in 'LR':
     m=bpy.data.meshes.new('Eye.'+s); m.from_pydata(E_['v'+s].tolist(),[],[tuple(int(x) for x in q if x>=0) for q in E_['f'+s]]); o=bpy.data.objects.new('Eye.'+s,m); S.collection.objects.link(o); mt=bpy.data.materials.get('Eyes') or bpy.data.materials.new('Eyes'); mt.use_nodes=True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.5,.5,.5,1); mt.diffuse_color=(.5,.5,.5,1); m.materials.append(mt); g=o.vertex_groups.new(name='head'); g.add(list(range(len(m.vertices))),1,'REPLACE'); a=o.modifiers.new('a','ARMATURE'); a.object=rig; o.parent=rig; m.polygons.foreach_set('use_smooth',np.ones(len(m.polygons),bool))
 import sys; sys.path.insert(0,os.getcwd()); import hair; hair.make(rig)
+for n,o in (('Hair blown',dict(BIGL=1.35,LIFT=.45)),('Hair free 1',{}),('Hair free 2',dict(PH=2.1)),('Hair free 3',dict(PH=4.2))):   # the hood is off: all of it, blown up, then three drawings of one wave in the wind
+    k={k:str(v) for k,v in dict(o,HOOD=0).items()}; old={x:os.environ.get(x) for x in k}; os.environ.update(k); hair.make(rig,n)
+    for x,y in old.items():
+        if y is None: del os.environ[x]
+        else: os.environ[x]=y
 if float(os.environ.get('HOOD','1')): import wear; wear.make(rig,MT,names)
 def lamp(n,e,rot,ang,col=(1,1,1)): l=bpy.data.lights.new(n,'SUN'); l.energy=e; l.angle=math.radians(ang); l.color=col; o=bpy.data.objects.new(n,l); o.rotation_mode='XYZ'; o.rotation_euler=[math.radians(x) for x in rot]; S.collection.objects.link(o); return o
 lamp('Key light',3.2,(48,0,-35),8,(1,.97,.93)); lamp('Rim light',2.2,(-60,0,20),10,(.8,.88,1))

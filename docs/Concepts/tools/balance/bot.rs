@@ -119,6 +119,7 @@ struct Bot {
     boss_aim: Vec2,
     boss_open: f32,
     greedy: bool,
+    flip: f32,
     dash_wait: f32,
     back: f32,
     why: std::collections::BTreeMap<String, u32>,
@@ -183,6 +184,7 @@ pub fn register(app: &mut App) {
             boss_aim: Vec2::ZERO,
             boss_open: 0.,
             greedy: false,
+            flip: 0.,
             dash_wait: 0.,
             back: 0.,
             why: default(),
@@ -268,7 +270,7 @@ fn closest_move(dir: Vec2) -> (i32, i32) {
 fn play(
     mut bot: ResMut<Bot>,
     mut keys: ResMut<ButtonInput<KeyCode>>,
-    players: Query<(&Transform, &Health, &State, &Cooldown, &PlayerCombat, &crate::stats::MovementSpeed, &Revenge), With<Player>>,
+    players: Query<(&Transform, &Health, &State, &Cooldown, &PlayerCombat, &crate::stats::MovementSpeed, &Revenge, &crate::player::smoke_form::SmokeForm), With<Player>>,
     enemies: Query<(Entity, &Transform, &Health, &BodyContact, Has<Boss>, Option<&SlimeAttack>), Or<(With<Enemy>, With<Boss>)>>,
     tags: Query<(&EnemyPrimitive, &MeshTag)>,
     bolts: Query<(Entity, &Transform), With<EyeBolt>>,
@@ -284,7 +286,7 @@ fn play(
     keys.clear();
     bot.clock += DT;
     let now = bot.clock;
-    let Ok((pose, hp, state, dash, build, speed, revenge)) = players.single() else {
+    let Ok((pose, hp, state, dash, build, speed, revenge, smoke)) = players.single() else {
         // Results: spend coins on whatever is affordable, then retry.
         bot.over += DT;
         if let Some(save) = save {
@@ -403,7 +405,14 @@ fn play(
         }
         score
     };
-    let stay = danger(Vec2::ZERO, 0.);
+    // As smoke nothing can touch him, so he stays in and cuts.
+    let mut stay = danger(Vec2::ZERO, 0.);
+    if smoke.on() {
+        stay = 0.;
+    } else if stay > 0.6 && smoke.charge() >= 1. && build.has(RunUpgrade::SmokeForm) {
+        keys.press(KeyCode::KeyK);
+        return;
+    }
 
     // Where he wants to go.
     let target = enemies.iter().filter(|e| e.2.current > 0)
@@ -429,12 +438,31 @@ fn play(
     };
     bot.mash -= DT;
     bot.dash_wait -= DT;
+    // Attack stays down until the flip is charged, then he lets go.
+    if bot.flip > 0. {
+        bot.flip -= DT;
+        keys.press(KeyCode::KeyJ);
+    }
     let attacking = matches!(state, State::Attacking(_));
     let reach = target.is_some_and(|t| {
         let longer = if build.has(RunUpgrade::LongBlades) { 8. } else { 0. };
         t.1.distance(at) < 16. + 5. * bot.skill.step_back as f32 + longer + t.3 * 0.6 && map.clip_player_move(at, t.1) == t.1
     });
 
+    if stay > 0.25 && attacking && dash.is_ready() && bot.dash_wait <= 0. {
+        // Break the cut with a dash, if that gets him out.
+        let far = |m: &(i32, i32)| at + world(*m) * crate::controller::DASH_DISTANCE;
+        let best = MOVES.iter().filter(|m| clear(&map, at, far(m)))
+            .min_by(|a, b| danger(world(**a), velocity * 1.5).total_cmp(&danger(world(**b), velocity * 1.5)));
+        if let Some(&m) = best {
+            if danger(world(m), velocity * 1.5) < stay {
+                press(&mut keys, m);
+                keys.press(KeyCode::Space);
+                bot.dash_wait = 0.35;
+                return;
+            }
+        }
+    }
     if stay > 0.25 && !attacking {
         // Best way out, and stay on the stone.
         let best = MOVES.iter()
@@ -458,7 +486,7 @@ fn play(
     let touching: Vec<Vec2> = enemies.iter().filter(|e| e.2.current > 0)
         .map(|(_, t, _, c, _, _)| (t.translation.truncate(), c.radius() + 5.5))
         .filter(|(p, r)| p.distance(at) < *r).map(|p| p.0).collect();
-    if touching.is_empty() { bot.back = 0.; }
+    if touching.is_empty() || smoke.on() { bot.back = 0.; }
     else if bot.back == 0. { bot.back = if bot.rng.chance(bot.skill.step_back) { 0.28 } else { -0.45 }; }
     if bot.back < 0. { bot.back = (bot.back + DT).min(0.); }
     if bot.back > 0.02 && !attacking {
@@ -479,6 +507,11 @@ fn play(
         if bot.mash <= 0. {
             keys.press(KeyCode::KeyJ);
             bot.mash = bot.skill.mash * (0.7 + 0.6 * bot.rng.f32());
+            let around = enemies.iter().filter(|e| e.2.current > 0 && e.1.translation.truncate().distance(at) < 24.).count();
+            if build.has_finisher() && around > 1 {
+                bot.flip = 0.5;
+                bot.mash = 0.6;
+            }
         }
         return;
     }

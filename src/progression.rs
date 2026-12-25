@@ -1,5 +1,7 @@
 pub(crate) mod menu;
 pub(crate) mod pick;
+use std::cmp::Ordering;
+
 use bevy::prelude::*;
 use bevy_persistent::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -49,6 +51,14 @@ impl Footwork {
     }
 }
 
+/// Where a click cuts. J always cuts the way he walks.
+#[derive(Default, Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub(crate) enum Aim {
+    #[default]
+    Mouse,
+    Movement,
+}
+
 // Separate from the legacy bincode statistics so new fields can default on load.
 #[derive(Resource, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -57,16 +67,32 @@ pub(crate) struct Profile {
     blades: u8,
     hide: u8,
     pub combat_dashes: u32,
+    /// Every level he gained, over all runs.
+    pub levels: u32,
     pub style: Footwork,
     pub slime_kills: u32,
     pub keeper_kills: u32,
+    pub aim: Aim,
 }
 
 pub(crate) type Save = Persistent<Profile>;
 
 const MILESTONE: u32 = 50;
+/// After this many levels a new level also heals him.
+const HEALING_LEVELS: u32 = 20;
+
+/// If a new level heals him.
+#[derive(Default, Clone, Copy, PartialEq, Debug)]
+pub(crate) enum LevelHealing {
+    #[default]
+    Locked,
+    /// This is the level that unlocked it.
+    New,
+    Known,
+}
+
 /// The powers he can take at a portal. The others come from bosses and levels.
-pub(crate) const RELICS: [RunUpgrade; 10] = [
+pub(crate) const RELICS: [RunUpgrade; 11] = [
     RunUpgrade::Backblast,
     RunUpgrade::SplitBell,
     RunUpgrade::LooseSpring,
@@ -77,6 +103,7 @@ pub(crate) const RELICS: [RunUpgrade; 10] = [
     RunUpgrade::LongBlades,
     RunUpgrade::QuickHands,
     RunUpgrade::BloodPrice,
+    RunUpgrade::LiveSmoke,
 ];
 
 impl Profile {
@@ -100,6 +127,16 @@ impl Profile {
         if let Some(price) = Self::price(*rank).filter(|cost| *cost <= self.coins) {
             self.coins -= price;
             *rank += 1;
+        }
+    }
+
+    /// Counts a level.
+    pub fn gain_level(&mut self) -> LevelHealing {
+        self.levels = self.levels.saturating_add(1);
+        match self.levels.cmp(&HEALING_LEVELS) {
+            Ordering::Less => LevelHealing::Locked,
+            Ordering::Equal => LevelHealing::New,
+            Ordering::Greater => LevelHealing::Known,
         }
     }
 
@@ -331,6 +368,17 @@ mod tests {
     }
 
     #[test]
+    fn healing_on_a_level_is_earned_once() {
+        let mut profile = Profile {
+            levels: HEALING_LEVELS - 2,
+            ..default()
+        };
+        assert_eq!(profile.gain_level(), LevelHealing::Locked);
+        assert_eq!(profile.gain_level(), LevelHealing::New);
+        assert_eq!(profile.gain_level(), LevelHealing::Known);
+    }
+
+    #[test]
     fn only_a_slime_win_opens_the_rotation() {
         let mut profile = Profile::default();
         assert_eq!(profile.opening_boss(true), BossKind::DemonSlime);
@@ -384,6 +432,33 @@ mod tests {
             (100, 1, 50)
         );
         assert_eq!(profile.style, Footwork::Sidestep);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn an_old_save_keeps_everything_and_aims_with_the_mouse() {
+        let dir = std::env::temp_dir().join(format!("rr-old-save-{}", Rng::new().u64(..)));
+        std::fs::create_dir_all(&dir).unwrap();
+        let old = r#"{"coins": 90, "blades": 2, "hide": 1, "combat_dashes": 60,
+            "style": "Sidestep", "slime_kills": 3, "keeper_kills": 1}"#;
+        std::fs::write(dir.join("progression.json"), old).unwrap();
+        let load = || {
+            let mut app = App::new();
+            setup(&mut app.world_mut().commands(), &dir);
+            app.world_mut().flush();
+            app.add_systems(Last, save_changes);
+            app
+        };
+        let mut app = load();
+        let mut save = app.world_mut().resource_mut::<Save>();
+        assert_eq!((save.coins, save.blades, save.hide), (90, 2, 1));
+        assert_eq!((save.style, save.slime_kills), (Footwork::Sidestep, 3));
+        assert_eq!(save.aim, Aim::Mouse);
+        save.aim = Aim::Movement;
+        app.update();
+        let app = load();
+        let save = app.world().resource::<Save>();
+        assert_eq!((save.aim, save.coins), (Aim::Movement, 90));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

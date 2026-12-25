@@ -195,7 +195,9 @@ fn page(pen: &mut Pen, page: &Page, focus: usize, settled: f32) {
             pen.slash(end, y + 7, wide, 17, menus.blue, -1);
         }
     }
+    // Under the shop, or under everything when nothing is for sale.
     let last = page.rows.iter().rposition(|row| row.shop);
+    let last = last.or(page.rows.len().checked_sub(1));
     if let Some((row, last)) = page.rows.get(focus).zip(last) {
         pen.words(&BODY, LEFT + 1, tops[last] + 23, &row.hint, menus.quiet);
     }

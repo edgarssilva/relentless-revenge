@@ -2,13 +2,13 @@
 
 # XP and pickups
 
-Ordinary enemies drop separate XP and coin pickups. They scatter for 0.24 s, then fly to a living player within **44 units**, almost a quarter of the screen (it was 23). Uncollected drops disappear on a floor change.
+Ordinary enemies drop separate XP and coin pickups. They burst apart for 0.28 s, 5 to 7 units wide (it was about half), then fly to a living player within **44 units**, almost a quarter of the screen (it was 23). Uncollected drops disappear on a floor change.
 
 **Jade is the color of XP.** Orbs, the line on top, his level and the words for a new level all use it. Red and blue are the blades, purple is Revenge and bosses, gold is money. All of it follows `rewards: experience` in `assets/colors.yaml`.
 
 - **Three orbs per creature**, five when it gives 100 XP or more. They split the same XP as before.
 - **They are pure energy**: a light core in a soft, flickering glow, with no outline. A black edge made them look like solid balls, and the first jade was too vibrant.
-- **Gold is a spinning coin**, so shape tells them apart too.
+- **Gold is a spinning coin** in a soft gold light, without a dark outline. So shape tells them apart too. Other looks are in [[Coins 01]].
 - What he just earned shows light on the XP line, then turns jade.
 
 ![[Media/XP orbs/Before and after.png|900]]
@@ -32,9 +32,15 @@ The range is `MAGNET_RADIUS` in `src/pickup.rs`, the drawing is `src/rendering/o
 
 ## On level-up
 
-- **+15 max HP**, then heal 35% of the new maximum.
+- **+15 max HP**, and those 15 come full. Once [[Profile#Level healing|level healing]] is unlocked, he heals 35% of the new maximum instead.
 - **+1.8 damage**. The fraction carries over, so every level adds 1 or 2.
 - **+1 speed**.
+
+**What you see** · Two jade ribbons wind into him for 0.6 seconds and light runs up his body. The top of the screen says the level and what you got. Picked in [[Level up 02]], drawn by `src/rendering/level_up.rs`.
+
+**When the level also heals him** · A small wave of light runs out over the floor. It is only something to see.
+
+![[Media/Level up 02/Calm.png|900]]
 
 Thresholds are cumulative, `80 × level²`. Each level asks for 160 XP more than the last one, which works out to about **one level per floor for the whole run**. The numbers sit in `assets/entities/player/player.yaml`. Why they are like this is in [[Balance]].
 

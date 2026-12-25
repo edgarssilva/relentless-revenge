@@ -67,16 +67,22 @@ fn dagger_surface(in: VertexOutput, light: u32) -> vec4<f32> {
         // Heat crawls up the red blade and shows through cracks in the black claw.
         let heat = dagger_noise(vec2(p.x * 1.5, p.y * 0.75 - beat * 1.6));
         if column == 0u {
-            if heat > 0.86 - 0.16 * rage { column = 1u; band = 0u; }
+            // Barely there when calm. Wide awake, a third of the blade glows.
+            let hot = heat - (0.90 - 0.32 * rage);
+            if hot > 0.0 { column = 1u; band = select(0u, 1u, hot > 0.16); }
         } else if column == 3u {
             let vein = abs(dagger_noise(vec2(p.x * 1.3 + 7.0 * sign(p.z), p.y * 0.9)) - 0.5);
             let pulse = 0.5 + 0.5 * sin(p.y * 0.7 - beat * 3.0);
-            if rage > 0.4 && vein < 0.03 * rage * pulse { column = 4u; band = u32(1.0 + pulse * rage * 1.4); }
+            if rage > 0.2 && vein < 0.055 * rage * pulse { column = 4u; band = u32(1.0 + pulse * rage * 1.4); }
         }
     } else {
-        // Charge runs up the bolt. When it passes, the blade next to it lights up.
-        let at = fract(beat * (0.55 + 0.5 * rage)) * 1.5 - 0.1;
-        let near = 1.0 - abs(along - at) / (0.10 + 0.08 * rage);
+        // Charge runs up the bolt. When it passes, the blade next to it lights up. Its speed never
+        // changes, or it would jump with every hit. Wide awake, a second one follows it.
+        let at = fract(beat * 0.7) * 1.5 - 0.1;
+        let second = fract(beat * 0.7 + 0.5) * 1.5 - 0.1;
+        let reach = 0.07 + 0.13 * rage;
+        var near = 1.0 - abs(along - at) / reach;
+        if rage > 0.55 { near = max(near, 1.0 - abs(along - second) / reach); }
         if column == 4u && near < 0.0 && rage < 0.35 { band = 0u; }
         if near > 0.0 {
             if column == 0u { band = 2u; }
