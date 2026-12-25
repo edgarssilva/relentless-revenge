@@ -23,6 +23,7 @@ bevy-persistent.workspace = true
 
 [workspace]
 members = ["android"]
+exclude = ["patches"]
 
 # The PC game and the Android app use the same libraries.
 [workspace.dependencies]
@@ -37,6 +38,10 @@ dirs = "7.0"
 serde = "1.0"
 serde_yaml = "0.9"
 bevy-persistent = { version = "0.12", features = ["all"] }
+
+# A crash on many phones, see patches/README.md
+[patch.crates-io]
+wgpu-hal = { path = "patches/wgpu-hal" }
 
 [lints]
 workspace = true
