@@ -22,7 +22,8 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
     let shape = pow(smoothstep(0.0, 0.80, x), 0.75) * (1.0 - smoothstep(0.86, 1.0, x));
     let fray = (noise(vec2(x * 7.0 * stroke.x, floor(y * 9.0) + stroke.w)) - 0.35) * 0.45;
     let edge = shape * (0.72 - 0.45 * age) + fray * smoothstep(0.02, 0.2, shape) - abs(y);
-    let dry = 0.20 + 0.80 * age + 0.38 * smoothstep(0.5, 0.0, x) - 0.45 * clamp(edge, 0.0, 0.5);
+    // Never turn the ends of a smoothstep around, each graphics chip may do what it wants then.
+    let dry = 0.20 + 0.80 * age + 0.38 * (1.0 - smoothstep(0.0, 0.5, x)) - 0.45 * clamp(edge, 0.0, 0.5);
     let ink = smoothstep(0.0, 0.03, edge) * smoothstep(dry, dry + 0.06, strip);
     // A few loose lines outside the stroke.
     let lane = floor(mesh.uv.y * 15.0);
