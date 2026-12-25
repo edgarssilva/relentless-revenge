@@ -120,7 +120,7 @@ fn illuminate(world: vec3<f32>, depth: f32, normal: vec3<f32>, base: vec3<f32>,
     let lit = max(sprite, base + light);
     // His own colors are not in the palette. Only add the light.
     if exact { return min(lit, vec3(1.0)); }
-    return match_color(min(lit, vec3(1.0)), 0.0, style.palette, PALETTE_SIZE);
+    return match_color(min(lit, vec3(1.0)), 0.0, PALETTE_SIZE);
 }
 
 // Mirror the light itself, since a post-process emitter is absent from scene_color.

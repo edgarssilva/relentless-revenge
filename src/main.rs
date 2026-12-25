@@ -22,6 +22,7 @@ mod progression;
 mod player;
 mod playground;
 mod rendering;
+mod speed;
 mod state;
 mod statistics;
 mod stats;
@@ -39,13 +40,26 @@ enum GameState {
 fn main() {
     let mut app = App::new();
     #[cfg(not(target_os = "android"))]
-    app.add_plugins(DefaultPlugins.set(ImagePlugin::default_nearest()));
+    {
+        let mut plugins = DefaultPlugins.set(ImagePlugin::default_nearest());
+        if std::env::var_os("RR_LIKE_PHONE").is_some() {
+            plugins = plugins.set(speed::render_plugin());
+            // Bevy never sorts lights on the chip of a phone.
+            app.add_systems(PreStartup, |mut lights: ResMut<bevy::light::cluster::GlobalClusterSettings>| {
+                lights.gpu_clustering = None;
+            });
+        }
+        app.add_plugins((plugins, speed::SpeedPlugin));
+    }
     #[cfg(target_os = "android")]
-    app.add_plugins((touch::phone_plugins(), touch::TouchPlugin));
+    app.add_plugins((touch::phone_plugins(), touch::TouchPlugin, speed::SpeedPlugin));
     app
         .add_plugins(colors::ColorsPlugin)
         .init_state::<GameState>()
         .add_plugins(LoadingPlugin)
-        .add_plugins(InGamePlugin)
-        .run();
+        .add_plugins(InGamePlugin);
+    if cfg!(target_os = "android") || std::env::var_os("RR_ONE_CORE").is_some() {
+        speed::one_core_each(&mut app);
+    }
+    app.run();
 }

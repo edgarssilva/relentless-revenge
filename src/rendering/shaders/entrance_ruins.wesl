@@ -1,5 +1,5 @@
-import bevy_render::view::{position_ndc_to_world, View};
-import super::palette::Palette;
+import super::scene::{style, view};
+import bevy_render::view::position_ndc_to_world;
 
 fn stone_noise(point: vec2<f32>) -> f32 {
     let seed = fract(vec3(point.x, point.y, point.x) * vec3(0.1031, 0.1030, 0.0973));
@@ -90,7 +90,7 @@ fn dust_texel(
     return vec3(offset, seed);
 }
 
-fn dust_travel(size: vec2<f32>, width: f32, origin: vec3<f32>, view: View) -> vec2<f32> {
+fn dust_travel(size: vec2<f32>, width: f32, origin: vec3<f32>) -> vec2<f32> {
     let camera = view.world_from_view[3].xyz - origin;
     let right = view.world_from_view[0].xyz;
     let up = view.world_from_view[1].xyz;
@@ -99,12 +99,12 @@ fn dust_travel(size: vec2<f32>, width: f32, origin: vec3<f32>, view: View) -> ve
 }
 
 fn foreground_dust(
-    pixel: vec2<i32>, size: vec2<f32>, ruins: vec4<f32>, view: View, guard_texels: f32,
+    pixel: vec2<i32>, size: vec2<f32>, ruins: vec4<f32>, guard_texels: f32,
 ) -> f32 {
     let width = size.x - 2.0 * guard_texels;
     let point = (vec2<f32>(pixel) + 0.5 - size * 0.5) / width;
     let seconds = ruins.w - 1.0;
-    let travel = dust_travel(size, width, ruins.xyz, view);
+    let travel = dust_travel(size, width, ruins.xyz);
     let mote = dust_texel(
         point + travel * 1.65 + vec2(0.21, 0.17), width,
         vec2(0.43, 0.30), seconds * vec2(0.012, -0.007),
@@ -205,11 +205,11 @@ fn mist(p: vec2<f32>) -> f32 {
 }
 
 fn entrance_ruins(
-    pixel: vec2<i32>, size: vec2<f32>, ruins: vec4<f32>, view: View, palette: Palette, guard_texels: f32,
+    pixel: vec2<i32>, size: vec2<f32>, ruins: vec4<f32>, guard_texels: f32,
     entrance_floor: u32, exit_position: vec3<f32>,
 ) -> vec3<f32> {
     let direction = -view.world_from_view[2].xyz;
-    let backdrop = palette[0].linear_rgb;
+    let backdrop = style.palette[0].linear_rgb;
     let faces_wall = direction.x < -0.01 && direction.y > 0.01 && direction.z < -0.01;
 
     let point = vec2<f32>(pixel) + 0.5;
@@ -233,12 +233,12 @@ fn entrance_ruins(
     }
 
     let width = visible.x;
-    let travel = dust_travel(size, width, ruins.xyz, view);
+    let travel = dust_travel(size, width, ruins.xyz);
     let seconds = ruins.w - 1.0;
     let frame = (point - size * 0.5) * (640.0 / width) + vec2(320.0, 180.0);
     let skyline = frame + travel * 32.0 + vec2(0.0, 9.0 * (f32(entrance_floor) - 1.0));
-    let slate = palette[4].linear_rgb;
-    let dusk = palette[32].linear_rgb;
+    let slate = style.palette[4].linear_rgb;
+    let dusk = style.palette[32].linear_rgb;
     let haze = exp(-4.5 * abs(screen_y - 0.40));
     let cloud = mist(skyline / vec2(126.0, 39.0) - vec2(seconds * 0.024, 0.0));
     let sky = mix(backdrop, dusk, 0.13 + haze * (0.32 + 0.42 * cloud));
@@ -248,12 +248,12 @@ fn entrance_ruins(
     let route = dot(exit_position - ruins.xyz, view.world_from_view[0].xyz);
     let iron = belfry(frame + travel * 95.0, entrance_floor, entrance_floor < 5u && route < 0.0);
     if iron >= 0.0 {
-        scene = mix(backdrop, palette[5].linear_rgb, 0.035 + 0.80 * iron);
+        scene = mix(backdrop, style.palette[5].linear_rgb, 0.035 + 0.80 * iron);
     }
     let veil = mist((frame + travel * 135.0) / vec2(98.0, 21.0) + vec2(seconds * 0.037, 0.0));
     scene = mix(scene, dusk, smoothstep(0.32, 0.92, veil) * haze * 0.33);
-    let far_stone = banded_stone(distant, scene, mix(scene, palette[5].linear_rgb, 0.36));
-    var stone = banded_stone(near, far_stone, mix(slate, palette[5].linear_rgb, 0.42));
+    let far_stone = banded_stone(distant, scene, mix(scene, style.palette[5].linear_rgb, 0.36));
+    var stone = banded_stone(near, far_stone, mix(slate, style.palette[5].linear_rgb, 0.42));
 
     // Sparse chips falling behind the platform, on a separate plane from the rising dust.
     let chip = dust_texel(frame + travel * 178.0, 1.0, vec2(157.0, 212.0), seconds * vec2(-1.5, 23.0));
@@ -265,5 +265,5 @@ fn entrance_ruins(
         vec2(0.245, 0.205), seconds * vec2(0.0038, -0.0026),
     );
     let glow = max(0.0, 0.45 + 0.55 * sin(seconds * 0.75 + mote.z * 31.0));
-    return mix(stone, palette[7].linear_rgb, select(0.0, glow * 0.62, all(mote.xy == vec2(0.0))));
+    return mix(stone, style.palette[7].linear_rgb, select(0.0, glow * 0.62, all(mote.xy == vec2(0.0))));
 }

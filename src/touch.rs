@@ -15,6 +15,7 @@ use crate::{
         Player,
     },
     progression::menu::Menu,
+    speed::Speed,
     GameState,
 };
 
@@ -199,7 +200,7 @@ struct Ring;
 #[derive(Component)]
 struct Thumb;
 #[derive(Component)]
-struct Speed;
+struct SpeedLabel;
 
 fn circle(wide: f32) -> Node {
     Node {
@@ -235,7 +236,7 @@ fn setup(mut commands: Commands, game: Res<crate::game_states::loading::GameAsse
         spot.with_children(|spot| {
             let mut label = spot.spawn((Text::new(button.label()), font.clone(), words));
             if button == Button::Speed {
-                label.insert(Speed);
+                label.insert((SpeedLabel, TextLayout::justify(Justify::Center)));
             }
         });
     }
@@ -292,18 +293,11 @@ fn draw(
     thumb.1.set_if_neq(seen(fingers.stick.is_some()));
 }
 
-/// Twice in a second is easy to read.
-fn show_speed(
-    time: Res<Time<Real>>,
-    mut since: Local<(f32, u32)>,
-    mut label: Single<&mut Text, With<Speed>>,
-) {
-    let (seconds, frames) = &mut *since;
-    *seconds += time.delta_secs();
-    *frames += 1;
-    if *seconds >= 0.5 {
-        label.0 = format!("{:.0}", *frames as f32 / *seconds);
-        *since = default();
+/// Frames in a second, and below it how long the game, the drawing and the waiting take.
+fn show_speed(speed: Res<Speed>, mut label: Single<&mut Text, With<SpeedLabel>>) {
+    if speed.is_changed() {
+        let Speed { frames, game, draw, wait } = *speed;
+        label.0 = format!("{frames:.0}\n{game:.0} {draw:.0} {wait:.0}");
     }
 }
 
@@ -338,6 +332,7 @@ impl Plugin for TouchPlugin {
 pub(crate) fn phone_plugins() -> bevy::app::PluginGroupBuilder {
     DefaultPlugins
         .set(ImagePlugin::default_nearest())
+        .set(crate::speed::render_plugin())
         .set(WindowPlugin {
             primary_window: Some(Window {
                 resizable: false,

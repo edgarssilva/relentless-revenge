@@ -49,7 +49,7 @@ fn belfry(p: vec2<f32>, sky: vec3<f32>, ink: vec3<f32>, violet: vec3<f32>) -> ve
 fn inverted_crown(pixel: vec2<i32>, size: vec2<f32>) -> vec3<f32> {
     let visible = size.x - 2.0 * style.guard_texels;
     let frame = (vec2<f32>(pixel) + 0.5 - size * 0.5) * (640.0 / visible);
-    let travel = dust_travel(size, visible, style.ruins.xyz, view);
+    let travel = dust_travel(size, visible, style.ruins.xyz);
     return crown_sky(frame, travel);
 }
 

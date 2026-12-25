@@ -37,12 +37,12 @@ fn stylize_with_exit_light(
     } else {
         // The hero already chose an exact swatch in the forward pass.
         if depth > 0.0 && !player_palette(center) {
-            scene = nearest_swatch(color, edge.shift, style.palette);
+            scene = nearest_swatch(color, edge.shift);
             scene = shade_player_shadow(normal, uv, depth, scene);
         }
         // The beam passes in front of the deep haze.
         scene = mix(scene, fog.rgb, fog.a);
-        let shaft = exit_light_strength(uv, depth, style.exit_light, view);
+        let shaft = exit_light_strength(uv, depth, style.exit_light);
         if shaft > 0.0 {
             let tint = portal_tint();
             *incident += max(tint - scene, vec3(0.0)) * shaft * style.exit_light.w * select(0.25, 0.045, style.shaft_region == 0u);
@@ -88,7 +88,7 @@ fn fragment(in: FullscreenVertexOutput) -> Surface {
         var background = style.palette[0].linear_rgb;
         if has_ruins {
             background = entrance_ruins(
-                pixel, size, style.ruins, view, style.palette, style.guard_texels,
+                pixel, size, style.ruins, style.guard_texels,
                 style.entrance_floor, style.exit_light.xyz,
             );
         } else if style.abyss == 6u {
