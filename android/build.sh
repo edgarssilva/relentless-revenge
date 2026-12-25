@@ -16,7 +16,7 @@ adb="$ANDROID_HOME/platform-tools/adb"
 app=com.relentlessrevenge.game
 
 if [[ "${1:-}" == logs ]]; then
-    exec "$adb" logcat --pid="$("$adb" shell pidof "$app")"
+    exec "$adb" logcat --pid="$("$adb" shell pidof "$app:game")"
 fi
 
 # arm64-v8a is every phone of today, x86_64 is the emulator on a PC.
@@ -30,5 +30,5 @@ echo "Ready: $PWD/relentless-revenge.apk"
 
 if [[ "${1:-}" == install ]]; then
     "$adb" install -r relentless-revenge.apk
-    "$adb" shell am start -n "$app/.MainActivity"
+    "$adb" shell am start -n "$app/.StartActivity"
 fi

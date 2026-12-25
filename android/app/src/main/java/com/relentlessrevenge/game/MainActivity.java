@@ -2,18 +2,55 @@ package com.relentlessrevenge.game;
 
 import android.app.NativeActivity;
 import android.os.Bundle;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.view.View;
 import android.view.WindowManager;
 
+import java.io.File;
+import java.io.IOException;
+
 public class MainActivity extends NativeActivity {
     static {
-        System.loadLibrary("isometric");
+        try {
+            Os.setenv("RUST_BACKTRACE", "1", true);
+        } catch (ErrnoException ignored) {
+            // Only the report of a crash gets shorter.
+        }
     }
 
     @Override
     protected void onCreate(Bundle state) {
+        mark(true);
+        System.loadLibrary("isometric");
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        mark(true);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        mark(false);
+    }
+
+    /** Tells StartActivity whether the game was on the screen when it ended. */
+    private void mark(boolean running) {
+        File file = StartActivity.running(this);
+        try {
+            if (running) {
+                file.createNewFile();
+            } else {
+                file.delete();
+            }
+        } catch (IOException ignored) {
+            // Then a crash goes without a report.
+        }
     }
 
     @Override
