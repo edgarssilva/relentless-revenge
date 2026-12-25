@@ -23,11 +23,11 @@ fn shade_player_shadow(normal: vec3<f32>, uv: vec2<f32>, depth: f32, color: vec3
     let contact = lift < 0.5 && dot(from_feet, from_feet) < 1.55 * 1.55;
 
     if contact {
-        let shaded = nearest_swatch(color, -0.08, style.palette);
-        return nearest_swatch(shaded, -0.08, style.palette);
+        let shaded = nearest_swatch(color, -0.08);
+        return nearest_swatch(shaded, -0.08);
     }
     if dot(cast_ellipse, cast_ellipse) < 1.0 {
-        return nearest_swatch(color, -0.08, style.palette);
+        return nearest_swatch(color, -0.08);
     }
     return color;
 }

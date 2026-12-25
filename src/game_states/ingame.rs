@@ -153,6 +153,10 @@ fn setup_game(
                 .format(StorageFormat::BincodeLegacy)
                 .path(dir.join("statistic.bin"))
                 .default(Statistics::default())
+                // The game can be stopped in the middle of saving. Count from zero then, or it
+                // would never start again.
+                .revertible(true)
+                .revert_to_default_on_deserialization_errors(true)
                 .build()
                 .expect("Failed to create persistent statistics"),
         );

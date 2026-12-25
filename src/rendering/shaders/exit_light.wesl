@@ -1,4 +1,5 @@
-import bevy_render::view::{position_ndc_to_world, View};
+import super::scene::view;
+import bevy_render::view::position_ndc_to_world;
 
 const SHAFT_SAMPLES = 10u;
 
@@ -39,7 +40,7 @@ fn integrate_shaft(
     return density * step;
 }
 
-fn exit_light_strength(uv: vec2<f32>, depth: f32, exit: vec4<f32>, view: View) -> f32 {
+fn exit_light_strength(uv: vec2<f32>, depth: f32, exit: vec4<f32>) -> f32 {
     let toward_camera = view.world_from_view[2].xyz;
     if exit.w == 0.0 || toward_camera.z <= 0.1 {
         return 0.0;
