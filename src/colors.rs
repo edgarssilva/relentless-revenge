@@ -6,7 +6,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use bevy::{asset::io::file::FileAssetReader, prelude::*};
+use bevy::prelude::*;
 use serde::Deserialize;
 use serde_yaml::Value;
 
@@ -347,12 +347,23 @@ impl ColorFile {
     }
 }
 
+#[cfg(not(target_os = "android"))]
+fn file_path() -> PathBuf {
+    bevy::asset::io::file::FileAssetReader::get_base_path().join("assets/colors.yaml")
+}
+
+/// An app has no such file next to it. It keeps the colors built into the game.
+#[cfg(target_os = "android")]
+fn file_path() -> PathBuf {
+    PathBuf::new()
+}
+
 pub(crate) struct ColorsPlugin;
 
 impl Plugin for ColorsPlugin {
     fn build(&self, app: &mut App) {
         let mut file = ColorFile {
-            path: FileAssetReader::get_base_path().join("assets/colors.yaml"),
+            path: file_path(),
             saved: None,
         };
         file.refresh();

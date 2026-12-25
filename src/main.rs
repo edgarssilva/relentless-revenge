@@ -25,6 +25,8 @@ mod rendering;
 mod state;
 mod statistics;
 mod stats;
+#[cfg(any(target_os = "android", test))]
+mod touch;
 
 #[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Hash, States)]
 enum GameState {
@@ -33,9 +35,14 @@ enum GameState {
     InGame,
 }
 
+#[cfg_attr(target_os = "android", bevy_main)]
 fn main() {
-    App::new()
-        .add_plugins(DefaultPlugins.set(ImagePlugin::default_nearest()))
+    let mut app = App::new();
+    #[cfg(not(target_os = "android"))]
+    app.add_plugins(DefaultPlugins.set(ImagePlugin::default_nearest()));
+    #[cfg(target_os = "android")]
+    app.add_plugins((touch::phone_plugins(), touch::TouchPlugin));
+    app
         .add_plugins(colors::ColorsPlugin)
         .init_state::<GameState>()
         .add_plugins(LoadingPlugin)

@@ -1,0 +1,31 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+android {
+    namespace 'com.relentlessrevenge.game'
+    compileSdk 34
+    ndkVersion '28.2.13676358'
+
+    defaultConfig {
+        applicationId "com.relentlessrevenge.game"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1"
+    }
+    sourceSets {
+        main {
+            assets.srcDirs = [layout.buildDirectory.dir('gameAssets')]
+        }
+    }
+}
+
+// The files the game loads. The Blender sources stay out.
+def gameAssets = tasks.register('gameAssets', Sync) {
+    from('../../assets') {
+        exclude '**/*.blend', '**/*.py', '**/__pycache__/**'
+    }
+    into layout.buildDirectory.dir('gameAssets')
+}
+preBuild.dependsOn gameAssets

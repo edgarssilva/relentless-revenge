@@ -144,7 +144,10 @@ fn setup_game(
     playtest: Res<CombatPlaytest>,
 ) {
     if !playtest.0 {
+        #[cfg(not(target_os = "android"))]
         let dir = dirs::data_dir().unwrap().join("relentless_revenge");
+        #[cfg(target_os = "android")]
+        let dir = crate::touch::save_dir();
         crate::progression::setup(&mut commands, &dir);
         commands.insert_resource(
             Persistent::<Statistics>::builder()
@@ -161,7 +164,8 @@ fn setup_game(
     commands.spawn((
         DirectionalLight {
             illuminance: 5000.0,
-            shadow_maps_enabled: true,
+            // These crash some phones: https://github.com/bevyengine/bevy/issues/8214
+            shadow_maps_enabled: cfg!(not(target_os = "android")),
             ..Default::default()
         },
         Transform::from_translation(KEY_LIGHT_POSITION).looking_at(Vec3::ZERO, Vec3::Z),

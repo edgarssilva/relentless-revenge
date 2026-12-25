@@ -1,0 +1,32 @@
+# The same game as in ../src, packed as a library that an Android app can start.
+# Build it with ./build.sh
+[package]
+edition = "2021"
+name = "relentless-revenge-android"
+version = "0.1.0"
+publish = false
+
+[lib]
+# The game finds its shaders by this name, so it has to be the name of the PC game.
+name = "isometric"
+path = "../src/main.rs"
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+bevy.workspace = true
+bevy_rapier2d.workspace = true
+leafwing-input-manager.workspace = true
+leafwing_manifest.workspace = true
+turborand.workspace = true
+dirs.workspace = true
+serde.workspace = true
+serde_yaml.workspace = true
+bevy-persistent.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+bevy = { workspace = true, features = ["android-native-activity"] }
+
+[lints]
+workspace = true

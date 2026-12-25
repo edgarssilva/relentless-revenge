@@ -11,6 +11,21 @@ default = ["dev"]
 dev = ["bevy/dynamic_linking", "bevy/dev"]
 
 [dependencies]
+bevy.workspace = true
+bevy_rapier2d.workspace = true
+leafwing-input-manager.workspace = true
+leafwing_manifest.workspace = true
+turborand.workspace = true
+dirs.workspace = true
+serde.workspace = true
+serde_yaml.workspace = true
+bevy-persistent.workspace = true
+
+[workspace]
+members = ["android"]
+
+# The PC game and the Android app use the same libraries.
+[workspace.dependencies]
 bevy = "0.20.1"
 bevy_rapier2d = "0.37"
 
@@ -23,7 +38,10 @@ serde = "1.0"
 serde_yaml = "0.9"
 bevy-persistent = { version = "0.12", features = ["all"] }
 
-[lints.clippy]
+[lints]
+workspace = true
+
+[workspace.lints.clippy]
 # Bevy systems take what they need as arguments, and queries are long types.
 too_many_arguments = "allow"
 type_complexity = "allow"

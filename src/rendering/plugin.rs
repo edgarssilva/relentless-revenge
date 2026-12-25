@@ -306,6 +306,9 @@ fn setup_pixel_camera(
 
     commands.spawn((
         Camera2d,
+        // The canvas is one flat picture, and this costs a phone a lot.
+        #[cfg(target_os = "android")]
+        Msaa::Off,
         IsDefaultUiCamera,
         pixel_camera.camera_layer.clone(),
     ));
