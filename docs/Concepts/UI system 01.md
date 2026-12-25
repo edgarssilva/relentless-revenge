@@ -5,7 +5,7 @@
 **24 December 2026.** The HUD is done. Everything else is not: pause, end of a run, picking a power, messages. This round picks the four things all of those screens will share.
 
 > [!warning] Still your pick
-> You said to build my suggestion for now, so **Frame 3, Mark 1, Letters 2 and Pick 1 are in the game**. That is a stand-in to play with, not a decision. All four choices below are still open.
+> You said to build my suggestion for now, so **Frame 3, Mark 1, Letters 2 and Pick 1 are in the game**. That is a stand-in to play with, not a decision. Frame, Mark and Pick below are still open. The letters are decided in [[UI system 02]].
 
 ## 0 · In the game for now
 
@@ -26,7 +26,7 @@
 
 **Not built yet** · a settings screen, a title screen and playing with a controller.
 
-**Look at this while you play** · Can you read the old script fast enough? Is walking into a piece clear without being told? Is the mist too dark at the sides?
+**Look at this while you play** · Is walking into a piece clear without being told? Is the mist too dark at the sides?
 
 **How to answer** · One code per part, for example *"Frame 3, Mark 1, Letters 2, Pick 1"*. Mixing is fine.
 
@@ -80,6 +80,8 @@ The makers of Beastieball picked **one shape and one angle for the whole UI and 
 
 ## 5 · Letters
 
+**25 December** · You called the old script titles weird. You picked new letters in [[UI system 02]], and those are in the game.
+
 ![[Media/UI system 01/Letters.png|1000]]
 
 | | Good | Bad |
@@ -128,7 +130,7 @@ Mine, so say if one is wrong. They hold for any mix.
 | --- | --- |
 | Frame | |
 | Mark | |
-| Letters | |
+| Letters | Decided in [[UI system 02]] |
 | Pick | |
 
 **Next** · When you pick something else, only that part changes in the game. After that come settings and a title screen.

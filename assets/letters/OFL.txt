@@ -1,6 +1,6 @@
-title.txt and headline.txt are pixel versions of the fonts Jacquard 12 and Jacquard 24.
+headline.txt is a pixel version of the font Pirata One.
 
-Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquard)
+Copyright (c) 2012, Rodrigo Fuenzalida, Nicolas Massi (www.taip.com.ar / abc.taip.com.ar), with Reserved Font Name 'Pirata'
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

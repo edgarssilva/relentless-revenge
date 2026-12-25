@@ -1,0 +1,8 @@
+headline.txt   Pirata One by Rodrigo Fuenzalida and Nicolas Massi. SIL Open Font License, see OFL.txt.
+
+title.txt      Alagard by Hewett Tsoi (Pix3M). Creative Commons Attribution 3.0.
+               https://creativecommons.org/licenses/by/3.0/
+               https://opengameart.org/content/pixel-fonts-by-pix3m
+               The maker's name has to be in the credits of the game.
+
+body.txt       BitPotion, the font in assets/BitPotionExt.ttf.

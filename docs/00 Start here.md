@@ -43,7 +43,7 @@
 | Do the two blades feel right in the game? Should Revenge last longer when you mix them? | [[The two blades]] |
 | You said "mostly" on the blades. What is still not right on them? | [[Weapon 08#What is not right yet?\|Weapon 08]] |
 | Should the blades show his Rage, from calm to purple? | [[Weapon 05]] |
-| Which frame, mark, letters and power pick for the menus? One mix is in the game to try | [[UI system 01#Your picks\|UI system 01]] |
+| Which frame, mark and power pick for the menus? One mix is in the game to try | [[UI system 01#Your picks\|UI system 01]] |
 | Does one blade change during a run? | [[Weapon 01#Does it change during a run?\|Weapon 01]] |
 
 ## Next
@@ -55,7 +55,7 @@
 
 **Later, on their own** · the Revenge ribbons, started in [[Revenge 03]]
 
-**On the side** · [[Level up 01|What happens when he gains a level]], ten tries waiting for your pick. [[UI system 01|How every menu will look]], my suggestion is in the game for now, the four choices are still waiting for your pick. [[Weapon 05|How the blades show his power]] is waiting for your pick. [[UI 03|The UI]], new and in the game. [[Sound 06|Game-like sounds with more bass]], being made with ElevenLabs, and a [[Sound references.canvas|board of 23 references]]
+**On the side** · [[Level up 01|What happens when he gains a level]], ten tries waiting for your pick. [[UI system 01|How every menu will look]], my suggestion is in the game for now and [[UI system 02|the title letters]] are decided, three choices are still waiting for your pick. [[Weapon 05|How the blades show his power]] is waiting for your pick. [[UI 03|The UI]], new and in the game. [[Sound 06|Game-like sounds with more bass]], being made with ElevenLabs, and a [[Sound references.canvas|board of 23 references]]
 
 ## How we got here
 

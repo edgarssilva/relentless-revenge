@@ -1,4 +1,4 @@
-"""Turns the fonts of the menus into the pixel letters in assets/letters, one text file per size.
+"""The first letters, replaced by "letters 02". Turns the fonts of the menus into the pixel letters in assets/letters, one text file per size.
 Those files are the real thing: fix a letter there by hand, this only makes the first version.
 The 3 in title.txt was redrawn that way, because the old one reads as a z.
 Run: PYTHONDONTWRITEBYTECODE=1 ~/.cache/rr-base-model/venv/bin/python letters.py"""
