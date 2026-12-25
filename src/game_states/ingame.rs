@@ -156,6 +156,10 @@ fn setup_game(
                 .format(StorageFormat::BincodeLegacy)
                 .path(dir.join("statistic.bin"))
                 .default(Statistics::default())
+                // A phone can stop the game in the middle of saving. Count from zero then,
+                // or the game would never start again.
+                .revertible(true)
+                .revert_to_default_on_deserialization_errors(true)
                 .build()
                 .expect("Failed to create persistent statistics"),
         );
