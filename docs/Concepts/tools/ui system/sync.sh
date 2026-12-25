@@ -1,6 +1,6 @@
 # a copy of the game only for taking pictures of its menus. never touches the real game
-cd "$(dirname "$0")"; R=/home/edgarssilva/repos/relentless-revenge
-rm -rf game/src game/assets; git -C $R archive 20c0f6a src assets Cargo.lock Cargo.toml rust-toolchain.toml | tar x -C game; cp rust-toolchain.toml . 2>/dev/null
+cd "$(dirname "$0")"; R=$HOME/repos/relentless-revenge
+rm -rf game/src game/assets; (cd $R; tar c src assets Cargo.lock Cargo.toml rust-toolchain.toml) | tar x -C game; cp $R/rust-toolchain.toml .
 sed 's/^name = "isometric"/name = "rruisystem"/' game/Cargo.toml > game/C.tmp; mv game/C.tmp game/Cargo.toml; sed -i 's/^name = "isometric"/name = "rruisystem"/' game/Cargo.lock
 grep -rl "embedded://isometric" game/src | xargs -r sed -i 's#embedded://isometric#embedded://rruisystem#'
 sed -i 's/&& !portal.is_open() {/\&\& false {/' game/src/floor.rs

@@ -275,6 +275,7 @@ fn setup_pixel_camera(
             crop: Vec3::new(0.0, 0.0, GUARD_TEXELS as f32),
             border: Vec4::ZERO,
             bars: Vec3::Y,
+            menu: Vec2::ZERO,
             image: image_handle,
         })),
         Transform::default(),

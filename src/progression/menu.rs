@@ -1,18 +1,22 @@
+//! What the menus say and do: pause, the question before quitting and the end of a run.
+//! `rendering::hud::menu` paints them.
 use super::*;
 use crate::{
-    colors::{back, border, colors, words, Pick},
-    game_states::loading::GameAssets,
     player::powers,
+    stats::{CriticalHit, Revenge},
 };
-use bevy::picking::hover::Hovered;
 
-#[derive(Component, Clone, Copy, PartialEq)]
-pub(super) enum Action {
+/// After a death the fingers still fight. They must not buy anything or start a new run.
+const LET_GO: f32 = 0.8;
+
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub(crate) enum Action {
+    #[default]
+    Resume,
     Blades,
     Health,
     Style,
     Retry,
-    Resume,
     Quit,
     Confirm,
 }
@@ -21,19 +25,98 @@ pub(super) enum Action {
 enum Screen {
     Pause,
     Quit,
+    /// The run is over. True when he won.
     Results(bool),
+}
+
+/// What stands at the end of a line.
+#[derive(Default)]
+pub(crate) enum Value {
+    #[default]
+    Nothing,
+    Gold(u32),
+    Words(String),
+}
+
+#[derive(Default)]
+pub(crate) struct Row {
+    action: Action,
+    pub label: &'static str,
+    pub value: Value,
+    /// One line about it, only seen while he is on it.
+    pub hint: String,
+    /// False when he can not have it yet.
+    pub open: bool,
+    /// Something for the next run.
+    pub shop: bool,
+}
+
+impl Row {
+    fn new(action: Action, label: &'static str) -> Self {
+        Self {
+            action,
+            label,
+            open: true,
+            ..default()
+        }
+    }
+
+    #[cfg(test)]
+    pub fn line(shop: bool) -> Self {
+        Self {
+            shop,
+            ..Self::new(Action::Resume, "Line")
+        }
+    }
+}
+
+/// What he is made of, kept so it can still be read after he died.
+#[derive(Default, Clone)]
+pub(crate) struct Run {
+    pub powers: Vec<RunUpgrade>,
+    pub damage: f32,
+    pub critical: f64,
+    pub gold: u32,
+}
+
+#[derive(Default)]
+pub(crate) struct Page {
+    pub title: &'static str,
+    pub note: String,
+    pub rows: Vec<Row>,
+    /// His gold, when there is something to buy.
+    pub coins: Option<u32>,
+    pub keys: Vec<(&'static str, &'static str)>,
+    pub run: Run,
 }
 
 #[derive(Resource, Default)]
 pub(crate) struct Menu {
     screen: Option<Screen>,
-    root: Option<Entity>,
+    pub page: Page,
+    pub focus: usize,
+    /// The line under the mouse.
+    pub hovered: Option<usize>,
     pub(super) clicked: Option<Action>,
+    /// Seconds since this screen opened, and since he moved to this line.
+    open_for: f32,
+    here_for: f32,
 }
 
 impl Menu {
-    pub(crate) fn active(&self) -> bool {
+    pub fn active(&self) -> bool {
         self.screen.is_some()
+    }
+
+    pub fn focus_on(&mut self, row: usize) {
+        if row != self.focus {
+            (self.focus, self.here_for) = (row, 0.);
+        }
+    }
+
+    /// Zero to one while the two cuts are drawn.
+    pub fn settled(&self) -> f32 {
+        (self.here_for / 0.1).min(1.)
     }
 }
 
@@ -57,44 +140,54 @@ pub(super) fn register(app: &mut App) {
         );
 }
 
-const GOLD: Pick = |c| c.menus.title;
-const WHITE: Pick = |c| c.menus.text;
-const MUTED: Pick = |c| c.menus.quiet;
-const MINT: Pick = |c| c.menus.good;
-
-fn buttons(
-    mut menu: ResMut<Menu>,
+/// Arrows, WASD or the mouse to move, Enter, Space or a click to choose.
+pub(crate) fn buttons(
+    time: Res<Time<Real>>,
+    keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<ButtonInput<MouseButton>>,
-    mut rows: Query<(&Action, &Hovered, &mut BackgroundColor)>,
+    mut menu: ResMut<Menu>,
 ) {
-    menu.clicked = None;
-    for (action, hover, mut bg) in &mut rows {
-        let primary = matches!(action, Action::Retry | Action::Resume);
-        let menus = &colors().menus;
-        let paint = match (primary, hover.0) {
-            (true, true) => menus.main_hover,
-            (true, false) => menus.main,
-            (false, true) => menus.row_hover,
-            _ => menus.row,
-        };
-        bg.set_if_neq(BackgroundColor(paint.color()));
-        if hover.0 && mouse.just_released(MouseButton::Left) {
-            menu.clicked = Some(*action);
+    if !menu.active() {
+        if menu.clicked.is_some() {
+            menu.clicked = None;
         }
+        return;
+    }
+    menu.clicked = None;
+    menu.open_for += time.delta_secs();
+    menu.here_for += time.delta_secs();
+    let rows = menu.page.rows.len();
+    if rows == 0 || matches!(menu.screen, Some(Screen::Results(_))) && menu.open_for < LET_GO {
+        return;
+    }
+    let pressed = |codes: [KeyCode; 2]| codes.iter().any(|&code| keys.just_pressed(code));
+    if pressed([KeyCode::ArrowDown, KeyCode::KeyS]) {
+        let next = (menu.focus + 1) % rows;
+        menu.focus_on(next);
+    }
+    if pressed([KeyCode::ArrowUp, KeyCode::KeyW]) {
+        let next = (menu.focus + rows - 1) % rows;
+        menu.focus_on(next);
+    }
+    let click = menu
+        .hovered
+        .filter(|_| mouse.just_released(MouseButton::Left));
+    let chosen = click.or(pressed([KeyCode::Enter, KeyCode::Space]).then_some(menu.focus));
+    if let Some(row) = chosen.and_then(|row| menu.page.rows.get(row)) {
+        menu.clicked = row.open.then_some(row.action);
     }
 }
 
 // Change modes after gameplay so a resume click cannot also trigger an attack.
 fn refresh(
-    mut commands: Commands,
     mut menu: ResMut<Menu>,
     keys: Res<ButtonInput<KeyCode>>,
     mut clock: ResMut<Time<Virtual>>,
     floor: Res<FloorResource>,
     portal: Res<PortalProgress>,
     players: Query<(), With<Player>>,
+    stats: Query<(&PlayerCombat, &Damage, &CriticalHit, &Money, &Revenge), With<Player>>,
     profile: Option<Res<Save>>,
-    assets: Res<GameAssets>,
     mut exit: MessageWriter<AppExit>,
 ) {
     use Screen::*;
@@ -105,314 +198,273 @@ fn refresh(
         Some(Results(victory))
     } else {
         match (menu.screen, menu.clicked) {
-            (Some(Quit), _) if escape => Some(Pause),
             (Some(Quit), Some(Action::Confirm)) => {
                 exit.write(AppExit::Success);
                 return;
             }
+            (Some(Quit), _) if escape => Some(Pause),
+            (Some(Quit), Some(Action::Resume)) => Some(Pause),
             (Some(Pause), Some(Action::Quit)) => Some(Quit),
-            (Some(Pause | Quit), Some(Action::Resume)) => None,
+            (Some(Pause), Some(Action::Resume)) => None,
             (Some(Pause), _) if escape => None,
             (None, _) if escape && floor.floor > 0 => Some(Pause),
             (Some(Results(_)), _) => None,
             (current, _) => current,
         }
     };
-    if next == menu.screen && (next.is_none() || !profile.as_ref().is_some_and(|p| p.is_changed()))
-    {
+    // The end of a run has its own way out, he is not there to come back to.
+    if menu.clicked == Some(Action::Quit) && results {
+        exit.write(AppExit::Success);
         return;
     }
-    if let Some(root) = menu.root.take() {
-        commands.entity(root).despawn();
+    // The last look at him. A dead player is already gone.
+    if let Ok((build, damage, critical, money, rage)) = stats.single() {
+        let run = &mut menu.page.run;
+        run.powers.clear();
+        run.powers.extend_from_slice(build.upgrades());
+        run.damage = damage.amount as f32 * rage.multiplier();
+        (run.critical, run.gold) = (critical.chance, money.0);
     }
-    menu.screen = next;
-    let Some(screen) = next else {
-        clock.unpause();
-        return;
-    };
-    clock.pause();
-    menu.root = Some(draw(
-        &mut commands,
-        &assets,
-        screen,
-        floor.floor,
-        profile.as_ref().map(|p| &***p),
-    ));
+    if next != menu.screen {
+        if next.is_some() {
+            clock.pause();
+        } else {
+            clock.unpause();
+        }
+        menu.screen = next;
+        menu.clicked = None;
+        (menu.focus, menu.hovered) = (0, None);
+        (menu.open_for, menu.here_for) = (0., 0.);
+    }
+    if let Some(screen) = next {
+        let run = std::mem::take(&mut menu.page.run);
+        menu.page = write(screen, &floor, profile.as_ref().map(|p| &***p), run);
+    }
 }
 
-fn draw(
-    commands: &mut Commands,
-    assets: &GameAssets,
-    screen: Screen,
-    floor: u32,
-    profile: Option<&Profile>,
-) -> Entity {
-    let label = |value: String, size, color| {
-        (
-            Text::new(value),
-            TextFont {
-                font: assets.font.clone().into(),
-                font_size: FontSize::Px(size),
-                font_smoothing: bevy::text::FontSmoothing::None,
-                ..default()
-            },
-            words(color),
-            Pickable::IGNORE,
-        )
+fn write(screen: Screen, floor: &FloorResource, profile: Option<&Profile>, run: Run) -> Page {
+    let place = match &floor.domain {
+        Some(domain) => format!("Floor {}, {}", floor.floor, domain.name),
+        None => format!("Floor {}", floor.floor),
     };
-    let shopping = matches!(screen, Screen::Results(_));
-    let title = match screen {
-        Screen::Pause => "PAUSED",
-        Screen::Quit => "QUIT TO DESKTOP?",
-        Screen::Results(true) => "VICTORY",
-        Screen::Results(false) => "DEFEATED",
+    let choose = ("Enter", "Choose");
+    match screen {
+        Screen::Pause => Page {
+            title: "Paused",
+            note: place,
+            rows: vec![
+                Row::new(Action::Resume, "Resume"),
+                Row::new(Action::Quit, "Quit to desktop"),
+            ],
+            keys: vec![choose, ("Esc", "Resume")],
+            coins: None,
+            run,
+        },
+        Screen::Quit => Page {
+            title: "Quit?",
+            note: "The run ends. Your gold stays.".into(),
+            rows: vec![
+                Row::new(Action::Resume, "Keep playing"),
+                Row::new(Action::Confirm, "Quit to desktop"),
+            ],
+            keys: vec![choose, ("Esc", "Back")],
+            coins: None,
+            run,
+        },
+        Screen::Results(victory) => {
+            let mut rows = vec![Row::new(Action::Retry, "New run")];
+            rows.extend(profile.into_iter().flat_map(shop));
+            rows.push(Row::new(Action::Quit, "Quit to desktop"));
+            Page {
+                title: if victory { "Victory" } else { "Defeated" },
+                note: place,
+                rows,
+                coins: profile.map(|profile| profile.coins),
+                keys: vec![choose, ("F5", "New run")],
+                run,
+            }
+        }
+    }
+}
+
+/// What he can buy with the gold he brought back.
+fn shop(profile: &Profile) -> [Row; 3] {
+    let upgrade = |action, label, rank, step| {
+        let bonus = rank * step;
+        let price = Profile::price(rank);
+        let (value, hint) = match price {
+            Some(price) if rank == 0 => (Value::Gold(price), format!("+{step}% in every run")),
+            Some(price) => (
+                Value::Gold(price),
+                format!("+{bonus}% now, then +{}%", bonus + step),
+            ),
+            None => (Value::Words("Full".into()), format!("+{bonus}%")),
+        };
+        Row {
+            value,
+            hint,
+            open: price.is_some_and(|price| price <= profile.coins),
+            shop: true,
+            ..Row::new(action, label)
+        }
     };
-    commands
-        .spawn((
-            GlobalZIndex(200),
-            Node {
-                position_type: PositionType::Absolute,
-                width: percent(100),
-                height: percent(100),
-                align_items: AlignItems::Center,
-                justify_content: JustifyContent::Center,
-                ..default()
-            },
-            back(|c| c.menus.behind),
-        ))
-        .with_children(|root| {
-            root.spawn((
-                Node {
-                    width: percent(96),
-                    max_width: px(560),
-                    padding: UiRect::all(px(20)),
-                    row_gap: px(8),
-                    flex_direction: FlexDirection::Column,
-                    border: UiRect::all(px(2)),
-                    ..default()
-                },
-                back(|c| c.menus.panel),
-                border(|c| c.menus.border),
-            ))
-            .with_children(|panel| {
-                panel.spawn(label(format!("{title}    /    F{floor}"), 36., GOLD));
-                let row = |panel: &mut ChildSpawnerCommands,
-                           action: Option<Action>,
-                           name: String,
-                           detail: String,
-                           right: String,
-                           accent| {
-                    let mut item = panel.spawn((
-                        Node {
-                            padding: UiRect::axes(px(14), px(9)),
-                            align_items: AlignItems::Center,
-                            justify_content: JustifyContent::SpaceBetween,
-                            ..default()
-                        },
-                        back(|c| c.menus.row),
-                    ));
-                    if let Some(action) = action {
-                        item.insert((action, Hovered::default()));
-                    }
-                    item.with_children(|item| {
-                        item.spawn((
-                            Node {
-                                flex_direction: FlexDirection::Column,
-                                ..default()
-                            },
-                            Pickable::IGNORE,
-                        ))
-                        .with_children(|left| {
-                            left.spawn(label(name, 26., WHITE));
-                            if !detail.is_empty() {
-                                left.spawn(label(detail, 21., MUTED));
-                            }
-                        });
-                        item.spawn(label(right, 24., accent));
-                    });
-                };
-                if screen == Screen::Quit {
-                    panel.spawn(label(
-                        "This run will end. Permanent upgrades are saved.".into(),
-                        22.,
-                        MUTED,
-                    ));
-                    row(
-                        panel,
-                        Some(Action::Confirm),
-                        "Quit game".into(),
-                        String::new(),
-                        "Confirm".into(),
-                        GOLD,
-                    );
-                } else if let Some(p) = profile {
-                    panel.spawn(label(
-                        format!("PERMANENT UPGRADES      /      {} G", p.coins),
-                        26.,
-                        MINT,
-                    ));
-                    panel.spawn(label(
-                        if shopping {
-                            "Spend gold for your next run."
-                        } else {
-                            "Upgrade after victory or defeat."
-                        }
-                        .into(),
-                        22.,
-                        MUTED,
-                    ));
-                    for (action, key, name, rank, step) in [
-                        (Action::Blades, 1, "Dagger damage", p.blades, Profile::BLADES),
-                        (Action::Health, 2, "Max health", p.hide, Profile::HIDE),
-                    ] {
-                        let cost = Profile::price(rank);
-                        let can_buy = shopping && cost.is_some_and(|n| n <= p.coins);
-                        let bonus = rank * step;
-                        let last = Profile::RANKS;
-                        let detail = match cost {
-                            Some(_) => format!("Rank {rank}/{last}    +{bonus}%  >  +{}%", bonus + step),
-                            None => format!("Rank {last}/{last}    +{bonus}%"),
-                        };
-                        let price = match cost {
-                            None => "MAX".into(),
-                            Some(n) if can_buy => format!("[{key}]  {n} G"),
-                            Some(n) => format!("{n} G"),
-                        };
-                        row(
-                            panel,
-                            can_buy.then_some(action),
-                            name.into(),
-                            detail,
-                            price,
-                            if can_buy { GOLD } else { MUTED },
-                        );
-                    }
-                    let unlocked = p.combat_dashes >= MILESTONE;
-                    let (style, effect) = match p.style {
-                        Footwork::Standard => ("Standard", "Normal range and cooldown"),
-                        Footwork::Sidestep => ("Sidestep", "-25% range    -20% cooldown"),
-                        Footwork::LongStride => ("Long Stride", "+30% range    +15% cooldown"),
-                    };
-                    row(
-                        panel,
-                        (unlocked && shopping).then_some(Action::Style),
-                        format!("Footwork  /  {style}"),
-                        if unlocked {
-                            effect.into()
-                        } else {
-                            format!("Combat dashes   {} / {MILESTONE}", p.combat_dashes)
-                        },
-                        if !unlocked {
-                            "Locked"
-                        } else if shopping {
-                            "[3] Cycle"
-                        } else {
-                            "Equipped"
-                        }
-                        .into(),
-                        MINT,
-                    );
-                }
-                if shopping {
-                    row(
-                        panel,
-                        Some(Action::Retry),
-                        "New run".into(),
-                        String::new(),
-                        "[F5]".into(),
-                        WHITE,
-                    );
-                } else {
-                    row(
-                        panel,
-                        Some(Action::Resume),
-                        "Resume".into(),
-                        String::new(),
-                        if screen == Screen::Pause { "[Esc]" } else { "" }.into(),
-                        WHITE,
-                    );
-                    if screen == Screen::Pause {
-                        row(
-                            panel,
-                            Some(Action::Quit),
-                            "Quit to desktop".into(),
-                            String::new(),
-                            ">".into(),
-                            MUTED,
-                        );
-                    }
-                }
-            });
-        })
-        .id()
+    let unlocked = profile.combat_dashes >= MILESTONE;
+    let (style, effect) = match profile.style {
+        Footwork::Standard => ("Standard", "Normal dash"),
+        Footwork::Sidestep => ("Sidestep", "25% shorter, back 20% sooner"),
+        Footwork::LongStride => ("Long Stride", "30% longer, back 15% later"),
+    };
+    let dash = Row {
+        value: Value::Words(if unlocked {
+            style.into()
+        } else {
+            format!("{}/{MILESTONE}", profile.combat_dashes)
+        }),
+        hint: if unlocked {
+            effect.into()
+        } else {
+            "Dash near enemies to unlock".into()
+        },
+        open: unlocked,
+        shop: true,
+        ..Row::new(Action::Style, "Footwork")
+    };
+    [
+        upgrade(
+            Action::Blades,
+            "Blade damage",
+            profile.blades,
+            Profile::BLADES,
+        ),
+        upgrade(Action::Health, "Max health", profile.hide, Profile::HIDE),
+        dash,
+    ]
 }
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::*;
 
+    struct Stage(App, std::path::PathBuf);
+
+    impl Stage {
+        fn new() -> Self {
+            let dir = std::env::temp_dir().join(format!("rr-menu-{}", Rng::new().u64(..)));
+            let mut app = App::new();
+            app.init_resource::<Menu>()
+                .init_resource::<Time<Virtual>>()
+                .init_resource::<Time<Real>>()
+                .init_resource::<PortalProgress>()
+                .init_resource::<ButtonInput<KeyCode>>()
+                .init_resource::<ButtonInput<MouseButton>>()
+                .insert_resource(FloorResource {
+                    floor: 2,
+                    ..default()
+                })
+                .add_systems(Update, buttons)
+                .add_systems(Last, refresh);
+            setup(&mut app.world_mut().commands(), &dir);
+            app.world_mut().flush();
+            app.world_mut().resource_mut::<Save>().coins = 100;
+            Self(app, dir)
+        }
+
+        fn tap(&mut self, key: KeyCode) {
+            let app = &mut self.0;
+            app.world_mut()
+                .resource_mut::<ButtonInput<KeyCode>>()
+                .press(key);
+            app.update();
+            app.world_mut()
+                .resource_mut::<ButtonInput<KeyCode>>()
+                .reset_all();
+        }
+
+        fn wait(&mut self, seconds: f32) {
+            self.0
+                .world_mut()
+                .resource_mut::<Time<Real>>()
+                .advance_by(Duration::from_secs_f32(seconds));
+            self.0.update();
+            self.0
+                .world_mut()
+                .resource_mut::<Time<Real>>()
+                .advance_by(Duration::ZERO);
+        }
+
+        fn menu(&self) -> &Menu {
+            self.0.world().resource()
+        }
+
+        fn paused(&self) -> bool {
+            self.0.world().resource::<Time<Virtual>>().is_paused()
+        }
+    }
+
+    impl Drop for Stage {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.1);
+        }
+    }
+
     #[test]
-    fn pause_blocks_play_and_results_allow_only_affordable_upgrades() {
-        let dir = std::env::temp_dir().join(format!("rr-menu-{}", Rng::new().u64(..)));
-        let mut app = App::new();
-        app.init_resource::<Menu>()
-            .init_resource::<Time<Virtual>>()
-            .init_resource::<PortalProgress>()
-            .init_resource::<ButtonInput<KeyCode>>()
-            .init_resource::<ButtonInput<MouseButton>>()
-            .init_resource::<crate::rendering::cinematic::Director>()
-            .insert_resource(FloorResource {
-                floor: 2,
-                ..default()
-            })
-            .insert_resource(GameAssets {
-                font: default(),
-            })
-            .add_systems(Update, buttons)
-            .add_systems(Last, refresh);
-        setup(&mut app.world_mut().commands(), &dir);
-        app.world_mut().flush();
-        app.world_mut().resource_mut::<Save>().coins = 100;
-        let player = app.world_mut().spawn(Player).id();
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .press(KeyCode::Escape);
-        app.update();
-        let actions = |app: &mut App| {
-            let world = app.world_mut();
-            world
-                .query::<&Action>()
-                .iter(world)
-                .copied()
-                .collect::<Vec<_>>()
-        };
-        assert!(app.world().resource::<Time<Virtual>>().is_paused());
-        assert!(actions(&mut app).contains(&Action::Resume));
-        assert!(!actions(&mut app).contains(&Action::Blades));
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .reset_all();
-        let world = app.world_mut();
-        let resume = world
-            .query::<(Entity, &Action)>()
-            .iter(world)
-            .find(|(_, action)| **action == Action::Resume)
-            .unwrap()
-            .0;
-        world.entity_mut(resume).insert(Hovered(true));
-        let mut mouse = world.resource_mut::<ButtonInput<MouseButton>>();
+    fn pause_works_without_a_mouse_and_escape_always_goes_back() {
+        let mut stage = Stage::new();
+        stage.0.world_mut().spawn(Player);
+        stage.tap(KeyCode::Escape);
+        assert!(stage.paused() && stage.menu().page.title == "Paused");
+        assert!(stage
+            .menu()
+            .page
+            .rows
+            .iter()
+            .all(|row| row.open && !row.shop));
+        // Up from the first line is the last one: quit, but only after a question.
+        stage.tap(KeyCode::ArrowUp);
+        stage.tap(KeyCode::Enter);
+        assert_eq!(stage.menu().page.title, "Quit?");
+        assert_eq!(stage.menu().focus, 0);
+        stage.tap(KeyCode::Escape);
+        assert_eq!(stage.menu().page.title, "Paused");
+        stage.tap(KeyCode::Space);
+        assert!(!stage.paused() && !stage.menu().active());
+
+        stage.tap(KeyCode::Escape);
+        stage.0.world_mut().resource_mut::<Menu>().hovered = Some(0);
+        let mut mouse = stage
+            .0
+            .world_mut()
+            .resource_mut::<ButtonInput<MouseButton>>();
         mouse.press(MouseButton::Left);
         mouse.release(MouseButton::Left);
-        app.update();
-        assert!(!app.world().resource::<Time<Virtual>>().is_paused());
-        assert!(actions(&mut app).is_empty());
-        app.world_mut().despawn(player);
-        app.update();
-        assert!(actions(&mut app).contains(&Action::Blades));
-        assert!(!actions(&mut app).contains(&Action::Style));
-        app.world_mut().resource_mut::<Save>().buy(true);
-        app.update();
-        assert!(actions(&mut app) == [Action::Retry]);
-        std::fs::remove_dir_all(dir).unwrap();
+        stage.0.update();
+        assert!(!stage.paused());
+    }
+
+    #[test]
+    fn results_wait_for_calm_hands_and_sell_only_what_he_can_pay() {
+        let mut stage = Stage::new();
+        stage.0.update();
+        assert!(stage.paused() && stage.menu().page.title == "Defeated");
+        stage.tap(KeyCode::Space);
+        assert_eq!(stage.menu().clicked, None);
+        stage.wait(1.);
+        let open = |stage: &Stage| {
+            let rows = stage.menu().page.rows.iter().filter(|row| row.open);
+            rows.map(|row| row.action).collect::<Vec<_>>()
+        };
+        use Action::*;
+        assert_eq!(open(&stage), [Retry, Blades, Health, Quit]);
+        stage.tap(KeyCode::KeyS);
+        stage.tap(KeyCode::Enter);
+        assert_eq!(stage.menu().clicked, Some(Blades));
+        stage.0.world_mut().resource_mut::<Save>().buy(true);
+        stage.wait(0.);
+        assert_eq!(open(&stage), [Retry, Quit]);
+        // He stays on the line, but there is nothing to buy with.
+        stage.tap(KeyCode::Enter);
+        assert_eq!((stage.menu().focus, stage.menu().clicked), (1, None));
     }
 }

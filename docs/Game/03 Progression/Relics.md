@@ -5,7 +5,19 @@
 > [!note] Planned · [[The two blades]]
 > Every pick belongs to the red blade, the blue blade, or both.
 
-On entering **2, 4, 7, 9, 12 and 16**, choose with **1 / 2 / 3**. The fight continues. Unused choices carry forward. Hold **Tab** to see your build. A boss whose power you already own gives a relic pick instead.
+When floors **1, 3, 6, 8, 11 and 15** are clear and the portal opens, three pieces fly out of it. **Walk into one to take it**, the others fall back in. The portal waits until you have taken one. A boss whose power you already own gives a pick too. Hold **Tab** to see your build.
+
+![[Media/UI system 01/In game, a power.png|900]]
+
+*How it looks is still open in [[UI system 01]].*
+
+## Which blade
+
+**Proposed, change what you like.** The rule is from [[The two blades#Which blade does what]].
+
+| Red | Blue | Both |
+| --- | --- | --- |
+| Backblast, Ambush, Blood Price, [[Chain Hook]] | Split Bell, Loose Spring, Quick Hands, [[Damaging Dash]] | Long Blades, Cleave, Echoing Steel, Heavy Landing, [[Flip finisher\|Flip]], [[Bell Choir]] |
 
 ## Dagger modifiers
 

@@ -134,17 +134,18 @@ colors! {
         ink: Paint, white: Paint, off: Paint, ahead: Paint, level: Paint, experience: Paint, experience_new: Paint,
         gold: Paint, dim_gold: Paint, here: [Paint; 2], boss_gem: [Paint; 2], blood: Paint,
         face: [Paint; 4], face_hurt: [Paint; 4], face_revenge: [Paint; 4], elite_health: Paint,
-        boss_health: Paint, health_back: Paint, boss_name: Paint, hint_back: Paint, news: Paint,
-        news_back: Paint,
+        boss_health: Paint, health_back: Paint, boss_name: Paint,
     }
     menus: Menus {
-        title: Paint, text: Paint, quiet: Paint, good: Paint, panel: Paint, border: Paint,
-        row: Paint, row_hover: Paint, main: Paint, main_hover: Paint, behind: Paint,
+        white: Paint, text: Paint, quiet: Paint, faint: Paint, gold: Paint, black: Paint,
+        red: [Paint; 4], blue: [Paint; 4], both: [Paint; 4],
+        red_mist: [Paint; 5], blue_mist: [Paint; 5], behind: Paint,
     }
     story: Story { black_bars: Paint, words: Paint, }
     tools: Tools {
         powers_title: Paint, powers_behind: Paint, panel: Paint, panel_border: Paint,
-        panel_text: Paint, tile: Paint, tile_here: Paint, tile_next: Paint, tile_bridge: Paint,
+        panel_text: Paint, row: Paint, row_hover: Paint, chosen: Paint, chosen_hover: Paint,
+        tile: Paint, tile_here: Paint, tile_next: Paint, tile_bridge: Paint,
         tile_blocked: Paint, hitbox: Paint, hitbox_critical: Paint, body: Paint, charge: Paint,
         charge_warning: Paint,
     }
@@ -458,6 +459,14 @@ pub(crate) fn shader_module() -> String {
         let tones = paints.map(|paint| number(paint.seen())).join(", ");
         module += &format!("const {name} = array<vec3<f32>, 6>({tones});\n");
     }
+    for (name, paints) in [
+        ("MENU_RED", c.menus.red_mist),
+        ("MENU_BLUE", c.menus.blue_mist),
+    ] {
+        let tones = paints.map(|paint| number(paint.seen())).join(", ");
+        module += &format!("const {name} = array<vec3<f32>, 5>({tones});\n");
+    }
+    module += &format!("const MENU_BEHIND = {};\n", number(c.menus.behind.seen()));
     module
 }
 
@@ -487,7 +496,7 @@ mod tests {
         assert!(broken("\"#7f53be\"", "\"#7f53b\"").contains("both_blades.lightning"));
         assert!(broken("  torch:", "  torhc:").contains("lights.torch"));
         assert!(broken("  torch:", "  extra: \"#000000\"\n  torch:").contains("lights.extra"));
-        assert!(broken("  title: \"#ffce80\"", "  title: menus.title").contains("itself"));
+        assert!(broken("  behind: \"#06040f\"", "  behind: menus.behind").contains("itself"));
         assert!(broken("palette.crimson.3 #", "palette.crimson.9 #").contains("crimson.9"));
     }
 

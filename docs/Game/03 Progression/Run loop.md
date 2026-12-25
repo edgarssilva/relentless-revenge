@@ -11,7 +11,7 @@ For the seven-platform concept, follow [[Story route|the story]] and [[Stolen po
 | Start | [[The rogue]] has three strikes and a movement dash |
 | Each kill | Collect [[XP and pickups\|XP and gold]] before leaving |
 | XP level 6 | [[Flip finisher]] adds hit four |
-| Floors 2, 4, 7, 9, 12, 16 | Pick one of three [[Relics]] |
+| End of floors 1, 3, 6, 8, 11, 15 | Take one of three [[Relics]] at the portal |
 | Floors 3–4 | The HUD reveals the [[Boss rotation\|boss on floor 5]] |
 | Floor 5 | Steal [[Damaging Dash]] or [[Chain Hook]] |
 | Floors 6, 11, 16, 21, 26, 31 | Enemies get stronger. You catch up inside the region |

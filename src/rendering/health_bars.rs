@@ -3,9 +3,10 @@ use bevy::{prelude::*, window::PrimaryWindow};
 use super::plugin::{PixelCanvasQuad, PixelWorldCamera, VIEW_WIDTH};
 use crate::{
     boss::Boss,
-    colors::{back, words, Pick},
+    colors::{back, Pick},
     enemy::{Elite, Knockup},
     helper::Shake,
+    progression::menu::Menu,
     stats::Health,
 };
 
@@ -17,9 +18,9 @@ pub(super) struct HealthBar {
 
 pub(super) fn spawn_bars(
     mut commands: Commands,
-    actors: Query<(Entity, &Name, Has<Boss>), Or<(Added<Elite>, Added<Boss>)>>,
+    actors: Query<(Entity, Has<Boss>), Or<(Added<Elite>, Added<Boss>)>>,
 ) {
-    for (owner, name, boss) in &actors {
+    for (owner, boss) in &actors {
         let color: Pick = if boss {
             |c| c.hud.boss_health
         } else {
@@ -47,28 +48,16 @@ pub(super) fn spawn_bars(
             ))
             .add_child(fill)
             .id();
-        let mut bar = commands.spawn((
+        commands.spawn((
             HealthBar { owner, fill },
             Node {
                 position_type: PositionType::Absolute,
                 flex_direction: FlexDirection::Column,
-                align_items: AlignItems::Center,
-                row_gap: px(4),
                 ..default()
             },
             Visibility::Hidden,
-        ));
-        if boss {
-            bar.with_child((
-                Text::new(name.as_str()),
-                TextFont {
-                    font_size: FontSize::Px(18.0),
-                    ..default()
-                },
-                words(|c| c.hud.boss_name),
-            ));
-        }
-        bar.add_child(track);
+        ))
+        .add_child(track);
     }
 }
 
@@ -76,6 +65,7 @@ pub(super) fn spawn_bars(
 // logical pixels so the bar follows the actor through letterboxing and F3.
 pub(super) fn update_bars(
     mut commands: Commands,
+    menu: Option<Res<Menu>>,
     actors: Query<(&Health, &Transform, Has<Boss>, Option<&Knockup>)>,
     windows: Query<&Window, With<PrimaryWindow>>,
     cameras: Query<(&Transform, &Shake), With<PixelWorldCamera>>,
@@ -89,12 +79,17 @@ pub(super) fn update_bars(
         return;
     };
     let offset = shake.offset();
+    let reading = menu.is_some_and(|menu| menu.active());
     let center = window.size() * 0.5 + canvas.translation.xy() * Vec2::new(1.0, -1.0);
     for (entity, bar, mut node, mut visibility) in &mut bars {
         let Ok((health, actor, boss, launch)) = actors.get(bar.owner) else {
             commands.entity(entity).despawn();
             continue;
         };
+        if reading {
+            visibility.set_if_neq(Visibility::Hidden);
+            continue;
+        }
         let fraction = health.current as f32 / health.max.max(1) as f32;
         if let Ok(mut fill) = fills.get_mut(bar.fill) {
             let width = percent(fraction * 100.0);
@@ -107,7 +102,9 @@ pub(super) fn update_bars(
         if boss {
             place.left = percent(20);
             place.width = percent(60);
-            place.bottom = px(32);
+            // Right under the name, which is painted on the canvas.
+            let pixel = canvas.scale.y / 360.0;
+            place.bottom = px((window.height() - canvas.scale.y) * 0.5 + 6.0 * pixel);
         } else {
             let feet = actor.translation + Vec3::Z * launch.map_or(0.0, Knockup::height);
             let scale = canvas.scale.x / VIEW_WIDTH;

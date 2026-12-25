@@ -15,12 +15,13 @@ Paths are relative to the repository root. Game files sit outside the vault. The
 | Behaviors | `src/enemy.rs` · `src/enemy/` · `src/boss.rs` |
 | Starting stats | `assets/entities/player/player.yaml` · `src/stats.rs` |
 | Combat | `src/controller.rs` · `src/player/combat.rs` · `src/player/dash.rs` · `src/attack.rs` · `src/collision.rs` |
-| Rewards | `src/pickup.rs` · `src/progression.rs` · `src/progression/menu.rs` |
+| Rewards | `src/pickup.rs` · `src/progression.rs` · `src/progression/menu.rs` · `src/progression/pick.rs` |
 | Enemy, boss and floor numbers | `assets/domains.yaml` · `assets/entities/`. See [[Balance]] |
 | Maps and travel | `src/map/` · `src/rendering/cinematic.rs` |
 | Every color | `assets/colors.yaml` · `src/colors.rs` · `src/rendering/repaint.rs`. See [[Visual controls]] |
 | The player's model and moves | `src/player/visual.rs` · `src/animation.rs` · `assets/models/player/hero.glb` |
 | [[The two blades\|Blade effects]] and Rage bar | `src/rendering/daggers.rs` · `blades.rs` · `swoosh.rs` · `smoke.rs` · `hud.rs` · `feedback.rs` in the same folder |
+| Menus, letters and powers at the portal | `src/rendering/hud/menu.rs` · `letters.rs` · `pieces.rs` in the same folder · `assets/letters/` |
 | Practice and HUD | `src/playground.rs` · `src/player/powers.rs` · `src/player/hud.rs` |
 
 Check `src/manifest/mod.rs` for the active YAML files. Species behavior comes from Rust, even when an older YAML attack field says otherwise.

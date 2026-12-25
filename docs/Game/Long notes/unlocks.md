@@ -7,7 +7,7 @@
 
 Start a normal game with `cargo run`. The fixed `--combat-playtest` room skips all profile changes and relic offers.
 
-- **Floors 2, 4, 7, 9, 12 and 16** offer three unowned relics. Press **1**, **2** or **3** to take one. The game keeps moving and unused offers carry forward. Hold **Tab** to inspect your build. Long Blades extends reach, Quick Hands shortens windup and recovery, Cleave widens strike three, Ambush doubles the first swing after a dash and Blood Price boosts dagger damage below half health.
+- **Clearing floors 1, 3, 6, 8, 11 and 15** brings three unowned relics out of the portal. Walk into one, or press **1**, **2** or **3**. The portal waits until one is taken. Hold **Tab** to inspect your build. Long Blades extends reach, Quick Hands shortens windup and recovery, Cleave widens strike three, Ambush doubles the first swing after a dash and Blood Price boosts dagger damage below half health.
 - **Loose Spring** gives you two dash charges that refill one at a time. Press Space again after the first dash ends to change direction or escape.
 - **Echoing Steel** repeats the third cut in place after 0.32 seconds for half damage, rounded up. Long Blades and Cleave also enlarge the ice-blue phantom cut.
 - **Heavy Landing** pulls ordinary enemies within 50 units toward the fourth strike during windup. Bosses stay put. Normal runs only offer this relic once the flip is unlocked.

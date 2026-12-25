@@ -16,10 +16,10 @@ Watch the Crawler crouch while you clear the Sporelings. Save a sidestep for the
 
 | Floor | Rooms | Foes¹ | What changes |
 | --- | --- | --- | --- |
-| 1 | 2 | 6 | Start with three dagger strikes and a movement dash. |
-| 2 | 2.67 | 6 | First [[Relics\|relic offer]]. |
-| 3 | 3.33 | 6 | Gargoyles join the pool. The HUD reveals the floor 5 boss. |
-| 4 | 4 | 6 | [[Belfry Gargoyle\|Gargoyle Warden]] · second relic offer. |
+| 1 | 2 | 6 | Start with three dagger strikes and a movement dash. First [[Relics\|power]] at the portal. |
+| 2 | 2.67 | 6 | First floor with that power. |
+| 3 | 3.33 | 6 | Gargoyles join the pool. The HUD reveals the floor 5 boss. Second power at the portal. |
+| 4 | 4 | 6 | [[Belfry Gargoyle\|Gargoyle Warden]] |
 | 5 | Arena | — | [[Demon Slime]] or [[Bell Keeper]] · steal a dash power. |
 
 ¹ Foes per room after the entrance. [[Room generation|Fractional targets]] vary by seed. The roster shows [[Encounter rules|relative weights]].

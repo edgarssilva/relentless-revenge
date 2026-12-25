@@ -1,5 +1,7 @@
 use bevy::prelude::*;
 
+use crate::stats::Blade;
+
 // Authored clip frames for the active swing and recovery, shared by the
 // hero's animation and the procedural blade trail.
 pub(crate) const DAGGER_POSES: &[f32] = &[20., 23., 28., 31., 40., 52., 57.];
@@ -50,7 +52,7 @@ const BASE_COMBO: [ComboStep; 3] = [
     },
 ];
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RunUpgrade {
     FlipFinisher,
     DamagingDash,
@@ -65,6 +67,46 @@ pub(crate) enum RunUpgrade {
     LooseSpring,
     EchoingSteel,
     HeavyLanding,
+}
+
+impl RunUpgrade {
+    /// Its name, and what it does in one short line.
+    pub fn words(self) -> (&'static str, &'static str) {
+        match self {
+            Self::FlipFinisher => ("Flip", "A fourth hit, all around you"),
+            Self::DamagingDash => ("Damaging Dash", "Your dash hits everyone you cross"),
+            Self::ChainHook => ("Chain Hook", "Attack after a dash to pull them in"),
+            Self::LongBlades => ("Long Blades", "Both blades reach 40% further"),
+            Self::QuickHands => ("Quick Hands", "You cut faster"),
+            Self::BloodPrice => ("Blood Price", "40% more damage below half health"),
+            Self::Ambush => ("Ambush", "The first hit after a dash is doubled"),
+            Self::Cleave => ("Cleave", "Your third cut is wider"),
+            Self::Backblast => ("Backblast", "Your dash leaves a burst behind"),
+            Self::SplitBell => ("Split Bell", "Enemies your blades kill explode"),
+            Self::LooseSpring => ("Loose Spring", "You can dash twice"),
+            Self::EchoingSteel => ("Echoing Steel", "Your third cut hits again at half"),
+            Self::HeavyLanding => ("Heavy Landing", "The flip pulls enemies in"),
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        self.words().0
+    }
+
+    /// Red moves, grabs and leaves things behind. Blue strikes and jumps between enemies.
+    pub fn blade(self) -> Blade {
+        match self {
+            Self::Backblast | Self::ChainHook | Self::Ambush | Self::BloodPrice => Blade::Red,
+            Self::SplitBell | Self::DamagingDash | Self::LooseSpring | Self::QuickHands => {
+                Blade::Blue
+            }
+            Self::FlipFinisher
+            | Self::HeavyLanding
+            | Self::EchoingSteel
+            | Self::Cleave
+            | Self::LongBlades => Blade::Both,
+        }
+    }
 }
 
 #[derive(Component)]

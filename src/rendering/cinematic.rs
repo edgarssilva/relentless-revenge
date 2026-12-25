@@ -7,15 +7,12 @@ use super::{
 use crate::{
     boss::BossKind,
     floor::{FloorResource, SpawnFloorEntitiesMessage, TriggerNextFloorMessage},
-    game_states::{ingame::InGameSet, loading::GameAssets},
+    game_states::ingame::InGameSet,
     helper::IsometricCameraFollow,
     layers::world_z,
     map::generation::{LevelPortalTile, MAP_HEIGHT},
     map::walkable::{PortalProgress, PORTAL_HOLD_SECONDS},
-    player::{
-        hud::{update_progress_toast, ProgressToast},
-        Player,
-    },
+    player::Player,
     GameState,
 };
 use bevy::{mesh::morph::MorphWeights, prelude::*, ui::UiSystems};
@@ -170,6 +167,14 @@ impl Director {
         !self.biome && matches!(self.shot, Shot::Drop | Shot::Land)
     }
 
+    /// Whose name stands on the lower bar while he is introduced.
+    pub(super) fn boss_name(&self) -> Option<&'static str> {
+        let (_, kind) = self.boss.filter(|_| self.shot == Shot::Intro)?;
+        (0.65..INTRO - 0.56)
+            .contains(&self.elapsed)
+            .then(|| kind.name())
+    }
+
     fn cut(&mut self, shot: Shot) {
         if shot != Shot::Play {
             self.charge = 0.;
@@ -202,7 +207,6 @@ pub(crate) fn register(app: &mut App) {
         .add_systems(
             PostUpdate,
             frame
-                .after(update_progress_toast)
                 .before(UiSystems::Layout)
                 .run_if(in_state(GameState::InGame)),
         );
@@ -528,12 +532,10 @@ pub(super) fn direct_camera(
 pub(crate) struct GameplayHud;
 #[derive(Component)]
 struct Matte;
-#[derive(Component)]
-struct Caption;
 
-fn setup_frame(mut commands: Commands, assets: Res<GameAssets>) {
+fn setup_frame(mut commands: Commands) {
     for top in [true, false] {
-        let mut bar = commands.spawn((
+        commands.spawn((
             Matte,
             GlobalZIndex(100),
             Node {
@@ -542,58 +544,29 @@ fn setup_frame(mut commands: Commands, assets: Res<GameAssets>) {
                 height: px(0),
                 top: if top { px(0) } else { Val::Auto },
                 bottom: if top { Val::Auto } else { px(0) },
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
                 ..default()
             },
             crate::colors::back(|c| c.story.black_bars),
         ));
-        if !top {
-            bar.with_child((
-                Caption,
-                Text::new(""),
-                crate::colors::words(|c| c.story.words),
-                TextFont {
-                    font: assets.font.clone().into(),
-                    font_size: FontSize::Px(54.),
-                    font_smoothing: bevy::text::FontSmoothing::None,
-                    ..default()
-                },
-            ));
-        }
     }
 }
 
 fn frame(
     director: Res<Director>,
     mut bars: Query<&mut Node, With<Matte>>,
-    mut captions: Query<&mut Text, With<Caption>>,
     mut hud: Query<
         (&mut Visibility, Has<GameplayHud>),
-        Or<(With<GameplayHud>, With<HealthBar>, With<ProgressToast>)>,
+        Or<(With<GameplayHud>, With<HealthBar>)>,
     >,
 ) {
     let t = director.elapsed;
-    let mut title = "";
     let size = match director.shot {
-        Shot::Intro => {
-            if let Some((_, kind)) = director.boss {
-                if (0.65..INTRO - 0.56).contains(&t) {
-                    title = kind.name();
-                }
-            }
-            11. * ease(t / 0.48) * ease((INTRO - t) / 0.48)
-        }
+        Shot::Intro => 11. * ease(t / 0.48) * ease((INTRO - t) / 0.48),
         Shot::Drop | Shot::Swap | Shot::Land | Shot::Restore => 0.,
         Shot::Play => return,
     };
     for mut node in &mut bars {
         node.height = percent(size);
-    }
-    for mut caption in &mut captions {
-        if caption.0 != title {
-            caption.0 = title.to_owned();
-        }
     }
     for (mut visible, root) in &mut hud {
         if director.shot != Shot::Restore {

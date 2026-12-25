@@ -2,15 +2,39 @@
 
 # UI system 01 · Four choices
 
-**24 December 2026.** The HUD is done. Everything else is not: pause, end of a run, picking a power, messages. This round picks the four things all of those screens will share. Nothing in the game has changed.
+**24 December 2026.** The HUD is done. Everything else is not: pause, end of a run, picking a power, messages. This round picks the four things all of those screens will share.
+
+> [!warning] Still your pick
+> You said to build my suggestion for now, so **Frame 3, Mark 1, Letters 2 and Pick 1 are in the game**. That is a stand-in to play with, not a decision. All four choices below are still open.
+
+## 0 · In the game for now
+
+![[Media/UI system 01/In game, paused.png|1200]]
+
+![[Media/UI system 01/In game, a power.png|1200]]
+
+![[Media/UI system 01/In game, defeated.png|1200]]
+
+![[Media/UI system 01/In game, a boss.png|1200]]
+
+- **Pause** · mist from both sides, he stays visible. Left is what you can do, right is your run.
+- **The end of a run** · the same screen, with the upgrades you can buy. It ignores your keys for the first 0.8 seconds, so you can't buy something by accident while still fighting.
+- **Taking a power** · on floors 1, 3, 6, 8, 11 and 15 three pieces fly out of the portal once it opens. Walk into one. **The portal stays shut until you take one**, so you can't miss it. You get as many as before.
+- **Names in old script** · floors, bosses, levels and powers.
+- **Small text** is now twice as big, and **t** and **k** are fixed.
+- **Each blade has its own shape too** · red smokes and cuts down, blue sparks and cuts up. Which blade owns which power is my guess, see the list on [[Relics]].
+
+**Not built yet** · a settings screen, a title screen and playing with a controller.
+
+**Look at this while you play** · Can you read the old script fast enough? Is walking into a piece clear without being told? Is the mist too dark at the sides?
 
 **How to answer** · One code per part, for example *"Frame 3, Mark 1, Letters 2, Pick 1"*. Mixing is fine.
 
-## 1 · Today
+## 1 · How it was
 
 ![[Media/UI system 01/Today.png|1100]]
 
-- **It is tiny.** The menu is 22% of your screen's width. The small lines are about 12 pixels tall on your screen, and Microsoft's minimum works out to 24 there.
+- **It was tiny.** The menu was 22% of your screen's width. The small lines are about 12 pixels tall on your screen, and Microsoft's minimum works out to 24 there.
 - **Two letters are broken.** The small **t** looks like a **c**, and the **k** like an **x**.
 - **The colors mean nothing.** Teal and lilac are only used here, and neither belongs to a blade.
 - **It shows things you can't use.** Pause lists upgrades you can only buy after a run.
@@ -107,11 +131,19 @@ Mine, so say if one is wrong. They hold for any mix.
 | Letters | |
 | Pick | |
 
-**Next** · Your mix becomes the real parts: panel, row, button, key hint, power, price, message. Then pause, the end of a run and the power pick are built from them. There is no title screen or settings yet, those come after.
+**Next** · When you pick something else, only that part changes in the game. After that come settings and a title screen.
+
+## Should we use Bevy's own UI parts?
+
+**Decided 25 December: not now.** Bevy 0.20 has sliders, checkboxes, tabs and scrolling without a look of their own, which we could paint our way. Our menus are only short lists, so it would be a rewrite you never see.
+
+- **When** · with the settings screen. Try its slider there first, and use more only if that goes well. It can also help with a controller and the mobile version.
+- **Not Feathers** · that is Bevy's ready-made style, meant for editors and tools, not for games.
+- **Switching stays easy** · what a menu says is in `src/progression/menu.rs`, how it looks is in `src/rendering/hud/menu.rs`.
 
 ## Sources
 
 [Beastieball's UI](https://gamedeveloper.com/art/deep-dive-developing-a-clear-and-consistent-visual-language-in-the-ui-of-beastieball) · [Sunless Skies' redesign](https://gamedeveloper.com/design/reading-by-gaslight-a-look-inside-sunless-skies-ui-redesign) · Microsoft on [text size](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101), [contrast](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102) and [moving through menus](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/112)
 
 > [!note]- How it was made
-> The options are drawn by `Concepts/tools/ui system/options.py` over real screenshots, taken with `shot.sh` from a copy of the game in `~/.cache/rr-ui-system`. The powers, stats and menu rows are examples. "Settings", "Powers" and "Give up" do not exist yet. Which blade owns which power comes from [[The two blades#Which blade does what]], and Heavy Landing is purple because the flip is. The screenshots of other games stay on this machine, `references.py` in the same folder fetches them again.
+> The options are drawn by `Concepts/tools/ui system/options.py` over real screenshots, taken with `shot.sh` from a copy of the game in `~/.cache/rr-ui-system`. The powers, stats and menu rows in the drawings are examples. The pictures under 0 are the real game. "Settings", "Powers" and "Give up" do not exist yet. The letters sit in `assets/letters` as text files, where one can be fixed by hand. Which blade owns which power comes from [[The two blades#Which blade does what]], and Heavy Landing is purple because the flip is. The screenshots of other games stay on this machine, `references.py` in the same folder fetches them again.

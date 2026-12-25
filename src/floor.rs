@@ -32,6 +32,7 @@ use crate::player::{
     dash::DashStrike,
     spawn_player_entity, Player,
 };
+use crate::progression::pick::Piece;
 use crate::rendering::{cinematic, ToonMaterial};
 use crate::state::State;
 use crate::stats::{CriticalHit, Health, XP};
@@ -48,12 +49,13 @@ pub struct FloorResource {
     pub enemies: Vec<Entity>,
     pub boss: Option<Entity>,
     pub(crate) opening_boss: BossKind,
+    /// Powers he can still take on this floor, once the portal is open.
     pub(crate) pending_relics: u8,
-    pub(crate) relic_offer: Vec<usize>,
+    pub(crate) relic_offer: Vec<Piece>,
 }
 
-/// A pick on entering these floors. Each later boss adds one more.
-const RELIC_FLOORS: [u32; 6] = [2, 4, 7, 9, 12, 16];
+/// A power waits at the portal of these floors. Each boss he beat before adds one more.
+const RELIC_FLOORS: [u32; 6] = [1, 3, 6, 8, 11, 15];
 /// Share of max health he gets back on a boss floor, so the fight decides and not the walk there.
 const BOSS_REST: f32 = 0.3;
 
@@ -278,6 +280,7 @@ pub(crate) fn generate_floor(
     for entity in pickups.iter().chain(effects.iter()) {
         commands.entity(entity).try_despawn();
     }
+    floor.relic_offer.clear();
     if !playtest.0 && RELIC_FLOORS.contains(&next_floor) {
         floor.pending_relics += 1;
     }
@@ -404,7 +407,7 @@ pub(crate) fn resolve_boss_defeat(
     let unlocked = !combat.has(kind.power());
     combat.grant(kind.power());
     if !unlocked {
-        // He already has this power, so the kill is worth a relic.
+        // He already has this power, so another one waits at the portal.
         floor.pending_relics += 1;
     }
     let missing = player_health.max;

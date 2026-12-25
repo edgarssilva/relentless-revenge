@@ -32,7 +32,7 @@ Changed on 24 December 2026. The [[Balance bot]] played about 580 runs in all. T
 | [[Enemy stats#Deeper regions\|Enemies]] | Stronger per region. About 2 hits to kill at the end of the Choir, 2.5 when the Kiln starts | `domains.yaml` · `health`, `damage` |
 | [[Demon Slime\|Bosses]] | About 10 seconds of fighting each. Stronger each time | `bosses.yaml`, then `boss_health`, `boss_damage` in `domains.yaml` |
 | [[Boss rotation\|Healing at bosses]] | 30% on arrival, everything after the win | `floor.rs` · `BOSS_REST` |
-| [[Relics]] | Floors 2, 4, 7, 9, 12, 16, then one per repeated boss | `floor.rs` · `RELIC_FLOORS` |
+| [[Relics]] | End of floors 1, 3, 6, 8, 11, 15, then one per repeated boss | `floor.rs` · `RELIC_FLOORS` |
 | [[Profile\|Shop]] | Ten ranks per track, 13,960 gold in total | `progression.rs` · `PRICES`, `BLADES`, `HIDE` |
 | [[Revenge\|Rage]] and screen shake | Count full hits, not damage, so they feel the same at every level | `stats.rs` · `helper.rs` |
 | [[Room generation\|Bridges]] | About a third shorter, so the next platform is usually on screen | `domains.yaml` · `bridge_length` |

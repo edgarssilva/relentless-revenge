@@ -5,87 +5,33 @@ use crate::stats::{CriticalHit, Damage, Health, Money, MovementSpeed, Progressio
 use super::{combat::PlayerCombat, Player, PlayerLevelUp};
 use crate::{
     boss::Boss,
-    colors::{back, words},
     floor::{BossDefeated, CombatPlaytest, FloorResource, GenerateFloorMessage},
     map::{generation::TILE_SIZE, walkable::PortalProgress},
 };
 
-#[derive(Component)]
-pub(crate) struct ProgressToast;
-
-/// Words that hang under the Rage bar. The painted HUD keeps them on the canvas.
-#[derive(Component)]
-pub(crate) struct UnderBars;
-
-#[derive(Component)]
-pub(crate) enum Readout {
-    Objective,
-    Details,
+/// What the HUD says in words. The painted HUD writes it on the canvas.
+#[derive(Resource, Default)]
+pub(crate) struct Words {
+    pub objective: String,
+    /// Only while he holds Tab.
+    pub details: String,
+    news: News,
+    /// Seconds the news still stays.
+    left: f32,
 }
 
-fn pixel_font(font: &Handle<Font>) -> TextFont {
-    TextFont {
-        font: font.clone().into(),
-        font_size: FontSize::Px(32.0),
-        font_smoothing: bevy::text::FontSmoothing::None,
-        ..default()
+#[derive(Default)]
+pub(crate) struct News {
+    pub title: String,
+    pub line: String,
+    /// A new level has the color of XP.
+    pub level: bool,
+}
+
+impl Words {
+    pub fn news(&self) -> Option<&News> {
+        (self.left > 0.).then_some(&self.news)
     }
-}
-
-pub(crate) fn spawn_player_hud(
-    mut commands: Commands,
-    game: Res<crate::game_states::loading::GameAssets>,
-) {
-    let font = pixel_font(&game.font);
-    commands
-        .spawn(Node {
-            position_type: PositionType::Absolute,
-            flex_direction: FlexDirection::Column,
-            align_items: AlignItems::Start,
-            ..default()
-        })
-        .insert((UnderBars, crate::rendering::cinematic::GameplayHud))
-        .with_children(|hud| {
-            for label in [Readout::Objective, Readout::Details] {
-                hud.spawn((
-                    label,
-                    Text::default(),
-                    font.clone(),
-                    Node {
-                        margin: UiRect::top(px(4)),
-                        padding: UiRect::horizontal(px(8)),
-                        ..default()
-                    },
-                    back(|c| c.hud.hint_back),
-                ));
-            }
-        });
-    spawn_feedback(&mut commands, font);
-}
-
-fn spawn_feedback(commands: &mut Commands, font: TextFont) {
-    commands
-        .spawn((
-            UnderBars,
-            Node {
-                position_type: PositionType::Absolute,
-                width: percent(100),
-                justify_content: JustifyContent::Center,
-                ..default()
-            },
-        ))
-        .with_child((
-            ProgressToast,
-            Node {
-                padding: UiRect::axes(px(18), px(8)),
-                ..default()
-            },
-            Text::default(),
-            words(|c| c.hud.news),
-            font.clone(),
-            back(|c| c.hud.news_back),
-            Visibility::Hidden,
-        ));
 }
 
 pub(crate) fn update_player_hud(
@@ -107,7 +53,7 @@ pub(crate) fn update_player_hud(
     bosses: Query<(&Health, &Name), With<Boss>>,
     save: Option<Res<crate::progression::Save>>,
     keys: Res<ButtonInput<KeyCode>>,
-    mut labels: Query<(&Readout, &mut Text, &mut Node)>,
+    mut words: ResMut<Words>,
 ) {
     let player = player.single().ok();
     let mut objective = String::new();
@@ -161,6 +107,7 @@ pub(crate) fn update_player_hud(
                 Some(_) if portal.fraction() > 0.0 => {
                     format!("Descending  {:.0}%", portal.fraction() * 100.0)
                 }
+                Some(_) if !floor.relic_offer.is_empty() => "Take a power at the portal".to_owned(),
                 Some(destination) if position.distance(destination) <= TILE_SIZE * 2.0 => {
                     "Stand inside the portal".to_owned()
                 }
@@ -181,32 +128,14 @@ pub(crate) fn update_player_hud(
             if matches!(floor.floor, 3 | 4) {
                 objective.push_str(&format!("\nFloor 5 boss - {}", floor.opening_boss.name()));
             }
-            if floor.pending_relics > 0 && !keys.pressed(KeyCode::Tab) {
-                details = crate::progression::relic_menu(&floor.relic_offer, combat);
-            }
         }
     }
     if playtest.0 {
         objective = "[P] Powers   F5 Reset   F6 Flip".to_owned();
     }
 
-    for (label, mut text, mut node) in &mut labels {
-        let value = match label {
-            Readout::Objective => &objective,
-            Readout::Details => &details,
-        };
-        let display = if value.is_empty() {
-            Display::None
-        } else {
-            Display::Flex
-        };
-        if node.display != display {
-            node.display = display;
-        }
-        if text.0 != *value {
-            text.0.clone_from(value);
-        }
-    }
+    words.objective = objective;
+    words.details = details;
 }
 
 /// Experience earned since the last level, and how much the next one needs.
@@ -230,62 +159,59 @@ fn exit_direction(offset: Vec2) -> &'static str {
     arrows[sector.rem_euclid(8) as usize]
 }
 
-pub(crate) fn update_progress_toast(
+pub(crate) fn tell_news(
     mut levels: MessageReader<PlayerLevelUp>,
     mut bosses: MessageReader<BossDefeated>,
     mut floors: MessageReader<GenerateFloorMessage>,
     playtest: Res<CombatPlaytest>,
     floor: Res<FloorResource>,
     time: Res<Time>,
-    mut remaining: Local<f32>,
-    mut toast: Query<(Entity, &mut Text, &mut Visibility), With<ProgressToast>>,
-    mut commands: Commands,
+    mut words: ResMut<Words>,
 ) {
     let level = levels.read().last();
     let boss = bosses.read().last();
     let entered_floor = floors.read().last().is_some() && !playtest.0;
-    let Ok((toast, mut text, mut visibility)) = toast.single_mut() else {
-        return;
-    };
+    let boss_is_news = words
+        .news()
+        .is_some_and(|news| news.title.ends_with(" defeated"));
 
-    let notice = match (boss, level, entered_floor) {
-        (Some(boss), _, _) => {
-            let reward = match (boss.unlocked, boss.kind) {
-                (false, _) => "",
-                (true, crate::boss::BossKind::DemonSlime) => " - Damaging dash unlocked",
-                (true, crate::boss::BossKind::BellKeeper) => " - Chain Hook: dash then attack",
-            };
-            Some(format!("{} defeated{reward}", boss.kind.name()))
-        }
-        (None, _, false) if *remaining > 0.0 && text.0.contains(" defeated") => None,
-        (None, Some(level), _) if level.unlocked_finisher => {
-            Some(format!("LEVEL {}  -  Flip finisher unlocked", level.level))
-        }
-        (None, Some(level), _) => Some(format!("LEVEL {}  -  Damage and health up", level.level)),
-        (None, None, true) => Some(match &floor.domain {
-            Some(domain) => format!("FLOOR {}  -  {}", floor.floor, domain.name),
-            None => format!("FLOOR {}", floor.floor),
-        }),
+    let news = match (boss, level, entered_floor) {
+        (Some(boss), _, _) => Some((
+            format!("{} defeated", boss.kind.name()),
+            match (boss.unlocked, boss.kind) {
+                (false, _) => String::new(),
+                (true, crate::boss::BossKind::DemonSlime) => "Your dash now cuts".into(),
+                (true, crate::boss::BossKind::BellKeeper) => {
+                    "Chain Hook: attack after a dash".into()
+                }
+            },
+        )),
+        (None, _, false) if boss_is_news => None,
+        (None, Some(level), _) => Some((
+            format!("Level {}", level.level),
+            if level.unlocked_finisher {
+                "Flip unlocked: a fourth hit".into()
+            } else {
+                "Damage and health up".into()
+            },
+        )),
+        (None, None, true) => Some((
+            floor
+                .domain
+                .as_ref()
+                .map_or_else(String::new, |domain| domain.name.clone()),
+            format!("Floor {}", floor.floor),
+        )),
         (None, None, false) => None,
     };
 
-    if let Some(notice) = notice {
-        // A new level has the color of XP.
-        commands.entity(toast).insert(words(if notice.starts_with("LEVEL") {
-            |c| c.hud.level
-        } else {
-            |c| c.hud.news
-        }));
-        text.0 = notice;
-        *remaining = 2.5;
-    } else {
-        *remaining = (*remaining - time.delta_secs()).max(0.0);
+    if let Some((title, line)) = news {
+        let level = boss.is_none() && level.is_some();
+        words.news = News { title, line, level };
+        words.left = 2.5;
+    } else if words.left > 0. {
+        words.left -= time.delta_secs();
     }
-    visibility.set_if_neq(if *remaining > 0.0 {
-        Visibility::Inherited
-    } else {
-        Visibility::Hidden
-    });
 }
 
 #[cfg(test)]
@@ -309,7 +235,7 @@ mod tests {
     }
 
     #[test]
-    fn progression_toast_distinguishes_floors_and_the_flip_unlock() {
+    fn news_tells_floors_and_the_flip_apart_and_then_goes_away() {
         let mut app = App::new();
         app.add_message::<GenerateFloorMessage>()
             .add_message::<BossDefeated>()
@@ -320,33 +246,29 @@ mod tests {
                 ..default()
             })
             .insert_resource(Time::<()>::default())
-            .add_systems(Startup, |mut commands: Commands| {
-                spawn_feedback(&mut commands, default())
-            })
-            .add_systems(Update, update_progress_toast);
+            .init_resource::<Words>()
+            .add_systems(Update, tell_news);
         app.world_mut()
             .write_message(GenerateFloorMessage { seed: 1 });
         app.update();
-
-        let mut toast = app
-            .world_mut()
-            .query_filtered::<(&Text, &Visibility), With<ProgressToast>>();
-        assert_eq!(toast.single(app.world()).unwrap().0 .0, "FLOOR 3");
+        let line = |app: &App| {
+            let words = app.world().resource::<Words>();
+            words.news().map(|news| (news.line.clone(), news.level))
+        };
+        assert_eq!(line(&app), Some(("Floor 3".into(), false)));
 
         app.world_mut().write_message(PlayerLevelUp {
             level: 6,
             unlocked_finisher: true,
         });
         app.update();
-        assert_eq!(
-            toast.single(app.world()).unwrap().0 .0,
-            "LEVEL 6  -  Flip finisher unlocked"
-        );
+        let flip = "Flip unlocked: a fourth hit".to_owned();
+        assert_eq!(line(&app), Some((flip, true)));
 
         app.world_mut()
             .resource_mut::<Time>()
             .advance_by(Duration::from_secs(3));
         app.update();
-        assert_eq!(*toast.single(app.world()).unwrap().1, Visibility::Hidden);
+        assert_eq!(line(&app), None);
     }
 }

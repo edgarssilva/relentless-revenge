@@ -1,5 +1,5 @@
 //! The HUD, painted by hand on one 640 x 360 picture so its pixels are always
-//! the same size as the pixels of the world. The words live in `player::hud`.
+//! the same size as the pixels of the world. What it says is decided in `player::hud`.
 use std::f32::consts::{PI, TAU};
 
 use bevy::{
@@ -18,18 +18,24 @@ use crate::{
     game_states::ingame::InGameSet,
     helper::Shake,
     map::walkable::PortalProgress,
+    boss::Boss,
     player::{
         combat::{PlayerCombat, RunUpgrade},
         dash::BoltStrike,
-        hud::{level_progress, UnderBars},
+        hud::{level_progress, Words},
         Player, PlayerHit,
     },
+    progression::menu::Menu,
     stats::{Cooldown, Health, Level, Progression, Revenge, XP},
     GameState,
 };
+use letters::{Letters, BODY, TITLE};
 use pictures::Art;
 
+mod letters;
+mod menu;
 mod pictures;
+mod pieces;
 
 const W: i32 = 640;
 const H: i32 = 360;
@@ -48,16 +54,16 @@ const STRIKE_FADES: f32 = 0.09;
 struct Board(Handle<Image>);
 
 pub(super) fn register(app: &mut App) {
+    menu::register(app);
     app.add_systems(OnEnter(GameState::InGame), setup)
         .add_systems(
             Update,
-            paint
-                .after(InGameSet::Post)
-                .run_if(in_state(GameState::InGame)),
+            (lie_on_canvas, paint.after(InGameSet::Post)).run_if(in_state(GameState::InGame)),
         );
 }
 
-fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
+/// One picture pixel for every pixel of the world.
+fn board() -> Image {
     let mut image = Image::new_fill(
         Extent3d {
             width: W as u32,
@@ -70,9 +76,14 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
         RenderAssetUsages::default(),
     );
     image.sampler = ImageSampler::nearest();
-    let image = images.add(image);
+    image
+}
+
+fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
+    let image = images.add(board());
     commands.spawn((
         Board(image.clone()),
+        Corner,
         GameplayHud,
         ImageNode::new(image),
         GlobalZIndex(-1),
@@ -83,8 +94,49 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     ));
 }
 
+/// A picture that lies exactly on the canvas, also when the window has black bars.
+#[derive(Component)]
+struct Corner;
+
+/// Where the canvas is in the window.
+struct Place {
+    corner: Vec2,
+    size: Vec2,
+}
+
+impl Place {
+    fn new(window: &Window, canvas: &Transform) -> Self {
+        let size = canvas.scale.xy();
+        let corner = (window.size() - size) * 0.5 + canvas.translation.xy() * Vec2::new(1., -1.);
+        Self { corner, size }
+    }
+
+    /// How large one pixel of the picture is in the window.
+    fn pixel(&self) -> f32 {
+        self.size.x / W as f32
+    }
+}
+
+fn lie_on_canvas(
+    window: Query<&Window, With<PrimaryWindow>>,
+    canvas: Query<&Transform, With<PixelCanvasQuad>>,
+    mut boards: Query<&mut Node, With<Corner>>,
+) {
+    let (Ok(window), Ok(canvas)) = (window.single(), canvas.single()) else {
+        return;
+    };
+    let Place { corner, size } = Place::new(window, canvas);
+    let desired = [px(corner.x), px(corner.y), px(size.x), px(size.y)];
+    for mut node in &mut boards {
+        if [node.left, node.top, node.width, node.height] != desired {
+            [node.left, node.top, node.width, node.height] = desired;
+        }
+    }
+}
+
 /// What moves on its own between two frames.
 struct Memory {
+    offered: pieces::Offered,
     seed: u32,
     /// Pieces that fall: place, speed, seconds left and color.
     shards: Vec<Shard>,
@@ -124,6 +176,7 @@ struct Shard {
 impl Memory {
     fn new(rage: &Revenge, level: i32) -> Self {
         Self {
+            offered: default(),
             seed: 77,
             shards: Vec::new(),
             rage: rage.sides(),
@@ -238,45 +291,19 @@ fn paint(
     mut hits: MessageReader<PlayerHit>,
     mut bolts: MessageReader<BoltStrike>,
     player: Query<Stats, With<Player>>,
-    window: Query<&Window, With<PrimaryWindow>>,
     camera: Query<(&Transform, &Shake), With<PixelWorldCamera>>,
-    canvas: Query<&Transform, With<PixelCanvasQuad>>,
-    mut board: Query<(&Board, &mut Node)>,
-    mut words: Query<&mut Node, (With<UnderBars>, Without<Board>)>,
+    bosses: Query<&Name, With<Boss>>,
+    board: Query<&Board>,
+    words: Res<Words>,
+    menu: Res<Menu>,
     mut images: ResMut<Assets<Image>>,
     mut memory: Local<Option<Memory>>,
 ) {
     let hit = hits.read().any(|hit| hit.0 > 0);
     let bolts: Vec<_> = bolts.read().map(|bolt| (bolt.at, -bolt.wait)).collect();
-    let (Ok((board, mut node)), Ok(window), Ok(canvas), Ok((camera, shake))) = (
-        board.single_mut(),
-        window.single(),
-        canvas.single(),
-        camera.single(),
-    ) else {
+    let (Ok(board), Ok((camera, shake))) = (board.single(), camera.single()) else {
         return;
     };
-    // Lie exactly on the canvas, also when the window has black bars.
-    let size = canvas.scale.xy();
-    let corner = (window.size() - size) * 0.5 + canvas.translation.xy() * Vec2::new(1., -1.);
-    let desired = [px(corner.x), px(corner.y), px(size.x), px(size.y)];
-    if [node.left, node.top, node.width, node.height] != desired {
-        [node.left, node.top, node.width, node.height] = desired;
-    }
-    // The words stay clear of the Rage bar, also while a hit makes it swell.
-    let pixel = size.x / W as f32;
-    let top = px(corner.y + 15. * pixel);
-    for mut node in &mut words {
-        // The notice in the middle spans the window and only moves down.
-        let left = if node.width == percent(100) {
-            px(0)
-        } else {
-            px(corner.x + 4. * pixel)
-        };
-        if (node.left, node.top) != (left, top) {
-            (node.left, node.top) = (left, top);
-        }
-    }
 
     let player = player.single().ok();
     if player.is_none() && memory.is_none() {
@@ -294,6 +321,10 @@ fn paint(
         *memory = None;
         return;
     };
+    // The menu needs the whole screen, and nothing here moves while the clock stands still.
+    if menu.active() {
+        return;
+    }
     let mut pen = Pen(data);
     let old = memory.get_or_insert_with(|| Memory::new(rage, level.level));
     let (dt, now) = (time.delta_secs(), time.elapsed_secs());
@@ -411,6 +442,48 @@ fn paint(
         };
         let lit = portal.is_open() && (now * 4.) as i32 % 2 == 0;
         depth(&mut pen, domain.floors, floor.floor, done, lit);
+    }
+
+    let offer = &floor.relic_offer;
+    old.offered
+        .follow(floor.floor, offer, |power| combat.has(power), dt);
+    if let Some(portal) = portal.destination {
+        let hero = body.translation.xy();
+        let choir = |power| match power {
+            RunUpgrade::Backblast => combat.has(RunUpgrade::SplitBell),
+            RunUpgrade::SplitBell => combat.has(RunUpgrade::Backblast),
+            _ => false,
+        };
+        old.offered.draw(&mut pen, place, hero, portal, choir, now);
+    }
+    say(&mut pen, &words);
+    if let Some(name) = bosses.iter().next() {
+        let x = (W - TITLE.width(name)) / 2;
+        pen.words(&TITLE, x, H - 32, name, colors().hud.boss_name);
+    }
+}
+
+/// Everything the HUD says in words, clear of the Rage bar.
+fn say(pen: &mut Pen, words: &Words) {
+    let menus = &colors().menus;
+    let lines = |pen: &mut Pen, text: &str, mut y: i32, color: Paint| {
+        for line in text.lines() {
+            pen.words(&BODY, 8, y, line, color);
+            y += 12;
+        }
+        y
+    };
+    let y = lines(pen, &words.objective, 17, menus.quiet);
+    lines(pen, &words.details, y + 8, menus.text);
+    if let Some(news) = words.news() {
+        let color = if news.level {
+            colors().hud.level
+        } else {
+            menus.white
+        };
+        let middle = |letters: &Letters, text: &str| (W - letters.width(text)) / 2;
+        pen.words(&TITLE, middle(&TITLE, &news.title), 34, &news.title, color);
+        pen.words(&BODY, middle(&BODY, &news.line), 55, &news.line, menus.text);
     }
 }
 
@@ -689,6 +762,19 @@ impl Pen<'_> {
                 }
                 left += art[0].len() as i32;
             }
+        }
+    }
+
+    /// A text with an ink edge, `y` being the top of a capital.
+    fn words(&mut self, letters: &Letters, x: i32, y: i32, text: &str, color: Paint) {
+        let ink = colors().hud.ink;
+        for (left, top, art) in letters.set(x, y, text) {
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                self.stamp(art, left + dx, top + dy, |_| ink);
+            }
+        }
+        for (left, top, art) in letters.set(x, y, text) {
+            self.stamp(art, left, top, |_| color);
         }
     }
 

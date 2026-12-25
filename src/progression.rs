@@ -1,4 +1,5 @@
 pub(crate) mod menu;
+pub(crate) mod pick;
 use bevy::prelude::*;
 use bevy_persistent::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -64,20 +65,18 @@ pub(crate) struct Profile {
 pub(crate) type Save = Persistent<Profile>;
 
 const MILESTONE: u32 = 50;
-pub(crate) const RELICS: [(RunUpgrade, &str); 10] = [
-    (RunUpgrade::Backblast, "Backblast   burst where you start a dash"),
-    (RunUpgrade::SplitBell, "Split Bell   dagger kills explode"),
-    (RunUpgrade::LooseSpring, "Loose Spring   second dash charge"),
-    (RunUpgrade::EchoingSteel, "Echoing Steel   third cut repeats at 50%"),
-    (RunUpgrade::HeavyLanding, "Heavy Landing   flip pulls enemies in"),
-    (RunUpgrade::Cleave, "Cleave   wider third swing"),
-    (RunUpgrade::Ambush, "Ambush   double first hit after dash"),
-    (RunUpgrade::LongBlades, "Long Blades   +40% reach"),
-    (RunUpgrade::QuickHands, "Quick Hands   faster swings"),
-    (
-        RunUpgrade::BloodPrice,
-        "Blood Price   +40% DMG below half HP",
-    ),
+/// The powers he can take at a portal. The others come from bosses and levels.
+pub(crate) const RELICS: [RunUpgrade; 10] = [
+    RunUpgrade::Backblast,
+    RunUpgrade::SplitBell,
+    RunUpgrade::LooseSpring,
+    RunUpgrade::EchoingSteel,
+    RunUpgrade::HeavyLanding,
+    RunUpgrade::Cleave,
+    RunUpgrade::Ambush,
+    RunUpgrade::LongBlades,
+    RunUpgrade::QuickHands,
+    RunUpgrade::BloodPrice,
 ];
 
 impl Profile {
@@ -170,7 +169,7 @@ pub(crate) fn register(app: &mut App) {
             bank.after(crate::pickup::collect_pickups)
                 .before(InGameSet::Post),
             record_boss.after(crate::floor::resolve_boss_defeat),
-            choose_relic
+            pick::offer_powers
                 .run_if(crate::rendering::cinematic::playing)
                 .after(crate::rendering::cinematic::on_spawn)
                 .before(InGameSet::Normal),
@@ -294,64 +293,20 @@ fn between_runs(
     requests.write(TriggerNextFloorMessage);
 }
 
-pub(crate) fn relic_menu(offer: &[usize], build: &PlayerCombat) -> String {
-    let mut menu = String::from("Pick a relic for this run");
-    for (i, &id) in offer.iter().enumerate() {
-        let (power, description) = RELICS[id];
-        menu.push_str(&format!("\n[{}] {}", i + 1, description));
-        if (power == RunUpgrade::Backblast && build.has(RunUpgrade::SplitBell))
-            || (power == RunUpgrade::SplitBell && build.has(RunUpgrade::Backblast))
-        {
-            menu.push_str("\n    + Bell Choir   burst kills explode too");
-        }
-    }
-    menu
-}
-
 pub(crate) fn relics(build: &PlayerCombat) -> String {
     RELICS
-        .iter()
-        .filter(|(power, _)| build.has(*power))
-        .map(|(_, name)| format!("\n{name}"))
-        .chain(build.bell_choir().then(|| "\nBell Choir   burst kills explode too".to_owned()))
+        .into_iter()
+        .filter(|&power| build.has(power))
+        .map(|power| {
+            let (name, line) = power.words();
+            format!("\n{name}: {line}")
+        })
+        .chain(
+            build
+                .bell_choir()
+                .then(|| "\nBell Choir: those bursts explode too".to_owned()),
+        )
         .collect()
-}
-
-fn choose_relic(
-    keys: Res<ButtonInput<KeyCode>>,
-    mut players: Query<&mut PlayerCombat, With<Player>>,
-    mut floor: ResMut<FloorResource>,
-) {
-    if floor.pending_relics == 0 {
-        return;
-    }
-    let Ok(mut build) = players.single_mut() else {
-        return;
-    };
-    if floor.relic_offer.is_empty() {
-        roll_offer(&mut floor, &build);
-        return;
-    }
-    let keys_by_slot = [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3];
-    if let Some(slot) = keys_by_slot.iter().position(|&key| keys.just_pressed(key)) {
-        if let Some(&id) = floor.relic_offer.get(slot) {
-            build.grant(RELICS[id].0);
-            floor.pending_relics -= 1;
-            floor.relic_offer.clear();
-            if floor.pending_relics > 0 {
-                roll_offer(&mut floor, &build);
-            }
-        }
-    }
-}
-
-fn roll_offer(floor: &mut FloorResource, build: &PlayerCombat) {
-    floor.relic_offer = (0..RELICS.len())
-        .filter(|&id| !build.has(RELICS[id].0))
-        .filter(|&id| RELICS[id].0 != RunUpgrade::HeavyLanding || build.has_finisher())
-        .collect();
-    Rng::new().shuffle(&mut floor.relic_offer);
-    floor.relic_offer.truncate(3);
 }
 
 #[cfg(test)]
@@ -462,7 +417,7 @@ mod tests {
             .insert_resource(FloorResource {
                 floor: 5,
                 pending_relics: 1,
-                relic_offer: vec![1, 2, 3],
+                relic_offer: vec![pick::Piece::new(RunUpgrade::Cleave, Vec2::ZERO)],
                 ..default()
             })
             .init_resource::<PortalProgress>()
@@ -500,42 +455,5 @@ mod tests {
             1
         );
         std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn a_relic_is_granted_once_and_a_fresh_player_has_no_run_powers() {
-        let mut app = App::new();
-        let mut keys = ButtonInput::default();
-        keys.press(KeyCode::Digit1);
-        app.insert_resource(keys)
-            .insert_resource(FloorResource {
-                pending_relics: 2,
-                ..default()
-            })
-            .add_systems(Update, choose_relic);
-        let player = app
-            .world_mut()
-            .spawn((Player, PlayerCombat::default()))
-            .id();
-        app.update();
-        let offer = &app.world().resource::<FloorResource>().relic_offer;
-        assert_eq!(offer.len(), 3);
-        let picked = offer[0];
-        app.update();
-        let floor = app.world().resource::<FloorResource>();
-        assert_eq!(floor.pending_relics, 1);
-        assert_eq!(floor.relic_offer.len(), 3);
-        assert!(!floor.relic_offer.contains(&picked));
-        let mut build = app.world_mut().get_mut::<PlayerCombat>(player).unwrap();
-        assert!(build.has(RELICS[picked].0));
-        build.grant(RunUpgrade::ChainHook);
-        app.world_mut().entity_mut(player).despawn();
-        let fresh = app
-            .world_mut()
-            .spawn((Player, PlayerCombat::default()))
-            .id();
-        let build = app.world().get::<PlayerCombat>(fresh).unwrap();
-        assert!(!build.has(RELICS[picked].0));
-        assert!(!build.has(RunUpgrade::ChainHook));
     }
 }

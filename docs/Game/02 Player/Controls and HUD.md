@@ -7,9 +7,10 @@
 | WASD | Move and set facing |
 | J or left click | Strike once, or queue the next strike |
 | Space | Dash along movement or last facing |
-| 1 / 2 / 3 | Take a relic from a live offer |
-| Hold Tab | Inspect gold, damage, speed, crit, moves, relics and style |
-| Esc | Pause, resume or review purchases. Quit asks for confirmation |
+| Walk into a piece | Take that power at the portal. 1, 2 and 3 also work, for the left, lower and right one |
+| Hold Tab | Inspect gold, damage, speed, crit, moves, powers and style |
+| Esc | Pause, or one step back in a menu |
+| Arrows or W / S, then Enter or Space | Move and choose in a menu. The mouse works too |
 | Enter | Skip the descent shot or boss introduction |
 | 1 / 2 / 3 on results | Buy damage, buy health or cycle dash style |
 | F5 on results | Start another run |
@@ -31,6 +32,8 @@
 - **Objective** · Floor, enemies left, exit direction and distance in tiles. Floors 3–4 name the first boss.
 
 Regular enemies have no health bar. [[Elites]] have small overhead bars. A boss has a named bar below the fight.
+
+**Menus** · Mist from both sides, for now. The look is still open in [[UI system 01]].
 
 **How it was designed** · [[The two blades#Rage from both sides|Rage from both sides]] · [[UI 03|Final layout]] · [[UI 02|Gray boxes]] · [[UI style 01|Looks]] · [[UI 01|References]]
 

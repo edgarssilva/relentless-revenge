@@ -16,9 +16,9 @@ The water leaves movement unchanged. Line up two Sporelings for a dash or hook t
 
 | Floor | Rooms | Foes¹ | What changes |
 | --- | --- | --- | --- |
-| 6 | 4 | 6 | First chance to use the power stolen on 5. Look for an entrance dash lane. |
-| 7 | 4.25 | 6.25 | Third and last scheduled [[Relics\|relic offer]]. |
-| 8 | 4.5 | 6.5 | Last chance for visitors from the Keep. |
+| 6 | 4 | 6 | First chance to use the power stolen on 5. Look for an entrance dash lane. Third [[Relics\|power]] at the portal. |
+| 7 | 4.25 | 6.25 | First floor with the third power. |
+| 8 | 4.5 | 6.5 | Last chance for visitors from the Keep. Fourth power at the portal. |
 | 9 | 4.75 | 6.75 | Elite [[Echo Conch]]. Kiln heat begins to show through. |
 | 10 | 5 | 7 | Regular floor. Heat intensifies before the Kiln. |
 

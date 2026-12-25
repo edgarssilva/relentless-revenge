@@ -3,7 +3,6 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 use bevy::transform::TransformSystems;
-use bevy::ui::UiSystems;
 use bevy_persistent::prelude::*;
 use leafwing_input_manager::prelude::InputManagerPlugin;
 
@@ -15,7 +14,7 @@ use crate::map::shockwave::update_ground_shockwave;
 use crate::pickup::collect_pickups;
 use crate::player::{
     dash::update_dash_strike,
-    hud::{spawn_player_hud, update_player_hud, update_progress_toast},
+    hud::{tell_news, update_player_hud, Words},
     spawn_flip_rings, spawn_player, update_player_attack_pose, update_player_visual, PlayerHit,
     PlayerLevelUp,
 };
@@ -48,7 +47,8 @@ pub(crate) enum InGameSet {
 impl Plugin for InGamePlugin {
     fn build(&self, app: &mut App) {
         crate::progression::register(app);
-        app.add_message::<PlayerHit>()
+        app.init_resource::<Words>()
+            .add_message::<PlayerHit>()
             .add_message::<crate::player::dash::BoltStrike>()
             .add_message::<PlayerLevelUp>()
             .add_plugins(InputManagerPlugin::<PlayerActions>::default())
@@ -70,7 +70,6 @@ impl Plugin for InGamePlugin {
                 (
                     setup_game,
                     spawn_player.run_if(CombatPlaytest::disabled),
-                    spawn_player_hud,
                 )
                     .chain(),
             )
@@ -127,7 +126,7 @@ impl Plugin for InGamePlugin {
                 (
                     update_ground_shockwave.before(TransformSystems::Propagate),
                     update_combat_debug.after(TransformSystems::Propagate),
-                    update_progress_toast.before(UiSystems::Layout),
+                    tell_news,
                 )
                     .run_if(in_state(GameState::InGame)),
             );

@@ -17,7 +17,7 @@ Show coins banked, the next mission milestone and a memorable effect the player 
 
 ## Reward pacing
 
-- Trial picks after **1, 3, 6, 8, 11, 13, 16, 18**. The current schedule, now 2, 4, 7, 9, 12, 16, is on [[Relics]].
+- Trial picks after **1, 3, 6, 8, 11, 13, 16, 18**. The current schedule, now the end of 1, 3, 6, 8, 11, 15, is on [[Relics]].
 - Offer one synergy and one new direction when possible. Preview the evolution on each ingredient.
 - Try refunds during tuning. Check that a fresh profile can beat Slime and a maxed profile still needs to dodge.
 

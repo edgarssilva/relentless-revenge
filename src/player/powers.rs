@@ -10,22 +10,13 @@ use crate::{
     floor::TriggerNextFloorMessage, game_states::loading::GameAssets, progression::RELICS,
 };
 
-const EXTRA: [(RunUpgrade, &str); 3] = [
-    (
-        RunUpgrade::FlipFinisher,
-        "Flip Finisher   fourth strike hits all around",
-    ),
-    (
-        RunUpgrade::DamagingDash,
-        "Damaging Dash   hit enemies you cross",
-    ),
-    (
-        RunUpgrade::ChainHook,
-        "Chain Hook   dash then attack to pull",
-    ),
+const EXTRA: [RunUpgrade; 3] = [
+    RunUpgrade::FlipFinisher,
+    RunUpgrade::DamagingDash,
+    RunUpgrade::ChainHook,
 ];
 
-fn options() -> impl Iterator<Item = (RunUpgrade, &'static str)> {
+fn options() -> impl Iterator<Item = RunUpgrade> {
     EXTRA.into_iter().chain(RELICS)
 }
 
@@ -111,8 +102,8 @@ pub(crate) fn spawn(mut commands: Commands, game: Res<GameAssets>) {
                         border: UiRect::all(px(2)),
                         ..default()
                     },
-                    border(|c| c.menus.border),
-                    back(|c| c.menus.panel),
+                    border(|c| c.tools.panel_border),
+                    back(|c| c.tools.panel),
                 ))
                 .with_children(|panel| {
                     panel.spawn((
@@ -122,10 +113,13 @@ pub(crate) fn spawn(mut commands: Commands, game: Res<GameAssets>) {
                     ));
                     panel.spawn((Summary, Text::default(), font.clone()));
                     for (choice, label) in options()
-                        .map(|(power, label)| (Choice::Power(power), label))
+                        .map(|power| {
+                            let (name, line) = power.words();
+                            (Choice::Power(power), format!("{name}   {line}"))
+                        })
                         .chain([
-                            (Choice::Clear, "Clear all"),
-                            (Choice::Apply, "Enter   /   Restart with selection"),
+                            (Choice::Clear, "Clear all".into()),
+                            (Choice::Apply, "Enter   /   Restart with selection".into()),
                         ])
                     {
                         panel
@@ -166,7 +160,7 @@ pub(crate) fn update(
         if panel.open {
             panel.draft = match players.single() {
                 Ok(build) => options()
-                    .filter_map(|(p, _)| build.has(p).then_some(p))
+                    .filter(|&p| build.has(p))
                     .collect(),
                 Err(_) => panel.applied.clone(),
             };
@@ -206,12 +200,12 @@ pub(crate) fn update(
             Choice::Apply => true,
             Choice::Clear => false,
         };
-        let menus = &colors().menus;
+        let tools = &colors().tools;
         let paint = match (selected, interaction.0) {
-            (true, true) => menus.main_hover,
-            (true, false) => menus.main,
-            (false, true) => menus.row_hover,
-            (false, false) => menus.row,
+            (true, true) => tools.chosen_hover,
+            (true, false) => tools.chosen,
+            (false, true) => tools.row_hover,
+            (false, false) => tools.row,
         };
         color.set_if_neq(BackgroundColor(paint.color()));
     }
@@ -238,13 +232,13 @@ mod tests {
     #[test]
     fn selection_is_staged_and_rebuilds_without_stacking() {
         let mut panel = PowerPanel::default();
-        for (power, _) in options() {
+        for power in options() {
             panel.toggle(power);
         }
         assert!(!panel.build().has_finisher());
         panel.applied = panel.draft.clone();
         let build = panel.build();
-        assert!(options().all(|(p, _)| build.has(p)));
+        assert!(options().all(|p| build.has(p)));
         assert!(build.bell_choir());
         panel.toggle(FlipFinisher);
         assert!(!panel.draft.contains(&HeavyLanding));

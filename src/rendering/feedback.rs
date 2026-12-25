@@ -247,6 +247,7 @@ mod tests {
                 crop: Vec3::ZERO,
                 border: Vec4::ZERO,
                 bars: Vec3::Y,
+                menu: Vec2::ZERO,
                 image: default(),
             });
         app.world_mut()

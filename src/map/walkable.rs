@@ -89,6 +89,11 @@ impl PortalProgress {
         self.changes_biome = self.destination.is_some() && self.theme != current;
     }
 
+    #[cfg(test)]
+    pub fn open(&mut self) {
+        self.opening = 1.0;
+    }
+
     pub fn opening(&self) -> f32 {
         self.opening
     }
@@ -125,7 +130,9 @@ pub(crate) fn travel_through_portal(
         portal.elapsed = 0.0;
         return;
     };
+    // A power is still waiting beside it. Nobody should fall past one.
     if health.current == 0
+        || floor.pending_relics > 0
         || transform.translation.xy().distance_squared(destination) > (PORTAL_RADIUS * 0.62).powi(2)
     {
         portal.elapsed = 0.0;

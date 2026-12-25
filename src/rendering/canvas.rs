@@ -21,6 +21,9 @@ pub(super) struct PixelCanvas {
     // one. In Revenge, where the purple starts and ends. The last number is one in Revenge.
     #[uniform(0)]
     pub bars: Vec3,
+    // The mist behind a menu: how far it has rolled in, zero to one, and seconds.
+    #[uniform(0)]
+    pub menu: Vec2,
     #[texture(1)]
     #[sampler(2)]
     pub image: Handle<Image>,

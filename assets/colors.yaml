@@ -187,26 +187,28 @@ hud:
   boss_health: palette.violet.4
   health_back: "#21182e"
   boss_name: palette.cobalt.6
-  hint_back: "#0f0d1ce6"
-  news: "#d9f5ff"
-  news_back: "#122138f0"
 
+# Pause, the end of a run, the powers at the portal. Black and white do the work. Red, blue
+# and purple only say which blade, gold is only money.
 menus:
-  title: "#ffce80"
-  text: "#fff2de"
-  quiet: "#b9b2d2"
-  good: "#7ce4cc"
-  panel: "#151327"
-  border: "#736498"
-  row: "#29253d"
-  row_hover: "#51476c"
-  main: "#175c5f"
-  main_hover: "#267e79"
-  behind: "#06040fd1"
+  white: "#ffffff" # titles, and the line you are on
+  text: "#f4ecf0"
+  quiet: "#b7a9bd" # the lines you are not on
+  faint: "#8a7a92" # what you can not have yet
+  gold: palette.amber.5
+  black: "#0b0710"
+  # The cuts beside a line and the edge of a power, dark to light.
+  red: [red_blade.bar.3, red_blade.bar.2, red_blade.bar.1, red_blade.light.3]
+  blue: [blue_blade.mist.1, blue_blade.mist.4, blue_blade.bar.2, "#d1ecff"]
+  both: [both_blades.mist.1, both_blades.mist.5, palette.violet.4, "#e6d5f5"]
+  # The mist that rolls in from both sides, from its thin edge to where it is solid.
+  red_mist: ["#2c0d18", "#220b17", "#180915", "#110813", menus.black]
+  blue_mist: ["#16264e", "#121e40", "#0e152e", "#0c0d1e", menus.black]
+  behind: "#06040f" # the world goes a little toward this
 
 story:
   black_bars: "#0a0510"
-  words: "#ffd79a"
+  words: menus.white
 
 # Only seen while making the game.
 tools:
@@ -215,6 +217,10 @@ tools:
   panel: "#0e0b1aed"
   panel_border: "#e9aa67"
   panel_text: "#ffe6bd"
+  row: palette.ink.1
+  row_hover: palette.ink.2
+  chosen: palette.slate.3
+  chosen_hover: palette.slate.4
   tile: "#00e6e6"
   tile_here: "#fff21a"
   tile_next: "#1af2ff"
