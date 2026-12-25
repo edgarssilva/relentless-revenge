@@ -39,9 +39,10 @@ serde = "1.0"
 serde_yaml = "0.9"
 bevy-persistent = { version = "0.12", features = ["all"] }
 
-# A crash on many phones, see patches/README.md
+# A crash and black boxes on many phones, see patches/README.md
 [patch.crates-io]
 wgpu-hal = { path = "patches/wgpu-hal" }
+bevy_render = { path = "patches/bevy_render" }
 
 [lints]
 workspace = true
