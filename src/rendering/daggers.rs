@@ -121,6 +121,9 @@ struct Smear {
     // Blue, Revenge, seed.
     #[uniform(0)]
     kind: Vec4,
+    // Where two cuts cross. The last number says if they do.
+    #[uniform(0)]
+    meet: [Vec4; 3],
 }
 
 /// Loose pixels. The mesh carries their colors.
@@ -225,6 +228,7 @@ fn setup(
         let material = smears.add(Smear {
             tones: [Vec4::ZERO; 3],
             kind: Vec4::X * blue,
+            meet: [Vec4::ZERO; 3],
         });
         let id = commands
             .spawn((
@@ -431,6 +435,7 @@ fn echoes(
             MeshMaterial3d(smears.add(Smear {
                 tones: colors().red_blade.smear.map(|paint| paint.linear().extend(1.)),
                 kind: Vec4::Z * (id.index_u32() % 61) as f32 * 0.37,
+                meet: [Vec4::ZERO; 3],
             })),
             NoFrustumCulling,
             NotShadowCaster,
@@ -716,6 +721,8 @@ fn follow(
             if let Some(mut material) = smears.get_mut(material) {
                 material.tones = paints.map(|paint| paint.linear().extend(1.));
                 material.kind = Vec4::new(side as f32, f32::from(revenge), (beat % 61.) * 0.37, level);
+                let both = !revenge && dagger.cut.as_ref().is_some_and(|cut| cut.both);
+                material.meet = colors().both_blades.meet.map(|paint| paint.linear().extend(f32::from(both)));
             }
         }
     }

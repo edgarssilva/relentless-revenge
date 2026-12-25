@@ -8,9 +8,10 @@ use super::daggers::Slice;
 use crate::attack::dagger_outline;
 
 /// How long it stays in the air.
-pub(super) const LIFE: f32 = 0.28;
-/// The first part of the sweep is this much older than the last.
-const TAIL: f32 = 0.06;
+pub(super) const LIFE: f32 = 0.3;
+/// The first part of the sweep is this much older than the last, so it falls apart from there
+/// around to the blade.
+const TAIL: f32 = 0.18;
 /// Small enough that no corner shows on the pixel grid.
 const STEP: f32 = 0.05;
 /// The third cut starts at his sides, wherever the blades are, so both halves close the disc.
@@ -45,7 +46,7 @@ pub(super) struct Cut {
     way: f32,
     from: Spot,
     to: Spot,
-    both: bool,
+    pub both: bool,
     pub age: f32,
 }
 

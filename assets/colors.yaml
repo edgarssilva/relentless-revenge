@@ -68,6 +68,7 @@ both_blades:
   cracks: ["#b389f3", "#efe2ff", "#ffffff"]
   aura: "#9a5cff"
   smear: ["#1c1030", "#7f53be", "#efe2ff"]
+  meet: [palette.violet.2, palette.violet.3, palette.violet.4] # where red and blue cross in the third cut
   smoke: ["#140c22", "#33204f", "#b389f3"]
   arc: ["#8a55d6", "#f2e8ff"]
 

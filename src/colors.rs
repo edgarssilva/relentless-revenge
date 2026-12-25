@@ -93,7 +93,7 @@ colors! {
     both_blades: BothBlades {
         red_body: [Paint; 3], red_light: [Paint; 3], red_deep: [Paint; 3],
         blue_body: [Paint; 3], blue_light: [Paint; 3], blue_deep: [Paint; 3],
-        cracks: [Paint; 3], aura: Paint, smear: [Paint; 3], smoke: [Paint; 3], arc: [Paint; 2],
+        cracks: [Paint; 3], aura: Paint, smear: [Paint; 3], meet: [Paint; 3], smoke: [Paint; 3], arc: [Paint; 2],
         third_sparks: [Paint; 2], sparks: [Paint; 2], dash: [Paint; 2],
         ring: [Paint; 2], flash: Paint, lightning: [Paint; 3], bolt: [Paint; 4],
         bar: [Paint; 4], mist: [Paint; 6],
